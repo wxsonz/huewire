@@ -1,0 +1,1 @@
+../../.sclaude/rules/decisions/R-012-links-not-copies.md

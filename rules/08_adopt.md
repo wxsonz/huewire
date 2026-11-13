@@ -1,0 +1,1 @@
+../.sclaude/rules/08_adopt.md

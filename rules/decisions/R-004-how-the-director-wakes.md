@@ -1,0 +1,1 @@
+../../.sclaude/rules/decisions/R-004-how-the-director-wakes.md

@@ -1,0 +1,1 @@
+../../.sclaude/rules/decisions/R-008-game-is-a-kind.md

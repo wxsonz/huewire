@@ -1,0 +1,1 @@
+../../.sclaude/rules/decisions/R-010-manager-is-qa.md

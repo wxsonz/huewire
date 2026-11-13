@@ -1,0 +1,1 @@
+../../.sclaude/rules/decisions/R-006-two-modes.md

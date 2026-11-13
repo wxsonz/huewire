@@ -1,0 +1,1 @@
+.sclaude/CLAUDE.md

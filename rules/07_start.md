@@ -1,0 +1,1 @@
+../.sclaude/rules/07_start.md

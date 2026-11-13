@@ -1,0 +1,13 @@
+# team/designs/full: a saved team design (TEAM-20).
+# about: one manager; four workers, two QA, one fixer (the default)
+# Use it: team/bin/design use full. Same columns as team/roster:
+# name      role      harness  model                    command   good_at   boss
+manager     manager   claude   opus                     claude    -         human
+worker-1    worker    hermes   -                        fuka      reasoning manager
+worker-2    worker    hermes   -                        fumika    reasoning manager
+worker-3    worker    agy      gemini-3.8-flash-medium  agy       routine   manager
+worker-4    worker    claude   sonnet:high              claude-b  reasoning manager
+qa-1        qa        claude   sonnet:medium            claude-b  -         manager
+qa-2        qa        claude   sonnet:medium            claude-b  -         manager
+fixer-1     fixer     claude   sonnet:high              claude-c  -         manager
+human       human     none     -                        -         -         -

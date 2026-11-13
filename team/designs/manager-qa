@@ -1,0 +1,10 @@
+# team/designs/manager-qa: a saved team design (TEAM-20, TEAM-23).
+# about: a strong manager that is also QA, over cheap workers; no QA seats
+# Use it: team/bin/design use manager-qa. Same columns as team/roster:
+# name      role      harness  model                    command   good_at   boss
+manager     manager   claude   opus                     claude    -         human
+worker-1    worker    agy      gemini-3.8-flash-medium  agy       any       manager
+worker-2    worker    agy      gemini-3.8-flash-medium  agy       any       manager
+worker-3    worker    hermes   -                        fuka      reasoning manager
+fixer-1     fixer     claude   sonnet:high              claude-c  -         manager
+human       human     none     -                        -         -         -

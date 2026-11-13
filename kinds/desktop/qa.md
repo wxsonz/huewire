@@ -1,0 +1,1 @@
+../../.sclaude/kinds/desktop/qa.md

@@ -1,0 +1,1 @@
+../../.sclaude/rules/templates/MISSION.md

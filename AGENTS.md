@@ -1,0 +1,1 @@
+.sclaude/AGENTS.md

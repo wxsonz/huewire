@@ -1,0 +1,1 @@
+../../.sclaude/rules/roles/architect.md

@@ -1,0 +1,1 @@
+../../.sclaude/rules/decisions/R-002-director.md

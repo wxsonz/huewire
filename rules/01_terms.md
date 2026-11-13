@@ -1,0 +1,1 @@
+../.sclaude/rules/01_terms.md

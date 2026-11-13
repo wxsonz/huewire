@@ -1,0 +1,1 @@
+../.sclaude/rules/05_team.md

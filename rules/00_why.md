@@ -1,0 +1,1 @@
+../.sclaude/rules/00_why.md
