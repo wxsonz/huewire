@@ -42,7 +42,7 @@ Each function is the gcs function named, in `gcs/colour.py`
   `math.copysign(abs(x) ** (1/3), x)` is `copysign(pow(fabs(x), 1.0/3.0),
   x)`; `round()` is `rint()`; `math.dist` of two 3-vectors is computed as
   CPython's `vector_norm` does (read it: CPython `Modules/mathmodule.c`),
-  not `hypot`. `min`/`max` keep Python's order on NaN. Constants are
+  not libm `hypot`; so is `math.hypot` (CPython >= 3.10 uses the same). `min`/`max` keep Python's order on NaN. Constants are
   copied digit for digit. Builds with `-ffp-contract=off` (PROJECT.md).
 
 ## Done when
