@@ -24,14 +24,16 @@ Builds text into a caller's fixed buffer: plain, formatted, JSON strings.
 ## Behaviours (QA tests each one)
 - **B1** After any calls that fit, `data` holds their output in order,
   NUL-terminated, `len` is its length, `full` is false.
-- **B2** When an append doesn't fit, as much of it as fits is kept,
+- **B2** When an append doesn't fit, as many of its bytes as fit are kept
+  (a cut may split an escape or a UTF-8 sequence),
   `data` stays NUL-terminated within `cap`, and `full` becomes true and
   stays true; later appends change nothing.
 - **B3** `text_put_json` escapes `"` `\` as `\"` `\\`; `\b \f \n \r \t`
   as those two-character escapes; other bytes below 0x20 and 0x7f as
   `\u00XX` (lower-case hex, as Python); UTF-8 sequences as `\uXXXX`, and
-  above U+FFFF as a surrogate pair, as Python. Invalid UTF-8 bytes are
-  written as `�`.
+  above U+FFFF as a surrogate pair, as Python. Invalid UTF-8 is first
+  replaced as Python's `s.decode("utf-8", "replace")` does (maximal
+  subparts), then each U+FFFD is written `\ufffd` (six ASCII bytes).
 - **B4** `text_put_hex` of {0x1e,0x1e,0x2e} gives `#1e1e2e`.
 - **B5** `text_putf(t, "%s=%d", "a", 3)` appends `a=3`.
 
