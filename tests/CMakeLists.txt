@@ -13,8 +13,9 @@ set(env
 	"HW_THEMES=${HW_THEMES}"
 	"PYTHON3=${PYTHON3}")
 
-# hw_tests(folder lib): every test in tests/<folder>/
-function(hw_tests folder lib)
+# hw_tests(folder lib...): every test in tests/<folder>/, linked with libs
+function(hw_tests folder)
+	set(lib ${ARGN})
 	set(dir ${CMAKE_CURRENT_SOURCE_DIR}/${folder})
 	file(GLOB cs CONFIGURE_DEPENDS ${dir}/*.c)
 	file(GLOB shs CONFIGURE_DEPENDS ${dir}/*.sh)
@@ -51,8 +52,8 @@ hw_tests(core/text hw_text)
 hw_tests(core/sha256 hw_sha256)
 hw_tests(core/colour hw_colour)
 hw_tests(core/theme hw_theme)
-hw_tests(core/scheme hw_scheme)
+hw_tests(core/scheme hw_scheme hw_theme)
 hw_tests(sys/paths hw_paths)
-hw_tests(sys/library hw_library)
-hw_tests(cli "")
-hw_tests(smoke "")
+hw_tests(sys/library hw_library hw_text)
+hw_tests(cli)
+hw_tests(smoke)
