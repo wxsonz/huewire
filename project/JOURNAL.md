@@ -48,3 +48,7 @@
   (routine); colour, theme, scheme, library, cli to sonnet
   (reasoning), in dependency order. Approved by the manager (inside
   LIMITS).
+- slowed (LOOP-8): four cards mailed to each QA at once; inbox handed all
+  four to one session. Pulled three back, a note says "only the first".
+  From now on: one card per agent at a time. Template issue for the
+  human: inbox (or the postman) could hold later cards back.
