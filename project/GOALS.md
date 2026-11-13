@@ -10,7 +10,7 @@
 > `doing` → `done`, or `blocked` (it waits on you: the reason is under it).
 
 ## g-01 the top
-Status: doing
+Status: done
 WHY         START-1, START-2: every later goal copies this shape
 DONE WHEN   make check passes (stubs, a smoke test, the gcs reference
             harness runs and writes its outputs outside git)
@@ -20,7 +20,7 @@ LIMITS      no logic inside folders; no new dependency beyond the distro
 BRING BACK  the layout itself (always the human's, START-2)
 
 ## g-02 core: colour, themes, roles, `huewire dump`
-Status: todo
+Status: doing
 WHY         priority 1: every target is built on the roles
 DONE WHEN   make check passes
             `huewire dump <theme> --json` equals gcs's scheme for all 819
