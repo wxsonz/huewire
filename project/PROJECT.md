@@ -1,43 +1,64 @@
 # PROJECT.md: what this project is, and how to check it
 
-> Filled in by the architect (`rules/07_start.md`, or `rules/08_adopt.md`
-> for an existing project). The manager keeps it true (WORK-4). While this
-> file is still this template, the manager works as the architect. This
-> is the desktop version: the lines marked (DESK-n) are the kind's, and
-> stay unless a P-NNN decision changes them.
+> Filled in by the architect (`rules/07_start.md`). The manager keeps it
+> true (WORK-4). This is the desktop version: the lines marked (DESK-n)
+> are the kind's, and stay unless a P-NNN decision changes them.
 
 ## What it is
-One paragraph.
+huewire holds one terminal colour theme (or a light/dark pair) and
+recolours every app on the desktop from it: Ghostty, tmux, yazi, nvim,
+Claude Code, fuzzel, mako, KDE, Hermes and Spotify. From a theme's 22
+colours it derives contrast-checked roles (`surface1`, `muted`, `accent`...)
+and renders each app's own file from them, or uses the app's official
+port of the theme when one exists. A window lets you scroll through ~900
+themes with the whole desktop as the live preview. It replaces
+`~/_dot/ghostty_colour_sync` (gcs), which is its reference: a ported
+target matches gcs byte for byte. Design and measurements:
+`project/BRIEF.md`.
 
 ## Kind and stack
 - kind: desktop
 - the kind's rules: `kinds/desktop/` (`desktop.md`; cards list
   `worker.md` or `qa.md`); C style: `.sclaude/kinds/game/style.md`
 - languages, frameworks, runtimes: C17 (`core/`, `sys/`, `cli/`), C++17
-  (`gui/bridge/` only), QML on Qt <version, 6.x>; CMake <version>, CTest
-  (DESK-1)
-- optional at build and run time: LayerShellQt <version> (DESK-6)
-- dependencies (distro packages, oldest working version):
-- copied into `vendor/`:
-- the record variable (DESK-8): `<APP>_RECORD`
+  (`gui/bridge/` only), QML on Qt 6.5 or later; CMake 3.25 or later,
+  CTest (DESK-1). Python 3.11+ only in `tests/lib/` (the gcs reference)
+- optional at build and run time: LayerShellQt 6.0 or later (DESK-6)
+- dependencies (distro packages, oldest working version): a C17 compiler
+  (gcc 12, clang 15), libm; Qt 6.5 for the window
+- copied into `vendor/`: none yet
+- the record variable (DESK-8): `HUEWIRE_RECORD`
+- floats: every C file builds with `-ffp-contract=off`, never
+  `-ffast-math` (STYLE-10). Parity with gcs depends on it: Python's `**`,
+  `round()` and `math.*` call glibc's `pow`, `rint`, `hypot`, `atan2`,
+  `sin`, `cos`, and our C calls the same ones.
 
 ## Folders (LAYOUT-2, DESK-3)
 
 | Folder | Job (one sentence) |
 |---|---|
-| `core/<folder>/` | |
-| `sys/<folder>/` | |
+| `core/colour/` | colour maths exactly as gcs: hex, OKLab/OKLCH, mix, WCAG contrast |
+| `core/theme/` | parses a Ghostty theme file's text into its raw colours |
+| `core/scheme/` | derives the role table from a raw theme, and its JSON and digest |
+| `core/text/` | builds text into a caller's fixed buffer: plain, formatted, JSON strings |
+| `core/sha256/` | SHA-256 of bytes (FIPS 180-4) |
+| `sys/paths/` | the XDG base directories, with the spec's defaults |
+| `sys/library/` | finds a theme by name in the theme folders and loads it |
 | `cli/` | the command: every user action, `--json` output (DESK-4) |
-| `gui/bridge/` | QObjects that convert and forward to core and sys (DESK-5) |
-| `gui/qml/` | the window: layout, look, input (DESK-5) |
-| `tests/lib/` | test helpers: the temporary session, golden files (DESK-8) |
+| `tests/lib/` | test helpers: the temporary session, the gcs reference (DESK-8) |
+
+Planned, each with its goal (contracts come with the goal): one
+`core/<app>/` per target (g-03 to g-10) with a shared target interface in
+`core/types.h`; `sys/files/` (atomic writes), `sys/exec/` (the one exec
+function, `HUEWIRE_RECORD`), `sys/config/`, `sys/state/`, `sys/de_kde/`;
+`gui/bridge/`, `gui/qml/` (g-14).
 
 ## Desktops (DESK-6)
 
 | Desktop | Window | Layer-shell | Its own folder |
 |---|---|---|---|
-| KDE Plasma | yes | yes | |
-| GNOME | yes | no: normal window | |
+| KDE Plasma | yes | yes | `sys/de_kde/` (g-09) |
+| GNOME | yes | no: normal window | `sys/de_gnome/` (g-15) |
 | wlroots, Hyprland, niri | yes | yes | |
 | COSMIC | yes | yes | |
 | X11 | yes | no: normal window | |
@@ -51,7 +72,19 @@ Every file more than one folder depends on:
 - the command's JSON shapes and exit codes: `cli/CONTRACT.md`
 - what QML sees: `gui/bridge/*.h`
 - build and check files: every `CMakeLists.txt`, `Makefile`,
-  `tests/lib/`, `vendor/`
+  `tests/CMakeLists.txt`, `tests/lib/`, `vendor/`
+
+## Tests
+- `tests/<folder path>/`: QA's. A `.c` file is one test program linked
+  with its folder's library and `tests/lib/hwtest.h`; a `.sh` or `.py`
+  file is one test script. CMake finds them; nobody edits a CMakeLists to
+  add a test. Each test is named `<folder path>/<file>`.
+- A test exits 0 (pass), 77 (skipped: e.g. gcs is not on this machine),
+  anything else (fail).
+- Test scripts get: `HUEWIRE` (the built command), `HW_TESTLIB`
+  (`tests/lib/`), `HW_GCS` (the gcs checkout, default
+  `~/_dot/ghostty_colour_sync`), `HW_REF` (`build/ref/`, where the gcs
+  reference writes), `HW_THEMES` (`/usr/share/ghostty/themes`).
 
 ## Checks (CHECK-1, DESK-9)
 
@@ -61,7 +94,7 @@ Every file more than one folder depends on:
 | build | `make build` |
 | build without Qt | `make build-nogui` |
 | all tests | `make test` |
-| one folder's tests | `ctest --test-dir build -R <folder>` |
+| one folder's tests | `ctest --test-dir build -R '^core/colour/'` |
 | sanitizers | `make asan` |
 | scope (CHECK-4) | `team/bin/scope <worktree> <base> <allowed paths>` |
 | sizes (TEAM-12) | `team/bin/sizes` |
@@ -71,7 +104,9 @@ Every file more than one folder depends on:
 | What | Where it comes from | Linked into worktrees (`team/shared`) |
 |---|---|---|
 | `build/`, `build-asan/` | `make build`, `make asan` | no |
-| | | |
+| `build/ref/` | `tests/lib/gcs_ref.py`, from gcs on this machine | no |
+| the themes | Ghostty's `/usr/share/ghostty/themes/`, read in place | no |
+| gcs | `~/_dot/ghostty_colour_sync`, read in place (`HW_GCS`) | no |
 
 ## Known problems
 Kept by the manager, and committed with the change that found or fixed

@@ -15,3 +15,18 @@
 - slowed: worker-3 limited for 40 min; its card went to worker-1
 - next: g-08 playback panel (mission priority 2)
 -->
+
+## 2026-11-14  g-01 the top (plan)
+- team: all Claude (manager opus:high; worker-1/2 sonnet:high, worker-3/4
+  haiku:high routine; qa-1/2 opus:medium; fixer-1 opus:high), design
+  `all-claude`, chosen with the human
+- plan: folders core/{text,sha256,colour,theme,scheme}, sys/{paths,
+  library}, cli/, tests/lib/; contracts, core/types.h, headers, stubs,
+  CMake + Makefile written by the manager; one worker card for tests/lib
+  (the gcs reference harness). Layout goes to the human (START-2).
+- decided (WORK-12): parity is checked against gcs run live from
+  `$HW_GCS` (skip, exit 77, when absent), its output in build/ref, never
+  in git; accent is one of six names, anything else an error (gcs bug
+  3); huewire's own theme folder is searched after Ghostty's user folder;
+  fixed-size structs, no arena until targets need one; -ffp-contract=off
+  for float parity.

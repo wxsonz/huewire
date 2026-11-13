@@ -9,9 +9,124 @@
 > Status: `proposed` (an idea, waiting for you) → `todo` (yours to say) →
 > `doing` → `done`, or `blocked` (it waits on you: the reason is under it).
 
-## g-01 <a short name>
+## g-01 the top
+Status: doing
+WHY         START-1, START-2: every later goal copies this shape
+DONE WHEN   make check passes (stubs, a smoke test, the gcs reference
+            harness runs and writes its outputs outside git)
+            PROJECT.md filled in; a CONTRACT.md and stub per folder
+            the human approved the layout (START-2)
+LIMITS      no logic inside folders; no new dependency beyond the distro
+BRING BACK  the layout itself (always the human's, START-2)
+
+## g-02 core: colour, themes, roles, `huewire dump`
+Status: todo
+WHY         priority 1: every target is built on the roles
+DONE WHEN   make check passes
+            `huewire dump <theme> --json` equals gcs's scheme for all 819
+            themes (a ctest over the reference harness)
+            a misspelled accent is an error, not blue (gcs bug 3)
+LIMITS      core/ and cli/ dump only; no sys/ beyond reading a theme file
+BRING BACK  any place where matching gcs and fixing it disagree
+
+## g-03 target: tmux
+Status: todo
+WHY         priority 1; the simplest target, sets the pattern for the rest
+DONE WHEN   byte-for-byte gcs for all 819 themes; reload goes through the
+            recorded exec (DESK-8)
+LIMITS      one core target folder; the shared target interface may grow
+BRING BACK  nothing expected
+
+## g-04 target: ghostty
+Status: todo
+WHY         priority 1; new (gcs read Ghostty, huewire writes it)
+DONE WHEN   the include file holds the 22 colours; reload via D-Bus
+            `reload-config` is recorded, never sent, in tests
+LIMITS      never touches the real Ghostty config (that is g-13)
+BRING BACK  the include file's format if it can't be Ghostty's own
+
+## g-05 targets: mako, fuzzel
+Status: todo
+WHY         priority 1; small templates
+DONE WHEN   byte-for-byte gcs for all 819 themes, each
+LIMITS      one folder each
+BRING BACK  nothing expected
+
+## g-06 targets: yazi, claude
+Status: doing
+WHY         priority 1
+DONE WHEN   byte-for-byte gcs for all 819 themes; one Claude theme per
+            account with its mascot colour, as gcs
+LIMITS      one folder each
+BRING BACK  nothing expected
+
+## g-07 target: nvim
+Status: doing
+WHY         priority 1; the measured mapping and the official ports
+DONE WHEN   byte-for-byte gcs for all 819 themes; mapping.json,
+            overrides.json, tier1.json become C data at build time;
+            the digest covers the mapping too (gcs bug 2)
+LIMITS      research/ stays Python and outside our build's run time
+BRING BACK  nothing expected
+
+## g-08 target: hermes
+Status: todo
+WHY         priority 1
+DONE WHEN   byte-for-byte gcs for all 819 themes, `keep` keys per agent
+LIMITS      one folder
+BRING BACK  whether `hermes_dark_theme` keeps gcs's behaviour
+
+## g-09 target: kde
+Status: doing
+WHY         priority 1; the slow tier and gcs's worst bug
+DONE WHEN   byte-for-byte gcs for all 819 themes; X, Y, X ends on X
+            (gcs bug 1, a test with Plasma recorded); a failed apply is
+            retried
+LIMITS      sys/de_kde/ for the Plasma calls; core renders only
+BRING BACK  nothing expected
+
+## g-10 target: spicetify
+Status: todo
+WHY         priority 1
+DONE WHEN   byte-for-byte gcs for all 819 themes; the DevTools live CSS
+            and the file patch both recorded in tests
+LIMITS      one folder; no Spotify restart (gcs never did one)
+BRING BACK  nothing expected
+
+## g-11 state and the command
+Status: todo
+WHY         priority 1, 2: `set`, `preview`, `revert`, `current`, `next`,
+            `prev`, `list --json`, light/dark pairs, the three tiers
+DONE WHEN   cli/CONTRACT.md's shapes and exit codes all tested;
+            a preview step for the tier-1 targets under 30 ms (measured)
+LIMITS      writes only inside test sessions
+BRING BACK  the list order and grouping (BRIEF open questions 1-3)
+
+## g-12 install and uninstall
+Status: doing
+WHY         DESK-7: one include line per app, idempotent, reversible
+DONE WHEN   install twice = once; uninstall restores the config bytes
+LIMITS      tested on copies only
+BRING BACK  nothing expected
+
+## g-13 the cutover from gcs
 Status: proposed
-WHY         <which mission priority it serves>
-DONE WHEN   <checks anyone can run: commands, tests, numbers>
-LIMITS      <what not to touch; how big it may get>
-BRING BACK  <what the manager must not decide: product choices, ...>
+WHY         done looks like: huewire runs the human's desktop
+DONE WHEN   the human ran it and approved
+LIMITS      every step on the real desktop is the human's to approve
+BRING BACK  all of it (MISSION: You decide)
+
+## g-14 the window
+Status: proposed
+WHY         priority 3: scroll through themes, the desktop repaints live
+DONE WHEN   qmllint and offscreen window tests pass; the human scrolls
+            through themes live; layer-shell and plain window both work
+LIMITS      gui/ only; no feature that isn't a command (DESK-4)
+BRING BACK  where the window lives and how it looks (open question 5)
+
+## g-15 a second desktop
+Status: proposed
+WHY         priority 4: GNOME/GTK/portal parts
+DONE WHEN   runs on GNOME or a wlroots desktop (in a VM or nested session)
+LIMITS      sys/de_<desktop>/ folders only
+BRING BACK  which desktop first
