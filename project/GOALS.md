@@ -53,7 +53,7 @@ LIMITS      one folder each
 BRING BACK  nothing expected
 
 ## g-06 targets: yazi, claude
-Status: doing
+Status: todo
 WHY         priority 1
 DONE WHEN   byte-for-byte gcs for all 819 themes; one Claude theme per
             account with its mascot colour, as gcs
@@ -61,7 +61,7 @@ LIMITS      one folder each
 BRING BACK  nothing expected
 
 ## g-07 target: nvim
-Status: doing
+Status: todo
 WHY         priority 1; the measured mapping and the official ports
 DONE WHEN   byte-for-byte gcs for all 819 themes; mapping.json,
             overrides.json, tier1.json become C data at build time;
@@ -77,7 +77,7 @@ LIMITS      one folder
 BRING BACK  whether `hermes_dark_theme` keeps gcs's behaviour
 
 ## g-09 target: kde
-Status: doing
+Status: todo
 WHY         priority 1; the slow tier and gcs's worst bug
 DONE WHEN   byte-for-byte gcs for all 819 themes; X, Y, X ends on X
             (gcs bug 1, a test with Plasma recorded); a failed apply is
@@ -103,7 +103,7 @@ LIMITS      writes only inside test sessions
 BRING BACK  the list order and grouping (BRIEF open questions 1-3)
 
 ## g-12 install and uninstall
-Status: doing
+Status: todo
 WHY         DESK-7: one include line per app, idempotent, reversible
 DONE WHEN   install twice = once; uninstall restores the config bytes
 LIMITS      tested on copies only
