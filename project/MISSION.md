@@ -7,6 +7,9 @@ Status: draft
 > time. The goals that get it there are in `project/GOALS.md`.
 > Status: `draft` → `open` (the postman hands out the goals) → `done`. Set
 > `paused` yourself to stop the queue, and `open` to go on.
+>
+> Start from `project/BRIEF.md`: what the human decided before the team
+> existed, the measurements, the milestones and the open questions.
 
 ## What it is
 One paragraph: what the project is, and who it is for.
