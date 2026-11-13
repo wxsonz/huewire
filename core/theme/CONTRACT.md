@@ -27,8 +27,8 @@ Parses a Ghostty theme file's text into its raw colours.
   with no `=`, unknown keys and values `colour_parse` refuses (such as
   `cell-foreground`) are skipped, and the value's surrounding `"` are
   dropped. Lines end where Python's `splitlines` ends them for ASCII
-  (`\n`, `\r\n`, `\r`, `\v`, `\f`, 0x1c-0x1e); `strip` trims ASCII
-  whitespace.
+  (`\n`, `\r\n`, `\r`, `\v`, `\f`, 0x1c-0x1e); `strip` trims what
+  Python's `str.strip()` trims in ASCII: space, `\t\n\v\f\r`, 0x1c-0x1f.
 - **B4** Empty text gives ERR_OK and nothing set. A NUL byte inside the
   text, or `len` over 1 MiB, gives ERR_BAD_INPUT and `out` unchanged.
 
