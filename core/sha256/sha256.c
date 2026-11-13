@@ -152,7 +152,6 @@ void	sha256(const void *data, size_t len, uint8_t out[32])
 	const uint8_t	*bytes;
 	uint8_t			tail[128];
 	size_t			blocks;
-	size_t			rest;
 	size_t			tail_blocks;
 	size_t			i;
 
@@ -167,6 +166,8 @@ void	sha256(const void *data, size_t len, uint8_t out[32])
 	/* 3. the last partial block: its bytes, a 1 bit, zeros, then the
 	** message length in bits. One padded block if the length fits in
 	** the 8 bytes left after the 1 bit, otherwise two. */
+	size_t			rest;
+
 	rest = len % 64;
 	tail_blocks = 1;
 	if (rest >= 56)
