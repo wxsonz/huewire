@@ -54,3 +54,21 @@
   human: inbox (or the postman) could hold later cards back.
 - slowed (LOOP-8): STYLE-4 (step-local variables) failed QA twice (sha,
   colour). Worker cards now carry a CHECK line for it.
+
+## 2026-11-14 07:40  g-02 core: colour, themes, roles, dump
+- result: met. `huewire dump <theme> --accent A` equals gcs's JSON for
+  all 819 themes x 6 accents; colour maths bit-identical to gcs (~975k
+  calls); a misspelled accent exits 2 (gcs bug 3). Check card qa-2: 6/6.
+- built: core/{text,sha256,colour,theme,scheme}, sys/{paths,library},
+  cli. Haiku built text, sha256, paths, library (library passed QA first
+  time); Sonnet built colour, theme, scheme, cli.
+- QA rounds: sha256, colour (STYLE-4), scheme (STYLE-17), cli (unwritable
+  stdout exited 0, now contract B5) failed review once each, fixed by a
+  note to the same worker. Contract problems: text B3 (invalid UTF-8),
+  theme strip set, colour hypot = vector_norm (found by the worker).
+- slowed: QA was the bottleneck while workers waited; chained branches
+  (colour -> theme -> scheme -> library -> cli) let builds start before
+  merges. Cards must list the CONTRACT.md of folders used, not only the
+  header (worker-4 had to guess paths' formats).
+- next: g-03 tmux, the first target: the target interface, sys/files,
+  sys/exec (HUEWIRE_RECORD), the config.

@@ -20,7 +20,7 @@ LIMITS      no logic inside folders; no new dependency beyond the distro
 BRING BACK  the layout itself (always the human's, START-2)
 
 ## g-02 core: colour, themes, roles, `huewire dump`
-Status: doing
+Status: done
 WHY         priority 1: every target is built on the roles
 DONE WHEN   make check passes
             `huewire dump <theme> --json` equals gcs's scheme for all 819
