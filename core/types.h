@@ -193,6 +193,7 @@ typedef struct s_render
 typedef enum e_target
 {
 	TARGET_TMUX,
+	TARGET_GHOSTTY,
 	TARGET_COUNT
 }	t_target;
 
