@@ -17,7 +17,7 @@ int	main(void)
 	size_t		alen;
 	ino_t		ino[3];
 	struct stat	st;
-	char		want[8192];
+	char		want[PATH_MAX_LEN * 5 + 64];
 	char		action[PATH_MAX_LEN * 2];
 	char		*rec;
 	size_t		len;

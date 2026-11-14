@@ -11,7 +11,7 @@ int	main(void)
 	t_tlog		t;
 	t_render	r;
 	char		*rbuf;
-	char		want[8192];
+	char		want[PATH_MAX_LEN * 5 + 64];
 	char		path[PATH_MAX_LEN];
 	char		action[PATH_MAX_LEN * 2];
 	char		*rec;
