@@ -9,16 +9,20 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
   schemes <accent>     that, for every theme in $HW_THEMES, into
                        $HW_REF/scheme/<accent>/<theme>.json
   render <target> <accent> <home> <outdir> <theme>
-                       gcs's <target>.render(schemes) with HOME=<home>, each
-                       file written to <outdir>/<its path relative to home>;
-                       <theme> may be gcs's "light:A,dark:B"
+                       gcs's <target>.render(schemes) with HOME=<home> (never
+                       made here; <home> may exist), each file written to
+                       <outdir>/<its path relative to home>; <theme> may be
+                       gcs's "light:A,dark:B"
   renders <target> <accent> <home>
                        that, for every theme in $HW_THEMES, into
-                       $HW_REF/render/<target>/<accent>/<theme>/
+                       $HW_REF/render/<target>/<accent>/<theme>/; not for the
+                       targets that read the config (claude)
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
 HW_REF (where `schemes` and `renders` write), HW_THEMES (default
-/usr/share/ghostty/themes).
+/usr/share/ghostty/themes), HW_GCS_CONFIG (`render` only: a file that is
+gcs's config.toml in the session, instead of the accent-only one; for the
+targets that read the config).
 
 Only gcs's pure functions are called. Nothing is written outside the
 temporary session and $HW_REF.
@@ -45,6 +49,14 @@ TARGETS = (
     "tmux",
     "mako",
     "fuzzel",
+    "yazi",
+    "claude",
+)
+
+# The targets above that read gcs's config.toml, so `renders` can't cache them
+# by accent and theme alone.
+CONFIG_TARGETS = (
+    "claude",
 )
 
 
@@ -53,11 +65,12 @@ def usage():
     sys.exit(EXIT_USAGE)
 
 
-def hw_session(accent, home=None):
+def hw_session(accent, home=None, config=None):
     """B2: a session like tests/lib/session.sh's, made before gcs is imported.
 
     With `home`, HOME is that path instead (never made): gcs computes the
-    paths it renders at import, from HOME."""
+    paths it renders at import, from HOME. With `config`, that file's bytes
+    are the session's config.toml instead of the accent-only one."""
     root = Path(tempfile.mkdtemp(prefix="hwtest.", dir=os.environ.get("TMPDIR") or "/tmp"))
     atexit.register(shutil.rmtree, root, ignore_errors=True)
     os.environ["HOME"] = home or str(root / "home")
@@ -76,7 +89,10 @@ def hw_session(accent, home=None):
     Path(os.environ["XDG_RUNTIME_DIR"]).mkdir(mode=0o700)
     cfg = Path(os.environ["XDG_CONFIG_HOME"]) / "ghostty_colour_sync"
     cfg.mkdir()
-    (cfg / "config.toml").write_text(f'accent = "{accent}"\n')
+    if config is None:
+        (cfg / "config.toml").write_text(f'accent = "{accent}"\n')
+    else:
+        (cfg / "config.toml").write_bytes(Path(config).read_bytes())
 
 
 def import_gcs(gcs_dir):
@@ -296,6 +312,14 @@ def main(argv):
     if mode in ("render", "renders") and args[0] not in TARGETS:
         print(f"gcs_ref: target '{args[0]}' is not one of {' '.join(TARGETS)}", file=sys.stderr)
         sys.exit(EXIT_USAGE)
+    if mode == "renders" and args[0] in CONFIG_TARGETS:
+        print(f"gcs_ref: target '{args[0]}' reads the config, so `renders` can't cache it; use `render`",
+              file=sys.stderr)
+        sys.exit(EXIT_USAGE)
+    config = os.environ.get("HW_GCS_CONFIG") if mode == "render" else None
+    if config and not os.path.isfile(config):
+        print(f"gcs_ref: HW_GCS_CONFIG '{config}' is not a file", file=sys.stderr)
+        sys.exit(EXIT_USAGE)
 
     # B3
     gcs_dir = os.path.expanduser(os.environ.get("HW_GCS") or DEFAULT_GCS)
@@ -307,7 +331,7 @@ def main(argv):
     accent = "blue" if accent is None else args[accent]
     # gcs computes the paths it renders at import, from HOME
     home = os.path.abspath(args[2]) if mode in ("render", "renders") else None
-    hw_session(accent, home)
+    hw_session(accent, home, config or None)
     colour, extract, scheme = import_gcs(gcs_dir)
 
     if mode == "colour":
