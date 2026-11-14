@@ -1,0 +1,1300 @@
+{
+ "Normal": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 1.0,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "NormalFloat": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 0.88,
+   "bg": 0.92,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "FloatBorder": {
+  "fg": "mix:0.49",
+  "_agree": {
+   "fg": 0.83,
+   "bg": 0.67,
+   "sp": 1.0
+  },
+  "bg": "mix:0.02"
+ },
+ "FloatTitle": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 0.54,
+   "sp": 1.0
+  }
+ },
+ "CursorLine": {
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.54,
+   "sp": 1.0
+  },
+  "bg": "mix:0.10"
+ },
+ "CursorColumn": {
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.54,
+   "sp": 1.0
+  },
+  "bg": "mix:0.10"
+ },
+ "CursorLineNr": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.54,
+   "bg": 0.79,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "LineNr": {
+  "fg": "mix:0.44",
+  "_agree": {
+   "fg": 0.83,
+   "bg": 0.83,
+   "sp": 1.0
+  }
+ },
+ "Visual": {
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.54,
+   "sp": 1.0
+  },
+  "bg": "mix:0.18"
+ },
+ "Search": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 0.88,
+   "bg": 0.33,
+   "sp": 1.0
+  },
+  "bg": "tint:blue:0.45"
+ },
+ "IncSearch": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.71,
+   "bg": 0.29,
+   "sp": 1.0
+  },
+  "bg": "green"
+ },
+ "CurSearch": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.83,
+   "bg": 0.25,
+   "sp": 1.0
+  },
+  "bg": "orange"
+ },
+ "MatchParen": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 0.58,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "Pmenu": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.62,
+   "sp": 1.0
+  },
+  "bg": "mix:0.08"
+ },
+ "PmenuSel": {
+  "_agree": {
+   "fg": 0.67,
+   "bg": 0.33,
+   "sp": 1.0
+  },
+  "bg": "tint:blue:0.40"
+ },
+ "PmenuSbar": {
+  "_agree": {
+   "fg": 0.58,
+   "bg": 0.62,
+   "sp": 1.0
+  },
+  "bg": "mix:0.10"
+ },
+ "PmenuThumb": {
+  "_agree": {
+   "fg": 0.88,
+   "bg": 0.5,
+   "sp": 1.0
+  },
+  "bg": "mix:0.34"
+ },
+ "StatusLine": {
+  "fg": "mix:0.92",
+  "_agree": {
+   "fg": 0.88,
+   "bg": 0.92,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "StatusLineNC": {
+  "fg": "mix:0.50",
+  "_agree": {
+   "fg": 0.83,
+   "bg": 0.92,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "TabLine": {
+  "fg": "mix:0.81",
+  "_agree": {
+   "fg": 0.83,
+   "bg": 0.79,
+   "sp": 1.0
+  },
+  "bg": "mix:0.06"
+ },
+ "TabLineSel": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 0.67,
+   "sp": 1.0
+  },
+  "bg": "mix:0.46"
+ },
+ "TabLineFill": {
+  "_agree": {
+   "fg": 0.67,
+   "bg": 0.88,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "WinSeparator": {
+  "fg": "mix:0.09",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.79,
+   "sp": 1.0
+  }
+ },
+ "SignColumn": {
+  "fg": "mix:0.51",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 0.5,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "Folded": {
+  "fg": "mix:0.56",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 0.5,
+   "sp": 1.0
+  },
+  "bg": "mix:0.08"
+ },
+ "FoldColumn": {
+  "fg": "mix:0.50",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.5,
+   "sp": 1.0
+  },
+  "bg": "mix:0.00"
+ },
+ "NonText": {
+  "fg": "mix:0.39",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Whitespace": {
+  "fg": "mix:0.40",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "ColorColumn": {
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.62,
+   "sp": 1.0
+  },
+  "bg": "mix:0.08"
+ },
+ "Title": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "Directory": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "ErrorMsg": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.71,
+   "bg": 0.83,
+   "sp": 1.0
+  }
+ },
+ "WarningMsg": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "MoreMsg": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "Question": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "ModeMsg": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "SpecialKey": {
+  "fg": "mix:0.45",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Conceal": {
+  "fg": "mix:0.54",
+  "_agree": {
+   "fg": 0.62,
+   "bg": 0.88,
+   "sp": 1.0
+  }
+ },
+ "Cursor": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 0.79,
+   "sp": 1.0
+  },
+  "bg": "mix:1.00"
+ },
+ "WildMenu": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 0.62,
+   "bg": 0.38,
+   "sp": 1.0
+  },
+  "bg": "tint:blue:0.20"
+ },
+ "QuickFixLine": {
+  "_agree": {
+   "fg": 0.71,
+   "bg": 0.29,
+   "sp": 1.0
+  }
+ },
+ "SpellBad": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 0.79
+  },
+  "sp": "red",
+  "undercurl": true
+ },
+ "SpellCap": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 0.71
+  },
+  "sp": "yellow",
+  "undercurl": true
+ },
+ "SpellRare": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 0.29
+  },
+  "sp": "magenta",
+  "undercurl": true
+ },
+ "SpellLocal": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 0.5
+  },
+  "sp": "blue",
+  "undercurl": true
+ },
+ "EndOfBuffer": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.88,
+   "sp": 1.0
+  }
+ },
+ "Comment": {
+  "fg": "mix:0.52",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "italic": true
+ },
+ "Constant": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "String": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Character": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.71,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Number": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Boolean": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Float": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Identifier": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Function": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Statement": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Conditional": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Repeat": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Label": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Operator": {
+  "fg": "mix:0.86",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Keyword": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.54,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Exception": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "PreProc": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Include": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Define": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Macro": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "PreCondit": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Type": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "StorageClass": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Structure": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.42,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Typedef": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Special": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "SpecialChar": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Tag": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Delimiter": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.42,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "SpecialComment": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Debug": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.42,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Underlined": {
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "underline": true
+ },
+ "Error": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 0.88,
+   "sp": 1.0
+  }
+ },
+ "Todo": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.62,
+   "bg": 0.33,
+   "sp": 1.0
+  }
+ },
+ "@variable": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 1.0,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@variable.builtin": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@variable.parameter": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@variable.member": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@constant": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.42,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@constant.builtin": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.21,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@constant.macro": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@module": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.54,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@label": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.42,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@string": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@string.escape": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@string.regexp": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@string.special": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@character": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.71,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@number": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@boolean": {
+  "fg": "orange",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@type": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@type.builtin": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@attribute": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@property": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@function": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@function.builtin": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@function.call": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@function.macro": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@function.method": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@constructor": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@operator": {
+  "fg": "mix:0.91",
+  "_agree": {
+   "fg": 0.42,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.62,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.function": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.71,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.return": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.operator": {
+  "fg": "mix:0.86",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.import": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.29,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.conditional": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.repeat": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.67,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@keyword.exception": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@punctuation.delimiter": {
+  "fg": "mix:0.84",
+  "_agree": {
+   "fg": 0.54,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@punctuation.bracket": {
+  "fg": "mix:0.84",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@punctuation.special": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@comment": {
+  "fg": "mix:0.52",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "italic": true
+ },
+ "@comment.todo": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 0.5,
+   "sp": 1.0
+  }
+ },
+ "@comment.error": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 0.5,
+   "sp": 1.0
+  },
+  "bg": "red"
+ },
+ "@comment.warning": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 0.58,
+   "sp": 1.0
+  }
+ },
+ "@comment.note": {
+  "fg": "mix:0.00",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 0.58,
+   "sp": 1.0
+  }
+ },
+ "@markup.heading": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "@markup.strong": {
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "bold": true
+ },
+ "@markup.italic": {
+  "_agree": {
+   "fg": 0.79,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "italic": true
+ },
+ "@markup.link": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.33,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@markup.link.url": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  },
+  "underline": true
+ },
+ "@markup.raw": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.54,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@markup.list": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@tag": {
+  "fg": "magenta",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@tag.attribute": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "@tag.delimiter": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticError": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.88,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticWarn": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.88,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticInfo": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticHint": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticOk": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.88,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticVirtualTextError": {
+  "fg": "red",
+  "_agree": {
+   "fg": 0.75,
+   "bg": 0.5,
+   "sp": 1.0
+  },
+  "bg": "tint:red:0.15"
+ },
+ "DiagnosticVirtualTextWarn": {
+  "fg": "yellow",
+  "_agree": {
+   "fg": 0.79,
+   "bg": 0.54,
+   "sp": 1.0
+  },
+  "bg": "tint:yellow:0.10"
+ },
+ "DiagnosticVirtualTextInfo": {
+  "fg": "blue",
+  "_agree": {
+   "fg": 0.58,
+   "bg": 0.42,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticVirtualTextHint": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.38,
+   "bg": 0.42,
+   "sp": 1.0
+  }
+ },
+ "DiagnosticUnderlineError": {
+  "_agree": {
+   "fg": 0.96,
+   "bg": 1.0,
+   "sp": 0.88
+  },
+  "sp": "red",
+  "undercurl": true
+ },
+ "DiagnosticUnderlineWarn": {
+  "_agree": {
+   "fg": 0.96,
+   "bg": 1.0,
+   "sp": 0.88
+  },
+  "sp": "yellow",
+  "undercurl": true
+ },
+ "DiagnosticUnderlineInfo": {
+  "_agree": {
+   "fg": 0.96,
+   "bg": 1.0,
+   "sp": 0.67
+  },
+  "sp": "blue",
+  "undercurl": true
+ },
+ "DiagnosticUnderlineHint": {
+  "_agree": {
+   "fg": 0.96,
+   "bg": 1.0,
+   "sp": 0.38
+  },
+  "sp": "cyan",
+  "undercurl": true
+ },
+ "LspReferenceText": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.46,
+   "sp": 1.0
+  },
+  "bg": "mix:0.16"
+ },
+ "LspReferenceRead": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.46,
+   "sp": 1.0
+  },
+  "bg": "mix:0.16"
+ },
+ "LspReferenceWrite": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.46,
+   "sp": 1.0
+  },
+  "bg": "mix:0.16"
+ },
+ "LspInlayHint": {
+  "fg": "mix:0.50",
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.54,
+   "sp": 1.0
+  }
+ },
+ "LspSignatureActiveParameter": {
+  "_agree": {
+   "fg": 0.38,
+   "bg": 0.54,
+   "sp": 1.0
+  }
+ },
+ "DiffAdd": {
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.67,
+   "sp": 1.0
+  },
+  "bg": "tint:green:0.20"
+ },
+ "DiffChange": {
+  "_agree": {
+   "fg": 1.0,
+   "bg": 0.67,
+   "sp": 1.0
+  },
+  "bg": "tint:blue:0.15"
+ },
+ "DiffDelete": {
+  "_agree": {
+   "fg": 0.79,
+   "bg": 0.88,
+   "sp": 1.0
+  },
+  "bg": "tint:red:0.20"
+ },
+ "DiffText": {
+  "_agree": {
+   "fg": 0.92,
+   "bg": 0.38,
+   "sp": 1.0
+  },
+  "bg": "tint:blue:0.30"
+ },
+ "Added": {
+  "fg": "green",
+  "_agree": {
+   "fg": 0.5,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Changed": {
+  "fg": "cyan",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ },
+ "Removed": {
+  "fg": "mix:1.00",
+  "_agree": {
+   "fg": 0.46,
+   "bg": 1.0,
+   "sp": 1.0
+  }
+ }
+}

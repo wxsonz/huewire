@@ -27,7 +27,9 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
     it; only claude reads there), each file written to `<outdir>/<its path
     relative to home>`; `<theme>` may be gcs's `light:A,dark:B`. With
     `HW_GCS_CONFIG=<file>` that file is gcs's config.toml; `<home>` may
-    exist (claude reads its account folders there).
+    exist (claude reads its account folders there). nvim's render is
+    `render(schemes, scheme.digest(schemes), use_tier1)`, use_tier1
+    from `HW_GCS_TIER1` (0 or 1, default 1).
   - `renders <target> <accent> <home>`: the same for every theme, cached
     in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
     another home exits 1); prints that folder.

@@ -8,7 +8,7 @@ Applies schemes to one target: render, write the changed files, reload.
 
 ## Publishes (`sys/apply/apply.h`)
 - `bool apply_target_named(const char *name, t_target *out)`: `tmux`,
-  `ghostty`, `mako`, `fuzzel`, `yazi`, `claude` (one name per t_target, lower case); anything else is false.
+  `ghostty`, `mako`, `fuzzel`, `yazi`, `claude`, `nvim` (one name per t_target, lower case); anything else is false.
 - `t_err apply_run(t_target t, const t_schemes *s, t_apply_log *log)`:
   loads the config (`config_load`), resolves `dir[]` (sys/paths;
   BASE_HOME from `$HOME`), renders the target (`<target>_render`, with
@@ -44,7 +44,7 @@ Applies schemes to one target: render, write the changed files, reload.
 - **B6** Every target works the same way: B1-B5 hold for `ghostty`,
   `mako` and `fuzzel` too (their files under XDG_CONFIG_HOME/<app>; a
   target with no action, fuzzel, yazi, claude, prints `wrote` lines and
-  no `ran`); yazi and claude too.
+  no `ran`); yazi, claude and nvim too.
 - **B7** A config `config_load` refuses: its error returned, its line in
   `err`, nothing rendered, written or run.
 

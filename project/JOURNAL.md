@@ -202,3 +202,20 @@
 - known: config's accent doesn't reach `apply` yet (the scheme comes from
   --accent); `set` (g-11) will take it from the config.
 - next: g-07 nvim.
+
+## 2026-11-14 17:00  g-07 target: nvim (top written; stopped, quota)
+- stopped here at the human's word: the Claude accounts are low. No card
+  of g-07 has gone out; every agent is idle. g-07 stays `todo`.
+- written and committed (the top, not yet a plan approved in cards):
+  data/nvim/{mapping,overrides,tier1}.json (copied from gcs, P-001);
+  core/nvimdata (contract, nvimdata.h, stub tables.c: gen.py writes the
+  real tables.c and huewire.lua, committed, with a drift test);
+  core/nvim (contract, stub: palette, loader, `<cache>/huewire/nvim-stamp`
+  written last; version = sha256(scheme_json + nvimdata_digest()), gcs
+  bug 2); t_config.nvim_tier1 (default true: core/config must set it);
+  apply names nvim; gcs_ref contract: nvim's render with HW_GCS_TIER1.
+- next, in order: set g-07 doing; branch apply-05 with TARGET_NVIM;
+  cards: ref-04 (gcs_ref nvim, worker-1); QA nvimdata, nvim, config
+  (nvim_tier1), apply-05; workers: config nvim_tier1 (haiku), nvimdata
+  gen.py + huewire.lua (sonnet), nvim (sonnet), apply-05 (haiku).
+- note: core/toml is at 800/800 lines; core/config is 157.

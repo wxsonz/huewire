@@ -8,7 +8,7 @@ Turns huewire's config text into a t_config (core/toml reads it).
 
 ## Publishes (`core/config/config.h`)
 - `void config_defaults(t_config *out)`: accent blue, kde_side and
-  claude_side dark, one account `~/.claude` wearing the accent (gcs's
+  claude_side dark, nvim_tier1 true, one account `~/.claude` wearing the accent (gcs's
   defaults; the account's colour follows `accent` unless
   `claude_accounts` is set).
 - `t_err config_parse(const char *text, size_t len, t_config *out,
@@ -28,7 +28,8 @@ Turns huewire's config text into a t_config (core/toml reads it).
   `claude_accounts` values (`{ "<dir>" = "<accent>", ... }`, in order,
   `dir` kept as written; `{}` is no account; more than ACCOUNTS_MAX is
   ERR_BAD_INPUT) are the six accent names;
-  `kde_side`, `claude_side` are `light` or `dark`. Every other key, and
+  `kde_side`, `claude_side` are `light` or `dark`; `nvim_tier1` is a
+  boolean. Every other key, and
   everything under a table header, is parsed and ignored (gcs's
   `targets`, `hermes_*`, `[[hermes_skins]]` ...).
 - **B3** A config written like gcs's (the test's own file: comments

@@ -1,0 +1,20 @@
+{
+ "_comment": "Hand decisions for groups that research/findings.md flags as low-agreement or degenerate. Applied on top of mapping.json; a key set to null removes that attribute.",
+ "Todo": {"fg": "mix:0.00", "bg": "yellow", "bold": true},
+ "@comment.todo": {"fg": "mix:0.00", "bg": "yellow", "bold": true},
+ "@comment.note": {"fg": "mix:0.00", "bg": "cyan", "bold": true},
+ "@comment.warning": {"fg": "mix:0.00", "bg": "orange", "bold": true},
+ "@comment.error": {"fg": "mix:0.00", "bg": "red", "bold": true},
+ "IncSearch": {"fg": "mix:0.00", "bg": "orange"},
+ "CurSearch": {"fg": "mix:0.00", "bg": "orange"},
+ "Search": {"fg": "mix:1.00", "bg": "tint:yellow:0.35"},
+ "MatchParen": {"fg": "yellow", "bg": "mix:0.18", "bold": true},
+ "QuickFixLine": {"bg": "mix:0.10", "bold": true},
+ "LspSignatureActiveParameter": {"fg": "orange", "bold": true},
+ "WinSeparator": {"fg": "mix:0.25"},
+ "DiagnosticVirtualTextInfo": {"bg": "tint:blue:0.10"},
+ "DiagnosticVirtualTextHint": {"bg": "tint:cyan:0.10"},
+ "Removed": {"fg": "red"},
+ "Changed": {"fg": "blue"},
+ "CursorLineNr": {"fg": "accent", "bold": true}
+}

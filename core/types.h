@@ -165,6 +165,7 @@ typedef struct s_config
 	t_accent	accent;
 	t_side		kde_side;
 	t_side		claude_side;
+	bool		nvim_tier1;
 	uint32_t	naccounts;
 	t_account	account[ACCOUNTS_MAX];
 }	t_config;

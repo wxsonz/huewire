@@ -52,6 +52,8 @@ target matches gcs byte for byte. Design and measurements:
 | `core/fuzzel/` | renders fuzzel's colour include |
 | `core/yazi/` | renders yazi's flavors (UI colours, code-preview theme) |
 | `core/claude/` | renders one Claude Code theme per account |
+| `core/nvimdata/` | holds gcs's nvim mapping, its official ports and our loader as C (P-001) |
+| `core/nvim/` | renders nvim's palette, its colorscheme loader and the reload stamp |
 | `core/toml/` | reads TOML-subset text, one callback per value |
 | `core/config/` | turns the config text into a t_config (known keys) |
 | `sys/config/` | loads the config file and resolves its folders |
