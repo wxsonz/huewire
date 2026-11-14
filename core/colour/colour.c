@@ -59,7 +59,6 @@ bool	colour_parse(const char *s, size_t n, t_rgb *out)
 {
 	size_t	start;
 	size_t	end;
-	size_t	i;
 	size_t	digits;
 	uint8_t	v[6];
 
@@ -78,6 +77,8 @@ bool	colour_parse(const char *s, size_t n, t_rgb *out)
 	if (start < end && s[start] == '#')
 		start++;
 	/* 3. exactly 3 or 6 hex digits */
+	size_t	i;
+
 	digits = end - start;
 	if (digits != 3 && digits != 6)
 		return (false);
@@ -152,7 +153,6 @@ static double	norm_core(size_t n, double *vec, double max)
 	double	frac1;
 	double	frac2;
 	double	scale;
-	double	h;
 	double	x;
 	t_dl	pr;
 	t_dl	sm;
@@ -188,6 +188,8 @@ static double	norm_core(size_t n, double *vec, double max)
 		frac2 += sm.lo;
 	}
 	/* 4. the square root, then its differential correction */
+	double	h;
+
 	h = sqrt(csum - 1.0 + (frac1 + frac2));
 	pr = dl_mul(-h, h);
 	sm = dl_fast_sum(csum, pr.hi);
@@ -206,9 +208,10 @@ static double	py_norm(size_t n, const double *raw)
 	double	vec[NORM_CAP];
 	double	max;
 	bool	found_nan;
-	size_t	i;
 
 	/* 1. absolute values, the largest, any NaN */
+	size_t	i;
+
 	max = 0.0;
 	found_nan = false;
 	for (i = 0; i < n; i++)
@@ -371,9 +374,7 @@ double	colour_contrast(t_rgb a, t_rgb b)
 t_rgb	colour_ensure_contrast(t_rgb fg, t_rgb bg, double minimum)
 {
 	t_lch	lch;
-	t_lch	eased;
 	double	direction;
-	t_rgb	cand;
 
 	/* 1. already enough */
 	if (colour_contrast(fg, bg) >= minimum)
@@ -385,6 +386,8 @@ t_rgb	colour_ensure_contrast(t_rgb fg, t_rgb bg, double minimum)
 		direction = -1.0;
 	/* 3. up to 100 steps of 0.01, chroma eased towards the extremes */
 	size_t	step;
+	t_lch	eased;
+	t_rgb	cand;
 
 	for (step = 0; step < 100; step++)
 	{
