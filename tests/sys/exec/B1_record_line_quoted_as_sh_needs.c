@@ -1,6 +1,7 @@
 /* B1: with HUEWIRE_RECORD set, one line is appended: the arguments joined
 ** by one space, each quoted for POSIX sh ('...', ' as '\'') only when it
-** holds anything but A-Za-z0-9 and _-./=:,@%+. sys/exec/CONTRACT.md */
+** holds anything but A-Za-z0-9 and _-./=:,@%+, or is empty ('').
+** sys/exec/CONTRACT.md */
 #include "exec_test.h"
 
 #define OLD "an older line\n"
@@ -62,6 +63,10 @@ int	main(void)
 		"hwtool ''\\'''");
 	line_is("two quotes", (const char *[]){"hwtool", "a''b", NULL},
 		"hwtool 'a'\\'''\\''b'");
+	line_is("an empty argument", (const char *[]){"hwtool", "", NULL},
+		"hwtool ''");
+	line_is("empty between", (const char *[]){"hwtool", "a", "", "b", NULL},
+		"hwtool a '' b");
 	line_is("a glob", (const char *[]){"hwtool", "*", NULL},
 		"hwtool '*'");
 	line_is("not ASCII", (const char *[]){"hwtool", "caf\xc3\xa9", NULL},
