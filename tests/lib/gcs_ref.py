@@ -8,15 +8,23 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
                        json.dumps({"single": build(raw, accent)}, sort_keys=True)
   schemes <accent>     that, for every theme in $HW_THEMES, into
                        $HW_REF/scheme/<accent>/<theme>.json
+  render <target> <accent> <home> <outdir> <theme>
+                       gcs's <target>.render(schemes) with HOME=<home>, each
+                       file written to <outdir>/<its path relative to home>;
+                       <theme> may be gcs's "light:A,dark:B"
+  renders <target> <accent> <home>
+                       that, for every theme in $HW_THEMES, into
+                       $HW_REF/render/<target>/<accent>/<theme>/
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
-HW_REF (where `schemes` writes), HW_THEMES (default
+HW_REF (where `schemes` and `renders` write), HW_THEMES (default
 /usr/share/ghostty/themes).
 
 Only gcs's pure functions are called. Nothing is written outside the
 temporary session and $HW_REF.
 """
 import atexit
+import importlib
 import json
 import os
 import re
@@ -31,17 +39,26 @@ EXIT_USAGE = 2
 DEFAULT_GCS = "~/_dot/ghostty_colour_sync"
 DEFAULT_THEMES = "/usr/share/ghostty/themes"
 
+# The pure targets `render` and `renders` know: gcs/targets/<name>.py, whose
+# render(schemes) returns {path: text}. A new target is one more name here.
+TARGETS = (
+    "tmux",
+)
+
 
 def usage():
     print(__doc__, file=sys.stderr)
     sys.exit(EXIT_USAGE)
 
 
-def hw_session(accent):
-    """B2: a session like tests/lib/session.sh's, made before gcs is imported."""
+def hw_session(accent, home=None):
+    """B2: a session like tests/lib/session.sh's, made before gcs is imported.
+
+    With `home`, HOME is that path instead (never made): gcs computes the
+    paths it renders at import, from HOME."""
     root = Path(tempfile.mkdtemp(prefix="hwtest.", dir=os.environ.get("TMPDIR") or "/tmp"))
     atexit.register(shutil.rmtree, root, ignore_errors=True)
-    os.environ["HOME"] = str(root / "home")
+    os.environ["HOME"] = home or str(root / "home")
     os.environ["XDG_CONFIG_HOME"] = str(root / "config")
     os.environ["XDG_DATA_HOME"] = str(root / "data")
     os.environ["XDG_STATE_HOME"] = str(root / "state")
@@ -50,8 +67,10 @@ def hw_session(accent):
     os.environ["XDG_DATA_DIRS"] = "/usr/share"
     os.environ["HUEWIRE_RECORD"] = str(root / "record")
     os.environ.pop("DBUS_SESSION_BUS_ADDRESS", None)
-    for name in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
+    for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
         Path(os.environ[name]).mkdir(parents=True)
+    if home is None:
+        Path(os.environ["HOME"]).mkdir(parents=True)
     Path(os.environ["XDG_RUNTIME_DIR"]).mkdir(mode=0o700)
     cfg = Path(os.environ["XDG_CONFIG_HOME"]) / "ghostty_colour_sync"
     cfg.mkdir()
@@ -70,10 +89,14 @@ def as_json(obj):
     return json.dumps(obj, sort_keys=True)
 
 
-def scheme_json(extract, scheme, theme, accent):
-    """gcs's build_schemes (__main__.py) for one theme, as the contract's JSON."""
+def build_schemes(extract, scheme, theme, accent):
+    """gcs's build_schemes (__main__.py) for one theme: {side: scheme}."""
     raw = extract.extract(theme)
-    return as_json({side: scheme.build(r, accent=accent) for side, r in raw.items()})
+    return {side: scheme.build(r, accent=accent) for side, r in raw.items()}
+
+
+def scheme_json(extract, scheme, theme, accent):
+    return as_json(build_schemes(extract, scheme, theme, accent))
 
 
 # ---- colour mode ----
@@ -134,16 +157,29 @@ def colour_mode(colour, extract):
 
 # ---- schemes mode ----
 
-def schemes_mode(extract, scheme, accent):
+def check_accent(scheme, accent):
     if accent not in scheme.ACCENTS:
         print(f"gcs_ref: accent '{accent}' is not one of {' '.join(scheme.ACCENTS)}", file=sys.stderr)
         sys.exit(EXIT_USAGE)
+
+
+def ref_dir():
     ref = os.environ.get("HW_REF")
     if not ref:
         print("gcs_ref: HW_REF is not set", file=sys.stderr)
         sys.exit(EXIT_USAGE)
-    themes_dir = Path(os.environ.get("HW_THEMES") or DEFAULT_THEMES)
-    out_dir = Path(ref) / "scheme" / accent
+    return Path(ref)
+
+
+def themes_path():
+    return Path(os.environ.get("HW_THEMES") or DEFAULT_THEMES)
+
+
+def schemes_mode(extract, scheme, accent):
+    check_accent(scheme, accent)
+    ref = ref_dir()
+    themes_dir = themes_path()
+    out_dir = ref / "scheme" / accent
     out_dir.mkdir(parents=True, exist_ok=True)
 
     for path in sorted(p for p in themes_dir.iterdir() if p.is_file()):
@@ -168,13 +204,96 @@ def schemes_mode(extract, scheme, accent):
     print(out_dir)
 
 
+# ---- render and renders modes ----
+
+def target_render(target):
+    """The render function of gcs/targets/<target>.py (imported after HOME is set)."""
+    return importlib.import_module(f"gcs.targets.{target}").render
+
+
+def rendered_files(render, schemes, home):
+    """{path relative to home: text}: what gcs would write, without writing it."""
+    files = {}
+    for path, text in render(schemes).items():
+        try:
+            files[Path(path).relative_to(home)] = text
+        except ValueError:
+            print(f"gcs_ref: gcs renders '{path}', which is not under home '{home}'", file=sys.stderr)
+            sys.exit(1)
+    return files
+
+
+def write_files(files, out_dir):
+    for rel, text in files.items():
+        dest = out_dir / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(text.encode())  # exactly gcs's text: no newline translation
+
+
+def render_mode(extract, scheme, target, accent, home, out_dir, theme):
+    check_accent(scheme, accent)
+    schemes = build_schemes(extract, scheme, theme, accent)
+    write_files(rendered_files(target_render(target), schemes, home), Path(out_dir))
+
+
+def renders_mode(extract, scheme, target, accent, home):
+    check_accent(scheme, accent)
+    render = target_render(target)
+    themes_dir = themes_path()
+    accent_dir = ref_dir() / "render" / target / accent
+    accent_dir.mkdir(parents=True, exist_ok=True)
+
+    # What gcs renders can hold <home> (tmux's pair files source-file each
+    # other by full path), but the folder names don't say which home. Keep it
+    # beside them, and refuse another one rather than hand back stale files.
+    home_file = accent_dir / ".home"
+    if not home_file.exists():
+        fd, tmp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=accent_dir)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(home + "\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, home_file)
+    cached_home = home_file.read_text().rstrip("\n")
+    if cached_home != home:
+        print(f"gcs_ref: {accent_dir} was rendered for home '{cached_home}', not '{home}'; "
+              "remove it to render again", file=sys.stderr)
+        sys.exit(1)
+
+    for path in sorted(p for p in themes_dir.iterdir() if p.is_file()):
+        dest = accent_dir / path.name
+        if dest.is_dir():
+            continue
+        schemes = build_schemes(extract, scheme, path.name, accent)
+        # gcs looks themes up through XDG_DATA_DIRS: it must find this very file
+        if f'"source": {json.dumps(str(path))}' not in as_json(schemes):
+            print(f"gcs_ref: gcs read '{path.name}' from elsewhere than {themes_dir}", file=sys.stderr)
+            sys.exit(1)
+        # a temporary folder, then a rename: a test running at once never sees half a render
+        tmp = Path(tempfile.mkdtemp(prefix=".", suffix=".tmp", dir=accent_dir))
+        try:
+            write_files(rendered_files(render, schemes, home), tmp)
+            os.chmod(tmp, 0o755)
+            os.rename(tmp, dest)
+        except OSError:
+            shutil.rmtree(tmp, ignore_errors=True)
+            if not dest.is_dir():  # another run made it first: its folder is as good
+                raise
+        except BaseException:
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise
+    print(accent_dir)
+
+
 def main(argv):
     if not argv:
         usage()
     mode, args = argv[0], argv[1:]
-    arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1}
+    arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1, "render": 5, "renders": 3}
     if mode not in arity or len(args) != arity[mode]:
         usage()
+    if mode in ("render", "renders") and args[0] not in TARGETS:
+        print(f"gcs_ref: target '{args[0]}' is not one of {' '.join(TARGETS)}", file=sys.stderr)
+        sys.exit(EXIT_USAGE)
 
     # B3
     gcs_dir = os.path.expanduser(os.environ.get("HW_GCS") or DEFAULT_GCS)
@@ -182,8 +301,11 @@ def main(argv):
         print(f"skipped: no gcs at '{gcs_dir}' (HW_GCS)")
         sys.exit(EXIT_SKIP)
 
-    accent = args[1] if mode == "scheme" else args[0] if mode == "schemes" else "blue"
-    hw_session(accent)
+    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1}.get(mode)
+    accent = "blue" if accent is None else args[accent]
+    # gcs computes the paths it renders at import, from HOME
+    home = os.path.abspath(args[2]) if mode in ("render", "renders") else None
+    hw_session(accent, home)
     colour, extract, scheme = import_gcs(gcs_dir)
 
     if mode == "colour":
@@ -195,8 +317,12 @@ def main(argv):
         print(as_json(extract.extract(theme_override=args[0])["single"]))
     elif mode == "scheme":
         print(scheme_json(extract, scheme, args[0], args[1]))
-    else:
+    elif mode == "schemes":
         schemes_mode(extract, scheme, args[0])
+    elif mode == "render":
+        render_mode(extract, scheme, args[0], args[1], home, args[3], args[4])
+    else:
+        renders_mode(extract, scheme, args[0], args[1], home)
 
 
 if __name__ == "__main__":
