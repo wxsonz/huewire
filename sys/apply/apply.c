@@ -1,6 +1,7 @@
 /* sys/apply/apply.c: render one target, write what changed, reload.
 ** sys/apply/CONTRACT.md */
 #include "apply.h"
+#include "../../core/ghostty/ghostty.h"
 #include "../../core/render/render.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
@@ -15,6 +16,7 @@
 
 static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_TMUX] = "tmux",
+	[TARGET_GHOSTTY] = "ghostty",
 };
 
 /* BASE_HOME has no folder until g-06: dirs_resolve never reads this row */
@@ -46,11 +48,12 @@ bool	apply_target_named(const char *name, t_target *out)
 static t_err	dirs_resolve(char (*buf)[PATH_MAX_LEN], t_target_in *in)
 {
 	t_base	base;
-	t_text	text;
-	t_err	e;
 
 	for (base = BASE_CONFIG; base < BASE_COUNT; base++)
 	{
+		t_text	text;
+		t_err	e;
+
 		text = text_init(buf[base], PATH_MAX_LEN);
 		e = paths_dir(BASE_XDG[base], &text);
 		if (e == ERR_NOT_FOUND)
@@ -68,6 +71,8 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 	{
 		case TARGET_TMUX:
 			return (tmux_render(in, r));
+		case TARGET_GHOSTTY:
+			return (ghostty_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}
@@ -81,12 +86,13 @@ static t_err	files_put(const t_render *r, t_target t, t_apply_log *log,
 					bool *any)
 {
 	uint32_t	i;
-	const char	*path;
-	bool		changed;
-	t_err		e;
 
 	for (i = 0; i < r->nfiles; i++)
 	{
+		const char	*path;
+		bool		changed;
+		t_err		e;
+
 		path = render_path(r, i);
 		changed = false;
 		e = files_write(path, render_data(r, i), r->file[i].len, &changed);
@@ -126,8 +132,8 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 	/* 3. a missing tool, a failure, or "ran" */
 	if (e == ERR_NOT_FOUND)
 	{
-		text_putf(&log->err, "huewire: %s not found; not reloaded\n",
-			argv[0]);
+		text_putf(&log->err, "huewire: %s not found; %s not reloaded\n",
+			argv[0], TARGET_NAMES[t]);
 		log->reload_failed = true;
 	}
 	else if (e != ERR_OK || status != 0)
@@ -147,16 +153,16 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 
 t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 {
-	char		dirs[BASE_COUNT][PATH_MAX_LEN];
 	t_target_in	in;
 	char		*buf;
 	t_render	r;
 	t_err		e;
-	bool		changed;
 
 	assert(t < TARGET_COUNT && "apply_run: not a target");
 	assert(log != NULL && "apply_run: log is NULL");
 	/* 1. the folders the target may use */
+	char		dirs[BASE_COUNT][PATH_MAX_LEN];
+
 	memset(&in, 0, sizeof(in));
 	in.schemes = s;
 	e = dirs_resolve(dirs, &in);
@@ -178,6 +184,9 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	if (e != ERR_OK)
 		text_putf(&log->err, "huewire: %s: cannot render\n", TARGET_NAMES[t]);
 	/* 3. write the files, and only when one changed reload */
+	bool		changed;
+	uint32_t	a;
+
 	changed = false;
 	if (e == ERR_OK)
 		e = files_put(&r, t, log, &changed);
@@ -185,8 +194,6 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 		text_put(&log->out, "up to date\n");
 	if (e == ERR_OK && changed)
 	{
-		uint32_t	a;
-
 		for (a = 0; a < r.nactions; a++)
 			action_run(&r, a, t, log);
 	}
