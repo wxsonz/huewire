@@ -59,7 +59,7 @@ static void	resolved_len(size_t len, bool fits)
 {
 	static char	home[PATH_MAX_LEN];
 	static char	key[PATH_MAX_LEN];
-	static char	want[PATH_MAX_LEN + 8];
+	static char	want[2 * PATH_MAX_LEN];
 	static char	text[PATH_MAX_LEN + 64];
 	const char	*marker = "longdir_marker";
 	size_t		hlen;
