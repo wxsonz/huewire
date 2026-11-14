@@ -130,7 +130,6 @@ its folder, then off this list. (Also QA's own "missing test" notes.)
 - core/render: B3 render_action while a file is open is ERR_BAD_INPUT
 - sys/files: a path that is (or links to) a FIFO would block the compare (open without O_NONBLOCK); too-long path is ERR_BAD_INPUT (contract silent)
 - core/render: B3 render_file_end closes after a full buffer; render_init cap 0 is ERR_NO_SPACE
-- sys/exec: B1 an empty argument is recorded as ''; recording a tool not in PATH is ERR_OK
 - cli: B5 for apply (stdout to /dev/full)
 - core/tmux: B4 a dir[BASE_CONFIG] too long for PATH_MAX_LEN is ERR_BAD_INPUT, out unchanged (contract silent)
 - sys/apply: err for a record that can't be appended says 'failed (exit 0)'; several failing actions give several err lines (B4 says one); timeout path (ERR_IO, 137) untested
