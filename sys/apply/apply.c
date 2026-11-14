@@ -13,10 +13,6 @@
 
 #define APPLY_RENDER_CAP ((size_t)4 * 1024 * 1024)
 
-/* besides A-Za-z0-9, the bytes an argument may hold without quotes: the
-** same set sys/exec records with */
-static const char	PLAIN_PUNCT[] = "_-./=:,@%+";
-
 static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_TMUX] = "tmux",
 };
@@ -109,61 +105,6 @@ static t_err	files_put(const t_render *r, t_target t, t_apply_log *log,
 	return (ERR_OK);
 }
 
-static bool	arg_is_plain(const char *arg)
-{
-	size_t	i;
-
-	if (arg[0] == '\0')
-		return (false);
-	for (i = 0; arg[i] != '\0'; i++)
-	{
-		if (arg[i] >= 'A' && arg[i] <= 'Z')
-			continue;
-		if (arg[i] >= 'a' && arg[i] <= 'z')
-			continue;
-		if (arg[i] >= '0' && arg[i] <= '9')
-			continue;
-		if (strchr(PLAIN_PUNCT, arg[i]) == NULL)
-			return (false);
-	}
-	return (true);
-}
-
-/* appends arg as sys/exec records it: as is when plain, else in '...'
-** with each ' written '\'' */
-static void	arg_put(t_text *t, const char *arg)
-{
-	size_t	i;
-
-	if (arg_is_plain(arg))
-	{
-		text_put(t, arg);
-		return ;
-	}
-	text_put(t, "'");
-	for (i = 0; arg[i] != '\0'; i++)
-	{
-		if (arg[i] == '\'')
-			text_put(t, "'\\''");
-		else
-			text_putn(t, arg + i, 1);
-	}
-	text_put(t, "'");
-}
-
-/* appends the arguments, one space between them */
-static void	argv_put(t_text *t, const char *const *argv)
-{
-	size_t	i;
-
-	for (i = 0; argv[i] != NULL; i++)
-	{
-		if (i > 0)
-			text_put(t, " ");
-		arg_put(t, argv[i]);
-	}
-}
-
 /* runs action a and says what came of it; a failure is told, never
 ** returned (B4): the next action still runs */
 static void	action_run(const t_render *r, uint32_t a, t_target t,
@@ -192,14 +133,14 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 	else if (e != ERR_OK || status != 0)
 	{
 		text_putf(&log->err, "huewire: %s: ", TARGET_NAMES[t]);
-		argv_put(&log->err, argv);
+		exec_line(argv, &log->err);
 		text_putf(&log->err, " failed (exit %d)\n", status);
 		log->reload_failed = true;
 	}
 	else
 	{
 		text_put(&log->out, "ran ");
-		argv_put(&log->out, argv);
+		exec_line(argv, &log->out);
 		text_put(&log->out, "\n");
 	}
 }
