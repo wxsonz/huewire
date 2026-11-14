@@ -38,7 +38,7 @@ LIMITS      one core target folder; the shared target interface may grow
 BRING BACK  nothing expected
 
 ## g-04 target: ghostty
-Status: doing
+Status: done
 WHY         priority 1; new (gcs read Ghostty, huewire writes it)
 DONE WHEN   the include file holds the 22 colours; reload via D-Bus
             `reload-config` is recorded, never sent, in tests

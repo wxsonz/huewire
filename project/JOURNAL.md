@@ -127,3 +127,19 @@
   real reload stay for the cutover (g-13).
 - cards: QA ghostty, QA apply-02 (B6); workers ghostty (haiku), apply-02
   (haiku).
+
+## 2026-11-14 14:37  g-04 target: ghostty
+- result: met. `huewire apply --target ghostty <theme>` writes
+  <config>/ghostty/huewire.conf with the 22 colours (a pair: two theme
+  files + a `theme = light:..,dark:..` line); the gdbus reload-config is
+  recorded, never sent, in tests; Ghostty 1.4.0's +validate-config
+  accepts every file. Check card qa-2: 7/7.
+- built: core/ghostty (Haiku), sys/apply ghostty (Haiku). TARGET_GHOSTTY
+  went in on the apply branch so main kept building.
+- slowed: my contract miscounted the action (13 for 12); QA's test
+  helper leaked (LeakSanitizer caught it, qa-1 fixed); one verify card had
+  a base before a test fix, so its scope check failed on QA's own files.
+  Ghostty's +validate-config truncates a shared stdout file: run it with
+  its own output.
+- not done here (g-13): the real Ghostty config and a real reload.
+- next: g-05 mako, fuzzel.
