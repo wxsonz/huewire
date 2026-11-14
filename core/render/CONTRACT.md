@@ -7,11 +7,13 @@ Collects a target's files and reloads into one buffer the caller owns.
 - `core/render/`
 
 ## Publishes (`core/render/render.h`)
-- `t_render render_init(char *buf, size_t cap)`: empty, err ERR_OK.
+- `t_render render_init(char *buf, size_t cap)`: empty, err ERR_OK
+  (ERR_NO_SPACE when `cap` is 0).
 - `void render_file_begin(t_render *r, const char *path)`: starts a file
   at the absolute `path`; its bytes are what the target then appends to
   `r->text` (core/text) until `render_file_end(r)`.
-- `void render_file_end(t_render *r)`: closes the file, sets its `len`.
+- `void render_file_end(t_render *r)`: closes the file (always, even
+  after an error), sets its `len`.
 - `void render_action(t_render *r, uint32_t argc, const char *const *argv)`:
   adds a process to run, copying the `argc` arguments.
 - `const char *render_path(const t_render *r, uint32_t i)`,
