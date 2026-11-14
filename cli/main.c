@@ -75,6 +75,18 @@ static t_code	fail_usage(const char *what, const char *name)
 	return (CODE_USAGE);
 }
 
+/* B5: stdout must have taken everything written; if not, one line on stderr
+** and exit 5 */
+static t_code	stdout_done(void)
+{
+	if (fflush(stdout) != 0 || ferror(stdout))
+	{
+		fprintf(stderr, "huewire: cannot write to stdout\n");
+		return (CODE_INTERNAL);
+	}
+	return (CODE_DONE);
+}
+
 /* B4: the usage text; it depends on nothing in the session */
 static t_code	usage(void)
 {
@@ -85,7 +97,7 @@ static t_code	usage(void)
 
 /* B3: argv after "dump" into args. CODE_DONE, or CODE_USAGE with its line
 ** already printed */
-static t_code	dump_parse(int argc, char **argv, t_dump_args *args)
+static t_code	dump_parse(int argc, char *const *argv, t_dump_args *args)
 {
 	args->theme = NULL;
 	args->accent = ACCENT_BLUE;
@@ -116,7 +128,7 @@ static t_code	dump_parse(int argc, char **argv, t_dump_args *args)
 }
 
 /* B2: the theme's scheme as {"single": ...} JSON and a newline on stdout */
-static t_code	dump(int argc, char **argv)
+static t_code	dump(int argc, char *const *argv)
 {
 	t_dump_args	args;
 	t_raw		raw;
@@ -139,7 +151,7 @@ static t_code	dump(int argc, char **argv)
 	err = scheme_build(&raw, args.accent, &schemes.scheme[0]);
 	if (err != ERR_OK)
 		return (fail_theme(err, args.theme));
-	/* 4. write the JSON, which must have fit whole */
+	/* 4. write the JSON, which must have fit whole, and print it */
 	char	buf[DUMP_CAP];
 	t_text	out;
 
@@ -147,19 +159,20 @@ static t_code	dump(int argc, char **argv)
 	scheme_json(&schemes, &out);
 	if (out.full)
 		return (fail_theme(ERR_NO_SPACE, args.theme));
-	/* 5. print it */
 	printf("%s\n", out.data);
-	return (CODE_DONE);
+	return (stdout_done());
 }
 
 int	main(int argc, char **argv)
 {
 	if (argc < 2)
 		return (usage());
-	if (argc == 2 && strcmp(argv[1], "--version") == 0)
+	if (strcmp(argv[1], "--version") == 0)
 	{
+		if (argc > 2)
+			return (fail_usage("unexpected argument", argv[2]));
 		printf("huewire 0.1.0\n");
-		return (CODE_DONE);
+		return (stdout_done());
 	}
 	if (strcmp(argv[1], "dump") == 0)
 		return (dump(argc, argv));
