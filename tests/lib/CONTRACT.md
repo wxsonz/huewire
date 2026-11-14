@@ -51,9 +51,8 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
   new one atomically (temporary file, rename), so tests can run at once.
   819 themes take under 30 s.
 - **B5** Nothing outside its temporary session and `$HW_REF` changes.
-
 ## Rules here
-- Python 3.11+, standard library only; bash; C17 for `hwtest.h`.
+- Python 3.11+ (standard library only), bash, C17 (`hwtest.h`).
 
 ## Done when
 - `python3 -I tests/lib/gcs_ref.py scheme "Catppuccin Mocha" blue` prints
