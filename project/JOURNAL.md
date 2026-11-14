@@ -90,3 +90,25 @@
   worker card for gcs_ref render (worker-1); workers: render, files, tmux
   and cli to haiku; exec and apply to sonnet. One card per agent at a
   time.
+
+## 2026-11-14 13:58  g-03 target: tmux
+- result: met. tmux files equal gcs for 819 themes x 6 accents and 120
+  light/dark pairs (all but the header line, names mapped); `huewire
+  apply --target tmux` writes them and records `tmux source-file`; a
+  second run is `up to date`. Check card qa-2: 6/6.
+- built: the target interface (t_render, t_target_in, t_target),
+  core/render, core/tmux, sys/files, sys/exec (+ exec_line), sys/apply,
+  cli apply, gcs_ref render modes. Haiku: render, files, tmux, cli;
+  Sonnet: exec, apply, gcs_ref.
+- found on the way: render_file_end left a file open after a full
+  buffer (worker-4 on Haiku found it; fixer-1 fixed it, 18 lines);
+  apply copied exec's quoting rule (now exec_line, one place); QA test
+  buffers too small under -Wformat-truncation.
+- slowed: ~5 h with the whole team idle mid-morning while my session
+  waited (a permission prompt, as far as I can tell); the postman sent
+  the human ~235 false "waits for you" letters (a stuck "asks" hook
+  word; reported to the human). A contract went to 61 lines once: I now
+  run team/bin/sizes before every top commit.
+- known: a reload whose app isn't running (no tmux server) counts as a
+  failed reload (exit 6); revisit with `set` in g-11.
+- next: g-04 ghostty.

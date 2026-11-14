@@ -116,7 +116,8 @@ Every file more than one folder depends on:
 Kept by the manager, and committed with the change that found or fixed
 each one (WORK-4). The board itself is printed: `team/bin/board`
 (TEAM-14).
-- (none yet)
+- apply: a reload whose app isn't running (tmux with no server) counts
+  as a failed reload, exit 6. To settle with `set` (g-11).
 
 ## Test gaps (TEAM-22)
 Behaviours a fixer found with no test. Each goes on QA's next card for
