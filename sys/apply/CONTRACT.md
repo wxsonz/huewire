@@ -7,18 +7,18 @@ Applies schemes to one target: render, write the changed files, reload.
 - `sys/apply/`
 
 ## Publishes (`sys/apply/apply.h`)
-- `bool apply_target_named(const char *name, t_target *out)`: `tmux` (one
-  name per t_target, lower case); anything else is false.
+- `bool apply_target_named(const char *name, t_target *out)`: `tmux`,
+  `ghostty` (one name per t_target, lower case); anything else is false.
 - `t_err apply_run(t_target t, const t_schemes *s, t_apply_log *log)`:
   resolves `dir[]` (sys/paths; BASE_HOME is NULL until g-06), renders
-  the target (`tmux_render`), writes each file (`files_write`), and only
+  the target (`tmux_render`, `ghostty_render`), writes each file (`files_write`), and only
   if one changed runs each action (`exec_run`).
 - `t_apply_log` (in apply.h): `out`, the lines for stdout, and `err`,
   one line for stderr, both `t_text` over the caller's buffers;
   `reload_failed` (bool).
 
 ## Uses
-- `core/types.h`; `core/text/`; `core/render/`; `core/tmux/`;
+- `core/types.h`; `core/text/`; `core/render/`; `core/tmux/`; `core/ghostty/`;
   `sys/paths/`; `sys/files/`; `sys/exec/`
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
@@ -37,6 +37,9 @@ Applies schemes to one target: render, write the changed files, reload.
   fake `tmux` script, never the real one.)
 - **B5** A render or a write that fails: that error returned, `err`
   names the target and path, no action run.
+
+- **B6** Every target works the same way: B1-B5 hold for `ghostty` too
+  (its files under XDG_CONFIG_HOME/ghostty, its `gdbus` action).
 
 ## Rules here
 - sys: kinds/desktop/worker.md. Mallocs its render buffer (4 MiB) and

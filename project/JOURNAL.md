@@ -112,3 +112,18 @@
 - known: a reload whose app isn't running (no tmux server) counts as a
   failed reload (exit 6); revisit with `set` in g-11.
 - next: g-04 ghostty.
+
+## 2026-11-14 14:05  g-04 target: ghostty (plan)
+- plan: core/ghostty (new) renders `<config>/ghostty/huewire.conf` (one
+  scheme: its 22 colours) or, for a pair, theme files huewire-light /
+  huewire-dark and a `theme = light:<abs>,dark:<abs>` line; reload with
+  `gdbus ... org.gtk.Actions.Activate reload-config` (gdbus: GLib is
+  there wherever Ghostty's GTK runtime is; busctl would assume systemd).
+  sys/apply gains TARGET_GHOSTTY (on its own branch, apply-02, so main
+  keeps building until apply handles it). Approved by the manager.
+- decided: colours are the scheme's (fg contrast-fixed), as every other
+  app sees them; no gcs reference, so QA checks format against the
+  contract and `ghostty +validate-config`. The real Ghostty config and a
+  real reload stay for the cutover (g-13).
+- cards: QA ghostty, QA apply-02 (B6); workers ghostty (haiku), apply-02
+  (haiku).

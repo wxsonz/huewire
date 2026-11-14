@@ -46,6 +46,7 @@ target matches gcs byte for byte. Design and measurements:
 | `sys/library/` | finds a theme by name in the theme folders and loads it |
 | `core/render/` | collects a target's files and reloads into one caller buffer |
 | `core/tmux/` | renders tmux's colour files and its reload |
+| `core/ghostty/` | renders Ghostty's colour include file and its reload |
 | `sys/files/` | writes a generated file atomically, only when its bytes change |
 | `sys/exec/` | runs every outside process, or records it (`HUEWIRE_RECORD`) |
 | `sys/apply/` | applies schemes to one target: render, write, reload |
