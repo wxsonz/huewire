@@ -83,6 +83,16 @@ static const char *const	SIDE_KEYS[SIDE_COUNT] = {
 	[SIDE_DARK] = "dark"
 };
 
+/* the accent names, indexed by t_accent */
+static const char *const	ACCENT_NAMES[ACCENT_COUNT] = {
+	[ACCENT_RED] = "red",
+	[ACCENT_GREEN] = "green",
+	[ACCENT_YELLOW] = "yellow",
+	[ACCENT_BLUE] = "blue",
+	[ACCENT_MAGENTA] = "magenta",
+	[ACCENT_CYAN] = "cyan"
+};
+
 /* the sides in the order json.dumps(sort_keys=True) writes their keys */
 static const t_side	SIDE_ORDER[SIDE_COUNT] = {
 	SIDE_DARK, SIDE_LIGHT, SIDE_SINGLE
@@ -101,19 +111,11 @@ static t_rgb	pick_accent(t_rgb normal, t_rgb bright, t_rgb bg)
 
 bool	scheme_accent(const char *name, t_accent *out)
 {
-	static const char *const	names[ACCENT_COUNT] = {
-		[ACCENT_RED] = "red",
-		[ACCENT_GREEN] = "green",
-		[ACCENT_YELLOW] = "yellow",
-		[ACCENT_BLUE] = "blue",
-		[ACCENT_MAGENTA] = "magenta",
-		[ACCENT_CYAN] = "cyan"
-	};
 	uint32_t	i;
 
 	for (i = 0; i < ACCENT_COUNT; i++)
 	{
-		if (strcmp(name, names[i]) == 0)
+		if (strcmp(name, ACCENT_NAMES[i]) == 0)
 		{
 			*out = (t_accent)i;
 			return (true);
