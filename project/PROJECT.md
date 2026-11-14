@@ -51,7 +51,8 @@ target matches gcs byte for byte. Design and measurements:
 | `core/fuzzel/` | renders fuzzel's colour include |
 | `core/yazi/` | renders yazi's flavors (UI colours, code-preview theme) |
 | `core/claude/` | renders one Claude Code theme per account |
-| `core/config/` | parses the config text (a TOML subset) into a t_config |
+| `core/toml/` | reads TOML-subset text, one callback per value |
+| `core/config/` | turns the config text into a t_config (known keys) |
 | `sys/config/` | loads the config file and resolves its folders |
 | `sys/files/` | writes a generated file atomically, only when its bytes change |
 | `sys/exec/` | runs every outside process, or records it (`HUEWIRE_RECORD`) |

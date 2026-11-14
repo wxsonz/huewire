@@ -176,3 +176,9 @@
   human's gcs config works as is; unknown keys are ignored; gcs's names
   in the files become huewire's (yazi flavors huewire*.yazi, Claude
   theme custom:huewire), parity read with that mapping.
+- g-06 change of plan: qa-1 found core/config's duplicate-key check is
+  O(n^2) (minutes on a valid 1 MiB file); fixer-1 found the fix doesn't
+  fit the folder (799/800 lines) and that input under the caps was slow
+  too. So the TOML reading moves to a new core/toml (one callback per
+  value, no re-parsing, 256 keys per table, a speed bound in B3);
+  core/config keeps only the key mapping. The fixer's patch is dropped.

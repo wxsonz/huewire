@@ -1,7 +1,7 @@
 # CONTRACT: core/config/
 
 ## Job
-Parses huewire's config text (a TOML subset) into a t_config.
+Turns huewire's config text into a t_config (core/toml reads it).
 
 ## Owns
 - `core/config/`
@@ -15,7 +15,8 @@ Parses huewire's config text (a TOML subset) into a t_config.
   t_text *err)`: defaults, then every key the text sets.
 
 ## Uses
-- `core/types.h`; `core/text/`; `core/scheme/`: `scheme_accent()`
+- `core/types.h`; `core/text/`; `core/toml/`: `toml_read()`;
+  `core/scheme/`: `scheme_accent()`
 
 ## Behaviours (QA tests each one)
 - **B1** The subset: `#` comments; `key = value` with bare
@@ -43,7 +44,8 @@ Parses huewire's config text (a TOML subset) into a t_config.
   ERR_BAD_INPUT. Any input under the caps parses in well under a second.
 
 ## Rules here
-- core: no I/O, no malloc, no globals.
+- core: no I/O, no malloc, no globals. All reading of TOML syntax is
+  core/toml's: this folder only maps values to keys.
 
 ## Done when
 - `ctest --test-dir build -R '^core/config/'` passes; `make check` passes
