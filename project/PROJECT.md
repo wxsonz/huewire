@@ -146,5 +146,7 @@ its folder, then off this list. (Also QA's own "missing test" notes.)
 - core/tmux: B4 a dir[BASE_CONFIG] too long for PATH_MAX_LEN is ERR_BAD_INPUT, out unchanged (contract silent)
 - sys/apply: err for a record that can't be appended says 'failed (exit 0)'; several failing actions give several err lines (B4 says one); timeout path (ERR_IO, 137) untested
 - cli: exit 6 (reload failed) and exit 5 (apply_run error) untested
+- sys/config: no err line when the config folder can't be found or its path overflows; a relative HOME is used as is (sys/paths treats it as unset)
+- core/toml: a string or key over 4095 bytes is ERR_BAD_INPUT (untested); repeated [table] headers and leading-zero integers are accepted (untested)
 - core/toml: B1 the parent of an array element inside an inline table
 - sys/apply: kde_side light from config.toml picks a pair's light side for mako/fuzzel (untested); a non-default accent in config.toml for a non-claude target (untested)
