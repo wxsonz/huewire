@@ -183,7 +183,12 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	/* 1. the config: a refusal ends the run, config_load told why */
 	e = config_load(&cfg, &log->err);
 	if (e != ERR_OK)
+	{
+		/* config_load's line has no newline; every log line ends in one */
+		if (log->err.len > 0 && log->err.data[log->err.len - 1] != '\n')
+			text_put(&log->err, "\n");
 		return (e);
+	}
 	/* 2. the folders the target may use */
 	memset(&in, 0, sizeof(in));
 	in.schemes = s;
