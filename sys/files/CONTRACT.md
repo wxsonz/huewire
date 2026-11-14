@@ -20,12 +20,13 @@ Writes a generated file atomically, and only when its bytes change.
   (`.<name>.huewire-tmp`), which is synced and renamed over `path`;
   `*changed` is true. A reader never sees half a file.
 - **B3** Missing parent folders are made (mode 0755); a file is made with
-  mode 0644, and an existing file keeps its mode.
-- **B4** When `path` is a link, the link is replaced by a file (gcs did
-  the same: `Path.replace`).
+  mode 0644, and an existing file keeps its mode (both under the umask).
+- **B4** When `path` is a link whose target differs, the link is replaced
+  by a file of mode 0644 (gcs did the same: `Path.replace`); when the
+  target already holds `data`, B1 holds.
 - **B5** A path that is not absolute, a parent that can't be made, or a
   failed write or rename: ERR_BAD_INPUT (not absolute) or ERR_IO, no
-  temporary file left behind, `path` as it was.
+  temporary file left behind, `path` as it was, `*changed` false.
 
 ## Rules here
 - sys: kinds/desktop/worker.md; frees what it allocates on every path.
