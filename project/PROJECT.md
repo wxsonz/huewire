@@ -25,7 +25,8 @@ target matches gcs byte for byte. Design and measurements:
   CTest (DESK-1). Python 3.11+ only in `tests/lib/` (the gcs reference)
 - optional at build and run time: LayerShellQt 6.0 or later (DESK-6)
 - dependencies (distro packages, oldest working version): a C17 compiler
-  (gcc 12, clang 15), libm; Qt 6.5 for the window
+  (gcc 12, clang 15), libm; zlib 1.2 (the KDE target, g-09); Qt 6.5 for
+  the window. Python 3.11 only to regenerate the nvim tables (P-001)
 - copied into `vendor/`: none yet
 - the record variable (DESK-8): `HUEWIRE_RECORD`
 - floats: every C file builds with `-ffp-contract=off`, never
