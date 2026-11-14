@@ -38,7 +38,7 @@ Applies schemes to one target: render, write the changed files, reload.
   (Tested with HUEWIRE_RECORD unset and PATH set to a folder holding a
   fake `tmux` script, never the real one.)
 - **B5** A render or a write that fails: that error returned, `err`
-  names the target and path, no action run.
+  names the target (and, for a write, the path), no action run.
 
 - **B6** Every target works the same way: B1-B5 hold for `ghostty`,
   `mako` and `fuzzel` too (their files under XDG_CONFIG_HOME/<app>; a
