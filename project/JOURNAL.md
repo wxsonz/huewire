@@ -182,3 +182,23 @@
   too. So the TOML reading moves to a new core/toml (one callback per
   value, no re-parsing, 256 keys per table, a speed bound in B3);
   core/config keeps only the key mapping. The fixer's patch is dropped.
+
+## 2026-11-14 16:48  g-06 targets: yazi, claude (+ the config)
+- result: met. yazi and claude equal gcs byte for byte (every theme x
+  accent, pairs; claude for accounts of every colour); `apply --target
+  claude` writes one theme per existing account folder; a bad
+  config.toml is refused with one `config.toml:<line>:` line before
+  anything is written. Check card qa-1: 8/8.
+- built: core/yazi, core/claude, sys/config (Haiku); core/config,
+  core/toml, sys/apply (Sonnet); two fixer cards.
+- slowed: the first config parser was O(n^2) on duplicate keys and hit
+  the 800-line cap; split into core/toml (one pass, 1 MiB in 0.03 s) and
+  a 157-line core/config. A toml callback gap (array elements inside
+  inline tables had no parent) was found by the worker rewriting
+  config. QA test buffers failed -Wformat-truncation again: QA cards now
+  run `make asan` too. core/toml sits at 800/800 lines.
+- decided with the human: P-001 (nvim tables as committed generated C,
+  with a drift test) and zlib for KDE.
+- known: config's accent doesn't reach `apply` yet (the scheme comes from
+  --accent); `set` (g-11) will take it from the config.
+- next: g-07 nvim.

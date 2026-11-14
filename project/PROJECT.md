@@ -127,6 +127,8 @@ each one (WORK-4). The board itself is printed: `team/bin/board`
 (TEAM-14).
 - apply: a reload whose app isn't running (tmux with no server) counts
   as a failed reload, exit 6. To settle with `set` (g-11).
+- apply: the scheme's accent comes from `--accent`, not config.toml's
+  `accent` (only claude's default account reads it). `set` (g-11) uses it.
 
 ## Test gaps (TEAM-22)
 Behaviours a fixer found with no test. Each goes on QA's next card for
@@ -144,3 +146,5 @@ its folder, then off this list. (Also QA's own "missing test" notes.)
 - core/tmux: B4 a dir[BASE_CONFIG] too long for PATH_MAX_LEN is ERR_BAD_INPUT, out unchanged (contract silent)
 - sys/apply: err for a record that can't be appended says 'failed (exit 0)'; several failing actions give several err lines (B4 says one); timeout path (ERR_IO, 137) untested
 - cli: exit 6 (reload failed) and exit 5 (apply_run error) untested
+- core/toml: B1 the parent of an array element inside an inline table
+- sys/apply: kde_side light from config.toml picks a pair's light side for mako/fuzzel (untested); a non-default accent in config.toml for a non-claude target (untested)

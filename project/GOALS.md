@@ -53,7 +53,7 @@ LIMITS      one folder each
 BRING BACK  nothing expected
 
 ## g-06 targets: yazi, claude
-Status: doing
+Status: done
 WHY         priority 1
 DONE WHEN   byte-for-byte gcs for all 819 themes; one Claude theme per
             account with its mascot colour, as gcs
