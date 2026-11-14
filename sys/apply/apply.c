@@ -2,11 +2,14 @@
 ** sys/apply/CONTRACT.md */
 #include "apply.h"
 #include "../../core/fuzzel/fuzzel.h"
+#include "../../core/claude/claude.h"
 #include "../../core/ghostty/ghostty.h"
 #include "../../core/mako/mako.h"
 #include "../../core/render/render.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
+#include "../../core/yazi/yazi.h"
+#include "../config/sysconfig.h"
 #include "../exec/exec.h"
 #include "../files/files.h"
 #include "../paths/paths.h"
@@ -21,9 +24,12 @@ static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_GHOSTTY] = "ghostty",
 	[TARGET_MAKO] = "mako",
 	[TARGET_FUZZEL] = "fuzzel",
+	[TARGET_YAZI] = "yazi",
+	[TARGET_CLAUDE] = "claude",
 };
 
-/* BASE_HOME has no folder until g-06: dirs_resolve never reads this row */
+/* BASE_HOME is $HOME, not an XDG folder: apply_run sets it itself, and
+** dirs_resolve never reads this row */
 static const t_xdg	BASE_XDG[BASE_COUNT] = {
 	[BASE_CONFIG] = XDG_CONFIG,
 	[BASE_DATA] = XDG_DATA,
@@ -46,7 +52,7 @@ bool	apply_target_named(const char *name, t_target *out)
 	return (false);
 }
 
-/* the folder of every base but BASE_HOME, each in its own row of buf.
+/* the folder of every XDG base (not BASE_HOME), each in its own row of buf.
 ** A base with no folder (no HOME to default from) stays NULL: the target
 ** refuses the run if it needs that base. */
 static t_err	dirs_resolve(char (*buf)[PATH_MAX_LEN], t_target_in *in)
@@ -81,6 +87,10 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 			return (mako_render(in, r));
 		case TARGET_FUZZEL:
 			return (fuzzel_render(in, r));
+		case TARGET_YAZI:
+			return (yazi_render(in, r));
+		case TARGET_CLAUDE:
+			return (claude_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}
@@ -162,18 +172,26 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 {
 	t_target_in	in;
+	t_config	cfg;
+	char		dirs[BASE_COUNT][PATH_MAX_LEN];
 	char		*buf;
 	t_render	r;
 	t_err		e;
 
 	assert(t < TARGET_COUNT && "apply_run: not a target");
 	assert(log != NULL && "apply_run: log is NULL");
-	/* 1. the folders the target may use */
-	char		dirs[BASE_COUNT][PATH_MAX_LEN];
-
+	/* 1. the config: a refusal ends the run, config_load told why */
+	e = config_load(&cfg, &log->err);
+	if (e != ERR_OK)
+		return (e);
+	/* 2. the folders the target may use */
 	memset(&in, 0, sizeof(in));
 	in.schemes = s;
+	in.cfg = &cfg;
 	in.pair_side = SIDE_DARK;
+	if (cfg.kde_side == SIDE_LIGHT)
+		in.pair_side = SIDE_LIGHT;
+	in.dir[BASE_HOME] = getenv("HOME");
 	e = dirs_resolve(dirs, &in);
 	if (e != ERR_OK)
 	{
@@ -181,7 +199,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 			TARGET_NAMES[t]);
 		return (e);
 	}
-	/* 2. render into a buffer that is freed on every path below */
+	/* 3. render into a buffer that is freed on every path below */
 	buf = malloc(APPLY_RENDER_CAP);
 	if (buf == NULL)
 	{
@@ -192,7 +210,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	e = target_render(t, &in, &r);
 	if (e != ERR_OK)
 		text_putf(&log->err, "huewire: %s: cannot render\n", TARGET_NAMES[t]);
-	/* 3. write the files, and only when one changed reload */
+	/* 4. write the files, and only when one changed reload */
 	bool		changed;
 	uint32_t	a;
 
