@@ -34,8 +34,16 @@ t_render	render_init(char *buf, size_t cap)
 	t_render	r;
 
 	memset(&r, 0, sizeof(r));
-	r.text = text_init(buf, cap);
 	r.err = ERR_OK;
+	/* text needs cap >= 1: with none, the text starts full and so stays */
+	if (cap == 0)
+	{
+		r.text.data = buf;
+		r.text.full = true;
+		r.err = ERR_NO_SPACE;
+		return (r);
+	}
+	r.text = text_init(buf, cap);
 	return (r);
 }
 
@@ -69,15 +77,14 @@ void	render_file_begin(t_render *r, const char *path)
 
 void	render_file_end(t_render *r)
 {
-	/* 1. refuse: an earlier error, or no file open */
-	if (r->err != ERR_OK)
-		return ;
+	/* 1. refuse: no file open (an earlier error stays the error) */
 	if (!r->open)
 	{
 		render_set_err(r, ERR_BAD_INPUT);
 		return ;
 	}
-	/* 2. the data must have fit, or the file is incomplete */
+	/* 2. close it always; it counts only if no error came, data fitting */
+	r->open = false;
 	render_check_full(r);
 	if (r->err != ERR_OK)
 		return ;
@@ -87,7 +94,6 @@ void	render_file_end(t_render *r)
 	f = &r->file[r->nfiles];
 	f->len = r->text.len - f->data;
 	r->nfiles++;
-	r->open = false;
 }
 
 void	render_action(t_render *r, uint32_t argc, const char *const *argv)
