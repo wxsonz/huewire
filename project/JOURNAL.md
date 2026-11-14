@@ -152,3 +152,13 @@
   gcs_ref.py knows mako and fuzzel (one table line each, by the
   manager); TARGET_MAKO/FUZZEL on branch apply-03. Approved by the
   manager. QA mako (qa-1), fuzzel (qa-2); workers haiku.
+
+## 2026-11-14 15:05  g-05 targets: mako, fuzzel
+- result: met. core/mako and core/fuzzel equal gcs byte for byte (819
+  themes x 6 accents, 120 pairs on each side); `apply --target mako`
+  records `makoctl reload`, fuzzel writes with no reload. Check card
+  qa-1: 7/7.
+- built by Haiku (mako, fuzzel); apply by Sonnet. One review round on
+  mako (STYLE-4, a wrong comment). 20 minutes for the goal: the target
+  pattern now costs about 5 cards a target.
+- next: g-06 yazi, claude (needs the config: claude accounts).
