@@ -1,7 +1,9 @@
 /* sys/apply/apply.c: render one target, write what changed, reload.
 ** sys/apply/CONTRACT.md */
 #include "apply.h"
+#include "../../core/fuzzel/fuzzel.h"
 #include "../../core/ghostty/ghostty.h"
+#include "../../core/mako/mako.h"
 #include "../../core/render/render.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
@@ -17,6 +19,8 @@
 static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_TMUX] = "tmux",
 	[TARGET_GHOSTTY] = "ghostty",
+	[TARGET_MAKO] = "mako",
+	[TARGET_FUZZEL] = "fuzzel",
 };
 
 /* BASE_HOME has no folder until g-06: dirs_resolve never reads this row */
@@ -73,6 +77,10 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 			return (tmux_render(in, r));
 		case TARGET_GHOSTTY:
 			return (ghostty_render(in, r));
+		case TARGET_MAKO:
+			return (mako_render(in, r));
+		case TARGET_FUZZEL:
+			return (fuzzel_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}
@@ -165,6 +173,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 
 	memset(&in, 0, sizeof(in));
 	in.schemes = s;
+	in.pair_side = SIDE_DARK;
 	e = dirs_resolve(dirs, &in);
 	if (e != ERR_OK)
 	{
