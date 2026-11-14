@@ -25,7 +25,8 @@ Parses huewire's config text (a TOML subset) into a t_config.
   one-line inline tables; `[table]` and `[[array of tables]]` headers.
 - **B2** Known keys, at the top level only: `accent` and
   `claude_accounts` values (`{ "<dir>" = "<accent>", ... }`, in order,
-  `dir` kept as written, at most ACCOUNTS_MAX) are the six accent names;
+  `dir` kept as written; `{}` is no account; more than ACCOUNTS_MAX is
+  ERR_BAD_INPUT) are the six accent names;
   `kde_side`, `claude_side` are `light` or `dark`. Every other key, and
   everything under a table header, is parsed and ignored (gcs's
   `targets`, `hermes_*`, `[[hermes_skins]]` ...).
