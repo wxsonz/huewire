@@ -32,6 +32,9 @@ Reads TOML-subset text and calls back once for every value in it.
   multi-line strings), a key set twice in one table or inline table,
   more than 256 keys in one, or nesting over 16 deep: ERR_BAD_INPUT and
   one `err` line `config.toml:<line>: <what>`.
+  So is a string or key over 4095 bytes. Accepted although plain TOML
+  refuses them (huewire ignores every table): a repeated `[table]` header,
+  a header named like a top-level key, integers with leading zeros.
 - **B3** Any input up to 1 MiB that is under the caps reads in under 0.2
   s (a test: 256 inline tables of 256 keys; a 1 MiB array then 255 keys;
   a NUL byte or over 1 MiB is ERR_BAD_INPUT).
