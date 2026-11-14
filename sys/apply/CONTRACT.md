@@ -32,7 +32,8 @@ Applies schemes to one target: render, write the changed files, reload.
 - **B4** An action that fails (exit not 0): the next ones still run;
   `err` names it (`huewire: tmux: <args> failed (exit N)`),
   `reload_failed` is true, the result ERR_OK. A missing tool:
-  `huewire: tmux not found; not reloaded`, `reload_failed` true.
+  `huewire: <tool> not found; <target> not reloaded` (tmux: `huewire:
+  tmux not found; tmux not reloaded`), `reload_failed` true.
   (Tested with HUEWIRE_RECORD unset and PATH set to a folder holding a
   fake `tmux` script, never the real one.)
 - **B5** A render or a write that fails: that error returned, `err`

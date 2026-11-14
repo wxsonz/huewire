@@ -37,7 +37,7 @@ Renders Ghostty's colour include file and its reload from the schemes.
   +validate-config --config-file=<file>` passes for every file written
   to a session (skip that part, not the test, when it isn't).
 - **B2** The files and the action come in the order above; the action is
-  exactly those 13 arguments.
+  exactly those 12 arguments.
 - **B3** When `out` is too small: ERR_NO_SPACE, and no file is left open.
 - **B4** A NULL `schemes`, a count other than 1 or 2, a NULL
   `dir[BASE_CONFIG]`, a config dir holding `,` (it would split the
