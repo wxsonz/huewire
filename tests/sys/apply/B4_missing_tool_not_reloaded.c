@@ -1,5 +1,5 @@
 /* B4: no tmux in PATH (an empty folder, HUEWIRE_RECORD unset): err
-** "huewire: tmux not found; not reloaded", reload_failed set; the files
+** "huewire: tmux not found; tmux not reloaded", reload_failed set; the files
 ** are still written. */
 #include "apply_test.h"
 
@@ -19,7 +19,7 @@ int	main(void)
 	at_log_init(&t);
 	(void)apply_run(at_tmux(), &s, &t.log);
 	HW_CHECK(t.log.reload_failed, "reload_failed is not set");
-	HW_CHECK(at_same(t.log.err.data, "huewire: tmux not found; not "
+	HW_CHECK(at_same(t.log.err.data, "huewire: tmux not found; tmux not "
 		"reloaded\n", "err"), "err does not say tmux was not found");
 	at_path(path, sizeof(path), "huewire.conf");
 	HW_CHECK(at_exists(path), "huewire.conf not written");
