@@ -11,9 +11,11 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
   (NULL-terminated, `argv[0]` looked up in PATH), waits for it, and sets
   `*status` to its exit code. The project's one way to start a process
   (DESK-8): nobody else calls `fork`, `system` or `popen`.
+- `t_err exec_line(const char *const *argv, t_text *out)`: appends the
+  line B1 records for `argv` (no newline), for anyone who prints it.
 
 ## Uses
-- `core/types.h`; POSIX (`posix_spawnp`, `waitpid`); `HUEWIRE_RECORD`
+- `core/types.h`; `core/text/`; POSIX (`posix_spawnp`, `waitpid`); `HUEWIRE_RECORD`
 
 ## Behaviours (QA tests each one)
 - **B1** With HUEWIRE_RECORD set to a file, nothing runs: one line is
@@ -28,6 +30,8 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
   missing tool in one line, DESK-6).
 - **B4** A process still running after 10 s is killed: `*status` is 128
   + 9 and the result ERR_IO.
+- **B6** `exec_line` gives exactly B1's line; ERR_NO_SPACE when `out`
+  fills, ERR_BAD_INPUT for an empty `argv`.
 - **B5** An empty `argv`, or a record file that can't be appended to:
   ERR_BAD_INPUT or ERR_IO, nothing run.
 
