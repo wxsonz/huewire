@@ -10,6 +10,9 @@
 # include "core/ghostty/ghostty.h"
 # include "core/mako/mako.h"
 # include "core/fuzzel/fuzzel.h"
+# include "core/yazi/yazi.h"
+# include "core/claude/claude.h"
+# include "sys/config/sysconfig.h"
 # include <fcntl.h>
 # include <sys/stat.h>
 # include <time.h>
@@ -437,6 +440,188 @@ static inline void	at_fake_path(const char *tool, int code, char *ran,
 	}
 	setenv("PATH", bin, 1);
 	unsetenv("HUEWIRE_RECORD");
+}
+
+/* ---- config, yazi, claude (g-06: B1, B6, B7) ---- */
+
+static inline t_target	at_yazi(void)
+{
+	return (at_named("yazi", TARGET_YAZI));
+}
+
+static inline t_target	at_claude(void)
+{
+	return (at_named("claude", TARGET_CLAUDE));
+}
+
+/* writes text to $XDG_CONFIG_HOME/huewire/config.toml */
+static inline void	at_write_config(const char *text)
+{
+	char	path[PATH_MAX_LEN];
+	FILE	*f;
+
+	snprintf(path, sizeof(path), "%s/huewire", getenv("XDG_CONFIG_HOME"));
+	mkdir(path, 0755);
+	strncat(path, "/config.toml", sizeof(path) - strlen(path) - 1);
+	f = fopen(path, "w");
+	if (f == NULL)
+		hw_skip("test setup: could not write config.toml");
+	fputs(text, f);
+	fclose(f);
+}
+
+/* $HOME/<rel> */
+static inline void	at_hpath(char *buf, size_t cap, const char *rel)
+{
+	snprintf(buf, cap, "%s/%s", getenv("HOME"), rel);
+}
+
+static const char	*g_at_accents[ACCENT_COUNT] = {"red", "green", "yellow",
+	"blue", "magenta", "cyan"};
+
+/* config.toml with accent blue, kde_side dark, claude_side side and
+** claude_accounts = { "~/<dir[i]>" = "<col[i]>", ... }; makes $HOME/<dir[i]>
+** when mk[i]; fills c as config_load must give it (by hand) */
+static inline void	at_claude_config(t_config *c, t_side side, uint32_t n,
+	const char *const *dir, const t_accent *col, const bool *mk)
+{
+	char		text[4096];
+	char		path[PATH_MAX_LEN];
+	uint32_t	i;
+	size_t		len;
+
+	memset(c, 0, sizeof(*c));
+	c->accent = ACCENT_BLUE;
+	c->kde_side = SIDE_DARK;
+	c->claude_side = side;
+	c->naccounts = n;
+	len = (size_t)snprintf(text, sizeof(text), "accent = \"blue\"\n"
+		"kde_side = \"dark\"\nclaude_side = \"%s\"\nclaude_accounts = { ",
+		side == SIDE_LIGHT ? "light" : "dark");
+	for (i = 0; i < n; i++)
+	{
+		len += (size_t)snprintf(text + len, sizeof(text) - len,
+			"%s\"~/%s\" = \"%s\"", i ? ", " : "", dir[i],
+			g_at_accents[col[i]]);
+		at_hpath(path, sizeof(path), dir[i]);
+		if (mk[i])
+			mkdir(path, 0755);
+		snprintf(c->account[i].dir, sizeof(c->account[i].dir), "%s", path);
+		c->account[i].colour = col[i];
+		c->account[i].exists = mk[i];
+	}
+	snprintf(text + len, sizeof(text) - len, " }\n");
+	at_write_config(text);
+}
+
+/* the test's own render of s by fn with cfg (pair_side its kde_side, dark
+** when cfg is NULL), dir[] every base; NULL (and says why) on failure */
+static inline char	*at_crender(t_at_renderfn fn, const char *what,
+	const t_schemes *s, const t_config *cfg, t_render *r)
+{
+	t_target_in	in;
+	char		*buf;
+	t_err		e;
+
+	buf = malloc(AT_RENDER_CAP);
+	if (buf == NULL)
+		return (NULL);
+	memset(&in, 0, sizeof(in));
+	in.schemes = s;
+	in.dir[BASE_HOME] = getenv("HOME");
+	in.dir[BASE_CONFIG] = getenv("XDG_CONFIG_HOME");
+	in.dir[BASE_DATA] = getenv("XDG_DATA_HOME");
+	in.dir[BASE_STATE] = getenv("XDG_STATE_HOME");
+	in.dir[BASE_CACHE] = getenv("XDG_CACHE_HOME");
+	in.pair_side = cfg && cfg->kde_side == SIDE_LIGHT ? SIDE_LIGHT : SIDE_DARK;
+	in.cfg = cfg;
+	*r = render_init(buf, AT_RENDER_CAP);
+	e = fn(&in, r);
+	if (e != ERR_OK)
+	{
+		fprintf(stderr, "%s is %d, not ERR_OK (not built?)\n", what, (int)e);
+		HW_CHECK(0, "the test's own render failed");
+		free(buf);
+		return (NULL);
+	}
+	return (buf);
+}
+
+/* "wrote <path>\n" for each of r's files whose bit is set in mask */
+static inline void	at_wrote_lines(const t_render *r, unsigned mask,
+	char *buf, size_t cap)
+{
+	uint32_t	i;
+	size_t		n;
+
+	buf[0] = '\0';
+	for (i = 0; i < r->nfiles; i++)
+	{
+		if (!(mask & (1u << i)))
+			continue ;
+		n = strlen(buf);
+		snprintf(buf + n, cap - n, "wrote %s\n", render_path(r, i));
+	}
+}
+
+/* 1 when every one of r's files is on disk with exactly its bytes */
+static inline int	at_on_disk(const t_render *r)
+{
+	uint32_t	i;
+	char		*got;
+	size_t		len;
+	int			ok;
+
+	ok = 1;
+	for (i = 0; i < r->nfiles; i++)
+	{
+		got = at_read(render_path(r, i), &len);
+		if (got == NULL || len != r->file[i].len
+			|| memcmp(got, render_data(r, i), len) != 0)
+		{
+			fprintf(stderr, "not the render's bytes: %s\n", render_path(r, i));
+			ok = 0;
+		}
+		free(got);
+	}
+	return (ok);
+}
+
+/* inode of each of r's files, then ages them all (at_age) */
+static inline void	at_age_all(const t_render *r, ino_t *ino)
+{
+	uint32_t	i;
+	struct stat	st;
+
+	for (i = 0; i < r->nfiles; i++)
+	{
+		ino[i] = 0;
+		if (stat(render_path(r, i), &st) == 0)
+			ino[i] = st.st_ino;
+		at_age(render_path(r, i));
+	}
+}
+
+/* 1 when err is exactly one line, ending in a newline */
+static inline int	at_one_line(const t_text *err)
+{
+	return (err->len > 0 && err->data[err->len - 1] == '\n'
+		&& strchr(err->data, '\n') == err->data + err->len - 1);
+}
+
+/* 1 when err holds word somewhere besides inside path (which also names it) */
+static inline int	at_names_besides(const char *err, const char *word,
+	const char *path)
+{
+	char	buf[AT_ERR_CAP];
+	char	*p;
+	size_t	n;
+
+	snprintf(buf, sizeof(buf), "%s", err);
+	n = strlen(path);
+	while (n > 0 && (p = strstr(buf, path)) != NULL)
+		memset(p, '#', n);
+	return (strstr(buf, word) != NULL);
 }
 
 #endif
