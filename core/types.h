@@ -147,6 +147,28 @@ typedef enum e_base
 	BASE_COUNT
 }	t_base;
 
+# define ACCOUNTS_MAX 8
+
+/* one Claude Code account (gcs's claude_accounts): its config folder, the
+** palette colour its mascot wears, and whether the folder is there */
+typedef struct s_account
+{
+	char		dir[PATH_MAX_LEN];
+	t_accent	colour;
+	bool		exists;
+}	t_account;
+
+/* the user's settings ($XDG_CONFIG_HOME/huewire/config.toml), gcs's keys;
+** core/config parses them, sys/config resolves the folders */
+typedef struct s_config
+{
+	t_accent	accent;
+	t_side		kde_side;
+	t_side		claude_side;
+	uint32_t	naccounts;
+	t_account	account[ACCOUNTS_MAX];
+}	t_config;
+
 /* what every target renders from (core/<target>/CONTRACT.md).
 ** pair_side: for an app with no light/dark of its own, the side of a pair
 ** it uses (gcs's kde_side): SIDE_LIGHT, else SIDE_DARK (so 0 means dark) */
@@ -155,6 +177,7 @@ typedef struct s_target_in
 	const t_schemes	*schemes;
 	const char		*dir[BASE_COUNT];
 	t_side			pair_side;
+	const t_config	*cfg;
 }	t_target_in;
 
 # define RENDER_FILES_MAX 32

@@ -8,18 +8,18 @@ Applies schemes to one target: render, write the changed files, reload.
 
 ## Publishes (`sys/apply/apply.h`)
 - `bool apply_target_named(const char *name, t_target *out)`: `tmux`,
-  `ghostty`, `mako`, `fuzzel` (one name per t_target, lower case); anything else is false.
+  `ghostty`, `mako`, `fuzzel`, `yazi`, `claude` (one name per t_target, lower case); anything else is false.
 - `t_err apply_run(t_target t, const t_schemes *s, t_apply_log *log)`:
-  resolves `dir[]` (sys/paths; BASE_HOME is NULL until g-06), renders
-  the target (`<target>_render`; `pair_side` dark until the
-  config, g-06), writes each file (`files_write`), and only
+  loads the config (`config_load`), resolves `dir[]` (sys/paths;
+  BASE_HOME from `$HOME`), renders the target (`<target>_render`, with
+  `cfg` and `pair_side` = the config's kde_side), writes each file (`files_write`), and only
   if one changed runs each action (`exec_run`).
 - `t_apply_log` (in apply.h): `out`, the lines for stdout, and `err`,
   one line for stderr, both `t_text` over the caller's buffers;
   `reload_failed` (bool).
 
 ## Uses
-- `core/types.h`; `core/text/`; `core/render/`; `core/<target>/`;
+- `core/types.h`; `core/text/`; `core/render/`; `core/<target>/`; `sys/config/`;
   `sys/paths/`; `sys/files/`; `sys/exec/`
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
@@ -42,7 +42,10 @@ Applies schemes to one target: render, write the changed files, reload.
 
 - **B6** Every target works the same way: B1-B5 hold for `ghostty`,
   `mako` and `fuzzel` too (their files under XDG_CONFIG_HOME/<app>; a
-  target with no action, fuzzel, prints `wrote` lines and no `ran`).
+  target with no action, fuzzel, yazi, claude, prints `wrote` lines and
+  no `ran`); yazi and claude too.
+- **B7** A config `config_load` refuses: its error returned, its line in
+  `err`, nothing rendered, written or run.
 
 ## Rules here
 - sys: kinds/desktop/worker.md. Mallocs its render buffer (4 MiB) and

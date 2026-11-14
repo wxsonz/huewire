@@ -49,6 +49,10 @@ target matches gcs byte for byte. Design and measurements:
 | `core/ghostty/` | renders Ghostty's colour include file and its reload |
 | `core/mako/` | renders mako's colour include and its reload |
 | `core/fuzzel/` | renders fuzzel's colour include |
+| `core/yazi/` | renders yazi's flavors (UI colours, code-preview theme) |
+| `core/claude/` | renders one Claude Code theme per account |
+| `core/config/` | parses the config text (a TOML subset) into a t_config |
+| `sys/config/` | loads the config file and resolves its folders |
 | `sys/files/` | writes a generated file atomically, only when its bytes change |
 | `sys/exec/` | runs every outside process, or records it (`HUEWIRE_RECORD`) |
 | `sys/apply/` | applies schemes to one target: render, write, reload |
@@ -56,8 +60,8 @@ target matches gcs byte for byte. Design and measurements:
 | `tests/lib/` | test helpers: the temporary session, the gcs reference (DESK-8) |
 
 Planned, each with its goal (contracts come with the goal): one
-`core/<app>/` per target (g-04 to g-10), each rendering into `t_render`
-(`core/types.h`) and named in sys/apply; `sys/config/`, `sys/state/`,
+`core/<app>/` per target (g-07 to g-10), each rendering into `t_render`
+(`core/types.h`) and named in sys/apply; `sys/state/`,
 `sys/de_kde/`; `gui/bridge/`, `gui/qml/` (g-14).
 
 ## Desktops (DESK-6)

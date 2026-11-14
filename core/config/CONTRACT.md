@@ -1,0 +1,48 @@
+# CONTRACT: core/config/
+
+## Job
+Parses huewire's config text (a TOML subset) into a t_config.
+
+## Owns
+- `core/config/`
+
+## Publishes (`core/config/config.h`)
+- `void config_defaults(t_config *out)`: accent blue, kde_side and
+  claude_side dark, one account `~/.claude` wearing the accent (gcs's
+  defaults; the account's colour follows `accent` unless
+  `claude_accounts` is set).
+- `t_err config_parse(const char *text, size_t len, t_config *out,
+  t_text *err)`: defaults, then every key the text sets.
+
+## Uses
+- `core/types.h`; `core/text/`; `core/scheme/`: `scheme_accent()`
+
+## Behaviours (QA tests each one)
+- **B1** The subset: `#` comments; `key = value` with bare
+  (`A-Za-z0-9_-`) or `"quoted"` keys; values: basic strings (`\"` `\\`
+  `\n` `\t` `\uXXXX` escapes), literal strings `'...'`, `true`/`false`,
+  decimal integers, arrays (may span lines, trailing comma allowed),
+  one-line inline tables; `[table]` and `[[array of tables]]` headers.
+- **B2** Known keys, at the top level only: `accent` and
+  `claude_accounts` values (`{ "<dir>" = "<accent>", ... }`, in order,
+  `dir` kept as written, at most ACCOUNTS_MAX) are the six accent names;
+  `kde_side`, `claude_side` are `light` or `dark`. Every other key, and
+  everything under a table header, is parsed and ignored (gcs's
+  `targets`, `hermes_*`, `[[hermes_skins]]` ...).
+- **B3** A config written like gcs's (the test's own file: comments
+  after values, `claude_accounts` as an inline table with quoted `~/`
+  keys, a `[[hermes_skins]]` with a multi-line `keep` array) parses:
+  its accent and accounts in order, ERR_OK.
+- **B4** Bad syntax, an unsupported form (dotted keys, floats, dates,
+  multi-line strings), a known key with a wrong value or type, or a key
+  set twice: ERR_BAD_INPUT, and `err` gets one line `config.toml:<line>:
+  <what>` naming the key or form. `out` then holds the defaults only.
+- **B5** Empty text: the defaults, ERR_OK. A NUL byte or over 1 MiB:
+  ERR_BAD_INPUT.
+
+## Rules here
+- core: no I/O, no malloc, no globals.
+
+## Done when
+- `ctest --test-dir build -R '^core/config/'` passes; `make check` passes
+- `team/bin/scope <worktree> <base> core/config/`

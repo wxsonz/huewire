@@ -162,3 +162,17 @@
   mako (STYLE-4, a wrong comment). 20 minutes for the goal: the target
   pattern now costs about 5 cards a target.
 - next: g-06 yazi, claude (needs the config: claude accounts).
+
+## 2026-11-14 15:20  g-06 targets: yazi, claude (plan)
+- plan: core/yazi (flavors), core/claude (one theme per account);
+  the config: core/config (a TOML subset parser, ours: no C TOML
+  library in the distro), sys/config (reads
+  $XDG_CONFIG_HOME/huewire/config.toml, resolves `~`, checks the
+  account folders); t_config and cfg in core/types.h; apply loads the
+  config, pair_side = kde_side. gcs_ref gains yazi and claude (config
+  via HW_GCS_CONFIG). TARGET_YAZI/CLAUDE on branch apply-04. Approved by
+  the manager.
+- decided (WORK-12): the config keeps gcs's keys and format, so the
+  human's gcs config works as is; unknown keys are ignored; gcs's names
+  in the files become huewire's (yazi flavors huewire*.yazi, Claude
+  theme custom:huewire), parity read with that mapping.

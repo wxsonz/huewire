@@ -20,16 +20,14 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
     (`norm`). Colours as `#rrggbb`; a float as its 16 IEEE-754 hex digits
     (`struct.pack(">d", x).hex()`); tuples space-separated; `None` as
     `none`.
-  - `parse <file>`: `parse_lines` of the file as sorted JSON.
-  - `raw <theme>`: `extract(theme_override=theme)["single"]`, sorted JSON.
-  - `scheme <theme> <accent>`: `json.dumps({"single": build(raw,
-    accent)}, sort_keys=True)`.
-  - `schemes <accent>`: the same for every theme in `$HW_THEMES`, written
-    to `$HW_REF/scheme/<accent>/<theme>.json`; prints that folder.
+  - `parse <file>`, `raw <theme>`: `parse_lines` of the file, or
+    `extract(theme_override=theme)["single"]`, as sorted JSON.
   - `render <target> <accent> <home> <outdir> <theme>`: gcs's
-    `<target>.render(schemes)` with HOME=`<home>` (any path; never made,
-    nothing read there), each file written to `<outdir>/<its path
-    relative to home>`; `<theme>` may be gcs's `light:A,dark:B`.
+    `<target>.render(schemes)` with HOME=`<home>` (gcs_ref never makes
+    it; only claude reads there), each file written to `<outdir>/<its path
+    relative to home>`; `<theme>` may be gcs's `light:A,dark:B`. With
+    `HW_GCS_CONFIG=<file>` that file is gcs's config.toml; `<home>` may
+    exist (claude reads its account folders there).
   - `renders <target> <accent> <home>`: the same for every theme, cached
     in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
     another home exits 1); prints that folder.
