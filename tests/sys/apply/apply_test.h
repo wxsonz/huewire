@@ -8,6 +8,8 @@
 # include "core/render/render.h"
 # include "core/tmux/tmux.h"
 # include "core/ghostty/ghostty.h"
+# include "core/mako/mako.h"
+# include "core/fuzzel/fuzzel.h"
 # include <fcntl.h>
 # include <sys/stat.h>
 # include <time.h>
@@ -313,6 +315,128 @@ static inline char	*at_grender(const t_schemes *s, t_render *r)
 		return (NULL);
 	}
 	return (buf);
+}
+
+/* ---- mako, fuzzel (B6): one file each under XDG_CONFIG_HOME/<app> ---- */
+
+static inline t_target	at_named(const char *name, t_target want)
+{
+	t_target	t;
+
+	t = TARGET_COUNT;
+	if (!apply_target_named(name, &t))
+	{
+		fprintf(stderr, "apply_target_named(\"%s\") is false\n", name);
+		HW_CHECK(0, "a target name is not known (sys/apply)");
+	}
+	HW_CHECK(t == want, "apply_target_named gave the wrong target");
+	return (want);
+}
+
+static inline t_target	at_mako(void)
+{
+	return (at_named("mako", TARGET_MAKO));
+}
+
+static inline t_target	at_fuzzel(void)
+{
+	return (at_named("fuzzel", TARGET_FUZZEL));
+}
+
+/* $XDG_CONFIG_HOME/mako/huewire and $XDG_CONFIG_HOME/fuzzel/huewire.ini */
+static inline void	at_mpath(char *buf, size_t cap)
+{
+	snprintf(buf, cap, "%s/mako/huewire", getenv("XDG_CONFIG_HOME"));
+}
+
+static inline void	at_fpath(char *buf, size_t cap)
+{
+	snprintf(buf, cap, "%s/fuzzel/huewire.ini", getenv("XDG_CONFIG_HOME"));
+}
+
+/* mako's one action as sys/exec records it */
+# define AT_MACTION "makoctl reload"
+
+typedef t_err	(*t_at_renderfn)(const t_target_in *in, t_render *out);
+
+/* the test's own render of s by fn, pair_side dark (apply's until g-06);
+** NULL (and says why) on failure */
+static inline char	*at_trender(t_at_renderfn fn, const char *what,
+	const t_schemes *s, t_render *r)
+{
+	t_target_in	in;
+	char		*buf;
+	t_err		e;
+
+	buf = malloc(AT_RENDER_CAP);
+	if (buf == NULL)
+		return (NULL);
+	memset(&in, 0, sizeof(in));
+	in.schemes = s;
+	in.dir[BASE_CONFIG] = getenv("XDG_CONFIG_HOME");
+	in.dir[BASE_DATA] = getenv("XDG_DATA_HOME");
+	in.dir[BASE_STATE] = getenv("XDG_STATE_HOME");
+	in.dir[BASE_CACHE] = getenv("XDG_CACHE_HOME");
+	in.pair_side = SIDE_DARK;
+	*r = render_init(buf, AT_RENDER_CAP);
+	e = fn(&in, r);
+	if (e != ERR_OK)
+	{
+		fprintf(stderr, "%s is %d, not ERR_OK (not built?)\n", what, (int)e);
+		HW_CHECK(0, "the test's own render failed");
+		free(buf);
+		return (NULL);
+	}
+	return (buf);
+}
+
+/* 1 when path holds exactly fn's one rendered file of s */
+static inline int	at_is_render(t_at_renderfn fn, const char *what,
+	const t_schemes *s, const char *path)
+{
+	t_render	r;
+	char		*rbuf;
+	char		*got;
+	size_t		len;
+	int			ok;
+
+	rbuf = at_trender(fn, what, s, &r);
+	if (rbuf == NULL)
+		return (0);
+	got = at_read(path, &len);
+	ok = r.nfiles == 1 && got != NULL && strcmp(render_path(&r, 0), path) == 0
+		&& len == r.file[0].len && memcmp(got, render_data(&r, 0), len) == 0;
+	free(got);
+	free(rbuf);
+	return (ok);
+}
+
+/* a folder <session>/bin holding nothing, or one script <tool> that
+** appends "$*" to <session>/<tool>-ran and exits code; PATH is only it,
+** HUEWIRE_RECORD unset */
+static inline void	at_fake_path(const char *tool, int code, char *ran,
+	size_t cap)
+{
+	char	bin[600];
+	char	script[700];
+	FILE	*f;
+
+	snprintf(bin, sizeof(bin), "%s/bin", g_hw_session);
+	mkdir(bin, 0755);
+	if (tool != NULL)
+	{
+		snprintf(script, sizeof(script), "%s/%s", bin, tool);
+		snprintf(ran, cap, "%s/%s-ran", g_hw_session, tool);
+		f = fopen(script, "w");
+		if (f == NULL)
+			hw_skip("test setup: could not write the fake tool");
+		fprintf(f, "#!/bin/sh\nprintf '%%s\\n' \"$*\" >> '%s'\nexit %d\n",
+			ran, code);
+		fclose(f);
+		chmod(script, 0755);
+	}
+	setenv("PATH", bin, 1);
+	unsetenv("HUEWIRE_RECORD");
 }
 
 #endif
