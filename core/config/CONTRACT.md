@@ -38,8 +38,9 @@ Parses huewire's config text (a TOML subset) into a t_config.
   multi-line strings), a known key with a wrong value or type, or a key
   set twice: ERR_BAD_INPUT, and `err` gets one line `config.toml:<line>:
   <what>` naming the key or form. `out` then holds the defaults only.
-- **B5** Empty text: the defaults, ERR_OK. A NUL byte or over 1 MiB:
-  ERR_BAD_INPUT.
+- **B5** Empty text: the defaults, ERR_OK. A NUL byte, over 1 MiB, more
+  than 256 keys in one table or inline table, or nesting over 16 deep:
+  ERR_BAD_INPUT. Any input under the caps parses in well under a second.
 
 ## Rules here
 - core: no I/O, no malloc, no globals.
