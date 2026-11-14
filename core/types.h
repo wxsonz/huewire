@@ -136,4 +136,64 @@ typedef struct s_text
 	bool	full;
 }	t_text;
 
+/* where a target's files live; sys/paths resolves each to a directory */
+typedef enum e_base
+{
+	BASE_HOME,
+	BASE_CONFIG,
+	BASE_DATA,
+	BASE_STATE,
+	BASE_CACHE,
+	BASE_COUNT
+}	t_base;
+
+/* what every target renders from (core/<target>/CONTRACT.md) */
+typedef struct s_target_in
+{
+	const t_schemes	*schemes;
+	const char		*dir[BASE_COUNT];
+}	t_target_in;
+
+# define RENDER_FILES_MAX 32
+# define RENDER_ACTIONS_MAX 16
+# define ACTION_ARGS_MAX 16
+
+/* one rendered file: offsets into t_render.text; the path is absolute
+** and NUL-terminated, the data is len bytes (it may hold NULs) */
+typedef struct s_rfile
+{
+	size_t	path;
+	size_t	data;
+	size_t	len;
+}	t_rfile;
+
+/* one process to run after the files changed (a reload): argc offsets
+** into t_render.text, each a NUL-terminated argument */
+typedef struct s_action
+{
+	uint32_t	argc;
+	size_t		arg[ACTION_ARGS_MAX];
+}	t_action;
+
+/* what a target renders: its files, then its reloads, in one buffer the
+** caller owns (core/render builds it). err is ERR_NO_SPACE once anything
+** didn't fit. */
+typedef struct s_render
+{
+	t_text		text;
+	uint32_t	nfiles;
+	t_rfile		file[RENDER_FILES_MAX];
+	uint32_t	nactions;
+	t_action	action[RENDER_ACTIONS_MAX];
+	bool		open;
+	t_err		err;
+}	t_render;
+
+/* every app huewire recolours; sys/apply names them (g-03 to g-10) */
+typedef enum e_target
+{
+	TARGET_TMUX,
+	TARGET_COUNT
+}	t_target;
+
 #endif

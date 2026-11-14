@@ -72,3 +72,21 @@
   header (worker-4 had to guess paths' formats).
 - next: g-03 tmux, the first target: the target interface, sys/files,
   sys/exec (HUEWIRE_RECORD), the config.
+
+## 2026-11-14 07:55  g-03 target: tmux (plan)
+- plan: the shared target interface first: t_target_in, t_render,
+  t_target in core/types.h; new core/render (files + reloads in one
+  buffer), core/tmux, sys/files (atomic, only on change), sys/exec (the
+  one exec, HUEWIRE_RECORD), sys/apply (render -> write -> reload only if
+  changed); cli gains `apply --target T`; gcs_ref.py gains `render`.
+  Approved by the manager: the new sys folders are the target interface
+  the goal's LIMITS allow to grow.
+- decided (WORK-12): tmux files are huewire.conf / huewire-light.conf /
+  huewire-dark.conf under XDG_CONFIG_HOME (the human's tmux.conf line
+  moves at install, g-12); tmux option names stay @gc_* (the human's
+  tmux.conf reads them); a reload runs only when a file changed (as gcs);
+  exit 6 when files were written but a reload failed.
+- cards: QA one per folder (render, files, exec, tmux, apply, cli); one
+  worker card for gcs_ref render (worker-1); workers: render, files, tmux
+  and cli to haiku; exec and apply to sonnet. One card per agent at a
+  time.

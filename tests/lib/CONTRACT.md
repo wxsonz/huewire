@@ -26,7 +26,12 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
     accent)}, sort_keys=True)`.
   - `schemes <accent>`: the same for every theme in `$HW_THEMES`, written
     to `$HW_REF/scheme/<accent>/<theme>.json`; prints that folder.
-- Later goals add a mode per target (`render <target> ...`).
+  - `render <target> <accent> <home> <outdir> <theme>`: gcs's
+    `<target>.render(schemes)` with HOME=`<home>` (any path; never made,
+    nothing read there), each file written to `<outdir>/<its path
+    relative to home>`; `<theme>` may be gcs's `light:A,dark:B`.
+  - `renders <target> <accent> <home>`: the same for every theme, cached
+    in `$HW_REF/render/<target>/<accent>/<theme>/`; prints that folder.
 
 ## Behaviours
 - **B1** A session: a new folder under `$TMPDIR` (or `/tmp`); `HOME`,

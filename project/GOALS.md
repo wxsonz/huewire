@@ -30,7 +30,7 @@ LIMITS      core/ and cli/ dump only; no sys/ beyond reading a theme file
 BRING BACK  any place where matching gcs and fixing it disagree
 
 ## g-03 target: tmux
-Status: todo
+Status: doing
 WHY         priority 1; the simplest target, sets the pattern for the rest
 DONE WHEN   byte-for-byte gcs for all 819 themes; reload goes through the
             recorded exec (DESK-8)

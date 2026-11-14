@@ -44,14 +44,18 @@ target matches gcs byte for byte. Design and measurements:
 | `core/sha256/` | SHA-256 of bytes (FIPS 180-4) |
 | `sys/paths/` | the XDG base directories, with the spec's defaults |
 | `sys/library/` | finds a theme by name in the theme folders and loads it |
+| `core/render/` | collects a target's files and reloads into one caller buffer |
+| `core/tmux/` | renders tmux's colour files and its reload |
+| `sys/files/` | writes a generated file atomically, only when its bytes change |
+| `sys/exec/` | runs every outside process, or records it (`HUEWIRE_RECORD`) |
+| `sys/apply/` | applies schemes to one target: render, write, reload |
 | `cli/` | the command: every user action, `--json` output (DESK-4) |
 | `tests/lib/` | test helpers: the temporary session, the gcs reference (DESK-8) |
 
 Planned, each with its goal (contracts come with the goal): one
-`core/<app>/` per target (g-03 to g-10) with a shared target interface in
-`core/types.h`; `sys/files/` (atomic writes), `sys/exec/` (the one exec
-function, `HUEWIRE_RECORD`), `sys/config/`, `sys/state/`, `sys/de_kde/`;
-`gui/bridge/`, `gui/qml/` (g-14).
+`core/<app>/` per target (g-04 to g-10), each rendering into `t_render`
+(`core/types.h`) and named in sys/apply; `sys/config/`, `sys/state/`,
+`sys/de_kde/`; `gui/bridge/`, `gui/qml/` (g-14).
 
 ## Desktops (DESK-6)
 
