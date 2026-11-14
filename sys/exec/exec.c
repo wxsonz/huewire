@@ -2,6 +2,7 @@
 ** HUEWIRE_RECORD names a file. sys/exec/CONTRACT.md */
 #define _POSIX_C_SOURCE 200809L
 #include "exec.h"
+#include "../../core/text/text.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -18,98 +19,35 @@ extern char	**environ;
 #define EXEC_POLL_NS 5000000L
 #define EXEC_SIGNAL_BASE 128
 
-/* besides A-Za-z0-9, the bytes an argument may hold without quotes */
-static const char	SAFE_PUNCT[] = "_-./=:,@%+";
-
-static bool	char_is_safe(char c)
-{
-	if (c >= 'A' && c <= 'Z')
-		return (true);
-	if (c >= 'a' && c <= 'z')
-		return (true);
-	if (c >= '0' && c <= '9')
-		return (true);
-	return (c != '\0' && strchr(SAFE_PUNCT, c) != NULL);
-}
-
-/* an empty argument is not safe: it must be written as '' */
-static bool	arg_is_safe(const char *arg)
-{
-	size_t	i;
-
-	if (arg[0] == '\0')
-		return (false);
-	for (i = 0; arg[i] != '\0'; i++)
-	{
-		if (!char_is_safe(arg[i]))
-			return (false);
-	}
-	return (true);
-}
-
-/* writes arg as sh needs it into out; returns the bytes written */
-static size_t	arg_put(char *out, const char *arg)
-{
-	size_t	len;
-	size_t	i;
-
-	if (arg_is_safe(arg))
-	{
-		len = strlen(arg);
-		memcpy(out, arg, len);
-		return (len);
-	}
-	out[0] = '\'';
-	len = 1;
-	for (i = 0; arg[i] != '\0'; i++)
-	{
-		if (arg[i] == '\'')
-		{
-			memcpy(out + len, "'\\''", 4);
-			len += 4;
-		}
-		else
-		{
-			out[len] = arg[i];
-			len++;
-		}
-	}
-	out[len] = '\'';
-	len++;
-	return (len);
-}
-
 /* the record line for argv, newline included, in memory the caller
-** frees; NULL when there is no memory */
+** frees; NULL when there is no memory. exec_line writes it, so the
+** quoting rule lives there only. */
 static char	*line_build(const char *const *argv, size_t *len)
 {
 	char	*line;
 	size_t	cap;
-	size_t	used;
-	size_t	i;
+	t_text	text;
 
 	/* 1. room for the worst case: every byte a ', and a space after
-	** each argument; the last space is the newline */
+	** each argument; the last space is the newline, then the NUL */
+	size_t	i;
+
 	cap = 0;
 	for (i = 0; argv[i] != NULL; i++)
 		cap += 4 * strlen(argv[i]) + 3;
-	line = malloc(cap + 1);
+	cap += 2;
+	line = malloc(cap);
 	if (line == NULL)
 		return (NULL);
-	/* 2. the arguments, one space between them, then the newline */
-	used = 0;
-	for (i = 0; argv[i] != NULL; i++)
+	/* 2. the arguments, then the newline */
+	text = text_init(line, cap);
+	if (exec_line(argv, &text) != ERR_OK)
 	{
-		if (i > 0)
-		{
-			line[used] = ' ';
-			used++;
-		}
-		used += arg_put(line + used, argv[i]);
+		free(line);
+		return (NULL);
 	}
-	line[used] = '\n';
-	used++;
-	*len = used;
+	text_put(&text, "\n");
+	*len = text.len;
 	return (line);
 }
 
