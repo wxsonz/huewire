@@ -24,7 +24,7 @@ Finds a theme by name in the theme folders and loads it.
   regular file (or a link to one). The path is the folder, `/`, `name`.
 - **B2** An absolute `name` is used as the path if it is a regular file.
 - **B3** An empty `name`, or one that is not absolute and contains `/`,
-  or is `.` or `..`: ERR_BAD_INPUT.
+  or is `.` or `..`, or is NAME_MAX_LEN bytes or longer: ERR_BAD_INPUT.
 - **B4** No match: ERR_NOT_FOUND. A file that can't be read: ERR_IO. A
   file over 1 MiB, or one `theme_parse` refuses: ERR_BAD_INPUT. In every
   error case `out` is unchanged.

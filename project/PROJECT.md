@@ -116,5 +116,9 @@ each one (WORK-4). The board itself is printed: `team/bin/board`
 
 ## Test gaps (TEAM-22)
 Behaviours a fixer found with no test. Each goes on QA's next card for
-its folder, then off this list.
-- (none yet)
+its folder, then off this list. (Also QA's own "missing test" notes.)
+- sys/paths: HOME with a trailing `/`, and HOME=`/`, for the defaults
+- core/theme: `palette = 1 = #ffffff` (spaces round the inner `=`); a
+  0x1f trimmed at either end
+- sys/library: a file of exactly 1 MiB loads; a name of NAME_MAX_LEN
+  bytes or more is ERR_BAD_INPUT (B3)
