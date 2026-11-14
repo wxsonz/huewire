@@ -143,3 +143,12 @@
   its own output.
 - not done here (g-13): the real Ghostty config and a real reload.
 - next: g-05 mako, fuzzel.
+
+## 2026-11-14 14:45  g-05 targets: mako, fuzzel (plan)
+- plan: core/mako (`<config>/mako/huewire`, `makoctl reload`), core/fuzzel
+  (`<config>/fuzzel/huewire.ini`, no reload); t_target_in gains
+  pair_side (gcs's kde_side: a pair's side for apps with no light/dark of
+  their own; 0 = dark, the gcs default, until the config in g-06);
+  gcs_ref.py knows mako and fuzzel (one table line each, by the
+  manager); TARGET_MAKO/FUZZEL on branch apply-03. Approved by the
+  manager. QA mako (qa-1), fuzzel (qa-2); workers haiku.

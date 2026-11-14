@@ -47,6 +47,8 @@ target matches gcs byte for byte. Design and measurements:
 | `core/render/` | collects a target's files and reloads into one caller buffer |
 | `core/tmux/` | renders tmux's colour files and its reload |
 | `core/ghostty/` | renders Ghostty's colour include file and its reload |
+| `core/mako/` | renders mako's colour include and its reload |
+| `core/fuzzel/` | renders fuzzel's colour include |
 | `sys/files/` | writes a generated file atomically, only when its bytes change |
 | `sys/exec/` | runs every outside process, or records it (`HUEWIRE_RECORD`) |
 | `sys/apply/` | applies schemes to one target: render, write, reload |

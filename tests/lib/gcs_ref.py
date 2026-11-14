@@ -43,6 +43,8 @@ DEFAULT_THEMES = "/usr/share/ghostty/themes"
 # render(schemes) returns {path: text}. A new target is one more name here.
 TARGETS = (
     "tmux",
+    "mako",
+    "fuzzel",
 )
 
 

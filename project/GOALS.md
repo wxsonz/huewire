@@ -46,7 +46,7 @@ LIMITS      never touches the real Ghostty config (that is g-13)
 BRING BACK  the include file's format if it can't be Ghostty's own
 
 ## g-05 targets: mako, fuzzel
-Status: todo
+Status: doing
 WHY         priority 1; small templates
 DONE WHEN   byte-for-byte gcs for all 819 themes, each
 LIMITS      one folder each

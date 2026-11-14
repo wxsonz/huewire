@@ -147,11 +147,14 @@ typedef enum e_base
 	BASE_COUNT
 }	t_base;
 
-/* what every target renders from (core/<target>/CONTRACT.md) */
+/* what every target renders from (core/<target>/CONTRACT.md).
+** pair_side: for an app with no light/dark of its own, the side of a pair
+** it uses (gcs's kde_side): SIDE_LIGHT, else SIDE_DARK (so 0 means dark) */
 typedef struct s_target_in
 {
 	const t_schemes	*schemes;
 	const char		*dir[BASE_COUNT];
+	t_side			pair_side;
 }	t_target_in;
 
 # define RENDER_FILES_MAX 32
