@@ -26,7 +26,8 @@ Applies schemes to one target: render, write the changed files, reload.
 - **B1** First run: every rendered file is written; `out` gets `wrote
   <path>` per file, in render order, then `ran <args>` per action (args
   as sys/exec records them); the record file holds the actions.
-- **B2** A second run with the same schemes: `out` is `up to date`,
+- **B2** A second run with the same schemes (or a target that renders
+  no file, such as claude with no account folder): `out` is `up to date`,
   nothing written (mtimes kept), nothing run or recorded.
 - **B3** Only some files changed (a pair, then the same dark side with a
   new light side): `wrote` lines for those only; the actions run.
