@@ -517,7 +517,8 @@ static t_err	read_scalar(t_toml *t, t_toml_item *item)
 
 /* at [ : the elements, each a value under the array's key. They may span
 ** lines; a trailing comma is fine. */
-static t_err	read_array(t_toml *t, const char *key, uint32_t depth)
+static t_err	read_array(t_toml *t, const char *key, const char *parent,
+					uint32_t depth)
 {
 	t->pos++;
 	while (1)
@@ -533,7 +534,7 @@ static t_err	read_array(t_toml *t, const char *key, uint32_t depth)
 		}
 		if (t->pos >= t->len)
 			return (fail(t, "the array is never closed"));
-		e = read_value(t, key, NULL, depth + 1);
+		e = read_value(t, key, parent, depth + 1);
 		if (e != ERR_OK)
 			return (e);
 		c = skip_filler(t);
@@ -644,7 +645,7 @@ static t_err	read_value(t_toml *t, const char *key, const char *parent,
 	if (e != ERR_OK)
 		return (e);
 	if (c == '[')
-		return (read_array(t, key, depth));
+		return (read_array(t, key, parent, depth));
 	return (read_table(t, key, depth));
 }
 
