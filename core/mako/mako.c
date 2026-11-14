@@ -13,7 +13,7 @@ static const char	MAKO_TAIL[] = "/mako/huewire";
 /* the one action: makoctl reload */
 static const char *const	MAKO_RELOAD[2] = {"makoctl", "reload"};
 
-/* the file's text after its header: gcs's mako.render, lines in its order */
+/* the file's text, its header first: gcs's mako.render, lines in its order */
 static void	mako_body(t_text *t, const t_scheme *s)
 {
 	/* 1. the theme's name */
@@ -50,6 +50,8 @@ static void	mako_body(t_text *t, const t_scheme *s)
 
 t_err	mako_render(const t_target_in *in, t_render *out)
 {
+	char		path[PATH_MAX_LEN];
+
 	/* 1. bad input leaves out alone */
 	if (in->schemes == NULL)
 		return (ERR_BAD_INPUT);
@@ -58,7 +60,6 @@ t_err	mako_render(const t_target_in *in, t_render *out)
 	if (in->dir[BASE_CONFIG] == NULL)
 		return (ERR_BAD_INPUT);
 	/* 2. the path: <dir[BASE_CONFIG]>/mako/huewire, within PATH_MAX_LEN */
-	char		path[PATH_MAX_LEN];
 	t_text		p;
 
 	p = text_init(path, sizeof(path));
