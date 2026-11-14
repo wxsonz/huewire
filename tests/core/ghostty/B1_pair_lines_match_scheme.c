@@ -80,5 +80,6 @@ int	main(void)
 	if (g_hw_failed < 20)
 		check_pair(&t, 0, 0, ACCENT_BLUE, config, validate);
 	printf("B1 pair: %d pairs\n", PAIRS + 1);
+	hwg_themes_free(&t);
 	return (hw_done());
 }

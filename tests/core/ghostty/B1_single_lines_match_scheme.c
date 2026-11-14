@@ -68,5 +68,6 @@ int	main(void)
 			check_one(&t, i, (t_accent)a, config,
 				validate && a == i % ACCENT_COUNT);
 	printf("B1 single: %d themes x %d accents\n", t.n, ACCENT_COUNT);
+	hwg_themes_free(&t);
 	return (hw_done());
 }

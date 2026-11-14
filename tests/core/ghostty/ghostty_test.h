@@ -221,8 +221,26 @@ static inline t_hwg_themes	hwg_themes(void)
 	}
 	free(ent);
 	if (t.n == 0)
+	{
+		free(t.name);
+		free(t.raw);
 		hw_skip("no theme in HW_THEMES parses");
+	}
 	return (t);
+}
+
+/* frees what hwg_themes() allocated */
+static inline void	hwg_themes_free(t_hwg_themes *t)
+{
+	int	i;
+
+	for (i = 0; i < t->n; i++)
+		free(t->name[i]);
+	free(t->name);
+	free(t->raw);
+	t->name = NULL;
+	t->raw = NULL;
+	t->n = 0;
 }
 
 /* 1 when the scheme for theme i and this accent was built */
