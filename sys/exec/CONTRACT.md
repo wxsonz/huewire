@@ -19,7 +19,8 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
 - **B1** With HUEWIRE_RECORD set to a file, nothing runs: one line is
   appended to the file, the arguments joined by one space, each one
   quoted as POSIX sh would need (`'...'`, a `'` as `'\''`) only when it
-  holds anything but `A-Za-z0-9` and `_-./=:,@%+`; `*status` is 0.
+  holds anything but `A-Za-z0-9` and `_-./=:,@%+`, or is empty (`''`);
+  `*status` is 0, ERR_OK. Recording looks nothing up: B3 doesn't apply.
 - **B2** Unset or empty: the process runs with stdin from /dev/null and
   its stdout and stderr to /dev/null; `*status` is its exit code (128 + N
   when killed by signal N).

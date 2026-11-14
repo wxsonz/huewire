@@ -31,7 +31,8 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
     nothing read there), each file written to `<outdir>/<its path
     relative to home>`; `<theme>` may be gcs's `light:A,dark:B`.
   - `renders <target> <accent> <home>`: the same for every theme, cached
-    in `$HW_REF/render/<target>/<accent>/<theme>/`; prints that folder.
+    in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
+    another home exits 1); prints that folder.
 
 ## Behaviours
 - **B1** A session: a new folder under `$TMPDIR` (or `/tmp`); `HOME`,

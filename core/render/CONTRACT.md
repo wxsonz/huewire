@@ -30,7 +30,8 @@ Collects a target's files and reloads into one buffer the caller owns.
 - **B3** When the buffer fills, or a 33rd file, a 17th action or a 17th
   argument is added, `err` becomes ERR_NO_SPACE and stays; nothing is
   added after that. `render_file_begin` while a file is open, or
-  `render_file_end` with none open, is ERR_BAD_INPUT the same way.
+  `render_file_end` with none open, or `render_action` while a file is
+  open, is ERR_BAD_INPUT the same way.
 - **B4** `render_path`, `render_data`, `render_arg` out of range return
   NULL.
 
