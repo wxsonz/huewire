@@ -39,6 +39,8 @@ The command: every user action, with `--json` output (DESK-4).
   an unknown command exit 2; no such theme exits 3; a theme file of
   `cell-foreground` junk still dumps (all defaults); a 2 MiB file exits 4.
 - **B4** No command: the usage text on stderr, exit 2.
+- **B5** When stdout can't be written (`>/dev/full`), one `huewire: `
+  line on stderr and exit 5, for every command.
 
 ## Rules here
 - `cli/` parses arguments and prints; every decision is in core or sys.

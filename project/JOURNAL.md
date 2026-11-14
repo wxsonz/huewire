@@ -52,3 +52,5 @@
   four to one session. Pulled three back, a note says "only the first".
   From now on: one card per agent at a time. Template issue for the
   human: inbox (or the postman) could hold later cards back.
+- slowed (LOOP-8): STYLE-4 (step-local variables) failed QA twice (sha,
+  colour). Worker cards now carry a CHECK line for it.
