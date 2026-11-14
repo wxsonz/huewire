@@ -197,6 +197,8 @@ typedef enum e_target
 {
 	TARGET_TMUX,
 	TARGET_GHOSTTY,
+	TARGET_MAKO,
+	TARGET_FUZZEL,
 	TARGET_COUNT
 }	t_target;
 
