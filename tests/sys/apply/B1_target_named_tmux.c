@@ -1,11 +1,11 @@
-/* B1 (and Publishes): apply_target_named knows "tmux", lower case, and
-** nothing else. */
+/* B1 (and Publishes): apply_target_named knows "tmux", lower case only;
+** near misses are false. */
 #include "apply_test.h"
 
 int	main(void)
 {
 	static const char	*bad[] = {"", "TMUX", "Tmux", "tmu", "tmux ",
-		" tmux", "tmuxx", "ghostty", "tmux\n"};
+		" tmux", "tmuxx", "tmux\n", "tmux,ghostty", "all"};
 	t_target			t;
 	size_t				i;
 

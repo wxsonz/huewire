@@ -7,6 +7,7 @@
 # include "sys/apply/apply.h"
 # include "core/render/render.h"
 # include "core/tmux/tmux.h"
+# include "core/ghostty/ghostty.h"
 # include <fcntl.h>
 # include <sys/stat.h>
 # include <time.h>
@@ -224,6 +225,90 @@ static inline char	*at_render(const t_schemes *s, t_render *r)
 		fprintf(stderr, "tmux_render is %d, not ERR_OK (core/tmux or "
 			"core/render not built?)\n", (int)e);
 		HW_CHECK(0, "the test's own tmux_render failed (core/tmux)");
+		free(buf);
+		return (NULL);
+	}
+	return (buf);
+}
+
+/* ---- ghostty (B6) ---- */
+
+static inline t_target	at_ghostty(void)
+{
+	t_target	t;
+
+	t = TARGET_COUNT;
+	if (!apply_target_named("ghostty", &t))
+		HW_CHECK(0, "apply_target_named(\"ghostty\") is false (sys/apply)");
+	HW_CHECK(t == TARGET_GHOSTTY,
+		"apply_target_named(\"ghostty\") is not TARGET_GHOSTTY");
+	return (TARGET_GHOSTTY);
+}
+
+/* $XDG_CONFIG_HOME/ghostty/<name> */
+static inline void	at_gpath(char *buf, size_t cap, const char *name)
+{
+	snprintf(buf, cap, "%s/ghostty/%s", getenv("XDG_CONFIG_HOME"), name);
+}
+
+/* ghostty's one action (core/ghostty), its 13 arguments */
+static const char	*g_at_gargs[13] = {"gdbus", "call", "--session",
+	"--dest", "com.mitchellh.ghostty", "--object-path",
+	"/com/mitchellh/ghostty", "--method", "org.gtk.Actions.Activate",
+	"reload-config", "[]", "{}", NULL};
+# define AT_GARGC 12
+
+/* ghostty's action as sys/exec records it */
+static inline void	at_gaction(char *buf, size_t cap)
+{
+	int	i;
+
+	buf[0] = '\0';
+	for (i = 0; i < AT_GARGC; i++)
+	{
+		if (i > 0)
+			strncat(buf, " ", cap - strlen(buf) - 1);
+		at_quote(buf, cap, g_at_gargs[i]);
+	}
+}
+
+/* the action's arguments after gdbus, joined by spaces, unquoted ("$*") */
+static inline void	at_gargs_plain(char *buf, size_t cap)
+{
+	int	i;
+
+	buf[0] = '\0';
+	for (i = 1; i < AT_GARGC; i++)
+	{
+		if (i > 1)
+			strncat(buf, " ", cap - strlen(buf) - 1);
+		strncat(buf, g_at_gargs[i], cap - strlen(buf) - 1);
+	}
+}
+
+/* the test's own ghostty_render of s; NULL (and says why) on failure */
+static inline char	*at_grender(const t_schemes *s, t_render *r)
+{
+	t_target_in	in;
+	char		*buf;
+	t_err		e;
+
+	buf = malloc(AT_RENDER_CAP);
+	if (buf == NULL)
+		return (NULL);
+	memset(&in, 0, sizeof(in));
+	in.schemes = s;
+	in.dir[BASE_CONFIG] = getenv("XDG_CONFIG_HOME");
+	in.dir[BASE_DATA] = getenv("XDG_DATA_HOME");
+	in.dir[BASE_STATE] = getenv("XDG_STATE_HOME");
+	in.dir[BASE_CACHE] = getenv("XDG_CACHE_HOME");
+	*r = render_init(buf, AT_RENDER_CAP);
+	e = ghostty_render(&in, r);
+	if (e != ERR_OK)
+	{
+		fprintf(stderr, "ghostty_render is %d, not ERR_OK (core/ghostty "
+			"not built?)\n", (int)e);
+		HW_CHECK(0, "the test's own ghostty_render failed (core/ghostty)");
 		free(buf);
 		return (NULL);
 	}
