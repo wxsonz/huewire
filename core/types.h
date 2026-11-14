@@ -222,6 +222,8 @@ typedef enum e_target
 	TARGET_GHOSTTY,
 	TARGET_MAKO,
 	TARGET_FUZZEL,
+	TARGET_YAZI,
+	TARGET_CLAUDE,
 	TARGET_COUNT
 }	t_target;
 
