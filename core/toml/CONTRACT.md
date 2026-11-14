@@ -14,7 +14,7 @@ Reads TOML-subset text and calls back once for every value in it.
 - `t_toml_item` (in toml.h): `table` (the `[table]`/`[[table]]` header
   name, "" at the top level), `key` (the key; for an element of an
   array, the array's key), `parent` (for an entry of an inline table,
-  that table's key, else NULL), `kind` (TOML_STRING, TOML_BOOL, TOML_INT,
+  or an element of an array inside one, that table's key, else NULL), `kind` (TOML_STRING, TOML_BOOL, TOML_INT,
   TOML_ARRAY, TOML_TABLE: the opening of an array or inline table), the
   decoded `str`, `num`, `boolean`, and its `line` (1-based). Pointers
   are valid during the call only.
