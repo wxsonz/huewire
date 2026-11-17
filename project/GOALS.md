@@ -77,7 +77,7 @@ LIMITS      one folder
 BRING BACK  whether `hermes_dark_theme` keeps gcs's behaviour
 
 ## g-09 target: kde
-Status: todo
+Status: doing
 WHY         priority 1; the slow tier and gcs's worst bug
 DONE WHEN   byte-for-byte gcs for all 819 themes; X, Y, X ends on X
             (gcs bug 1, a test with Plasma recorded); a failed apply is
@@ -86,7 +86,7 @@ LIMITS      sys/de_kde/ for the Plasma calls; core renders only
 BRING BACK  nothing expected
 
 ## g-10 target: spicetify
-Status: todo
+Status: doing
 WHY         priority 1
 DONE WHEN   byte-for-byte gcs for all 819 themes; the DevTools live CSS
             and the file patch both recorded in tests
