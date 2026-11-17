@@ -1,5 +1,5 @@
 /* cli/main.c: the huewire command: the usage and the choice of command. Each
-** command is a file of its own (here, cli/choose/, cli/list/); every
+** command is a file of its own (here, choose/, list/, install/); every
 ** decision is in core or sys.
 ** cli/CONTRACT.md */
 #include "cli.h"
@@ -22,7 +22,9 @@ static const t_command	COMMANDS[] = {
 	{"current", cli_current},
 	{"list", cli_list},
 	{"next", cli_next},
-	{"prev", cli_prev}
+	{"prev", cli_prev},
+	{"install", cli_install},
+	{"uninstall", cli_uninstall}
 };
 
 /* B4: the usage text; it depends on nothing in the session */
@@ -41,6 +43,8 @@ static t_code	usage(void)
 	fprintf(stderr, "       huewire list [--json]\n");
 	fprintf(stderr, "       huewire next\n");
 	fprintf(stderr, "       huewire prev\n");
+	fprintf(stderr, "       huewire install\n");
+	fprintf(stderr, "       huewire uninstall\n");
 	return (CODE_USAGE);
 }
 

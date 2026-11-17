@@ -2,19 +2,21 @@
 
 ## Job
 Applies schemes to one target: render, write the changed files, reload.
-
-## Owns
-- `sys/apply/`
+Owns `sys/apply/`.
 
 ## Publishes (`sys/apply/apply.h`)
 - `bool apply_target_named(const char *name, t_target *out)`: each
-  t_target's lower-case name (`tmux` ... `spicetify`, `kde`); else false.
+  t_target's lower-case name (`tmux` ... `kde`); else false.
+  `const char *apply_target_name(t_target t)`: the other way (done).
+- `t_err apply_paths(t_target t, const t_schemes *s, t_text *paths)`:
+  every file `apply_run` writes for `s`, absolute, a NUL after each,
+  nothing read, written or run (kde: both slots). B11.
 - `t_err apply_run(t_target t, const t_schemes *s, t_apply_log *log)`:
   loads the config (`config_load`), resolves `dir[]` (sys/paths; HOME),
   renders the target (`<target>_render`, `cfg`, `pair_side` = kde_side),
   writes each file (`files_write`); if one changed (or `must_act`), runs
   each action.
-- `t_apply_log`: `out` (stdout lines), `err` (one stderr line) over the
+- `t_apply_log`: `out` (stdout lines), `err` (one stderr line), the
   caller's buffers; `reload_failed`.
 
 ## Uses
@@ -24,9 +26,9 @@ Applies schemes to one target: render, write the changed files, reload.
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
 - **B1** First run: every file written; `out` gets `wrote <path>` per
   file, in order, then `ran <args>` per action (as sys/exec records it).
-- **B2** A second run with the same schemes (or a target that renders no
-  file): `out` is `up to date`, nothing written, run or recorded.
-- **B3** Only some files changed: `wrote` lines for those only; actions run.
+  B1-B5 (**B6**) hold for every target; one with no action prints no `ran`.
+- **B2** A second run with the same schemes (or no file rendered): `out`
+  is `up to date`, nothing done. **B3** Some changed: `wrote` those only.
 - **B4** An action that fails (exit not 0): the next ones still run;
   `err` names it (`huewire: tmux: <args> failed (exit N)`),
   `reload_failed` true, ERR_OK. A missing tool: `huewire: <tool> not
@@ -34,7 +36,6 @@ Applies schemes to one target: render, write the changed files, reload.
   HUEWIRE_RECORD unset, PATH holding only a fake `tmux`.)
 - **B5** A render or a write that fails: that error returned, `err`
   names the target (and, for a write, the path), no action run.
-- **B6** B1-B5 hold for every target (one with no action prints no `ran`).
 - **B8** hermes: each cfg skin's file is read into `prev[i]` first (none:
   NULL; over 1 MiB: ERR_BAD_INPUT, unreadable: ERR_IO; `err` names it).
   One scheme and `hermes_<other side>_theme` set: that theme, built with
@@ -50,11 +51,10 @@ Applies schemes to one target: render, write the changed files, reload.
   if it is a slot whose every file under `<data>` is `files_same`, else
   the other; A when no slot is active. When `kde_wallpaper`, after the
   actions: `de_kde_wallpaper`; n > 0 adds `wallpaper <hex> on <n> desktop(s)`.
-- **B7** A config `config_load` refuses: its error, its line; nothing done.
+- **B7** A config `config_load` refuses: its error, its line; nothing
+  done. **B11** apply_paths: exactly the paths B1 writes (hermes: none).
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13). Mallocs its buffers; frees them always.
-
 ## Done when
-- `ctest --test-dir build -R '^sys/apply/'` and `make check` pass; only
-  sys/apply/ and tests/sys/apply/ change (the task's OWN line)
+- `ctest --test-dir build -R '^sys/apply/'` and `make check` pass.

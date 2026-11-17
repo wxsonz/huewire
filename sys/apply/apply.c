@@ -70,6 +70,23 @@ bool	apply_target_named(const char *name, t_target *out)
 	return (false);
 }
 
+/* a target's name, as apply_target_named reads it */
+const char	*apply_target_name(t_target t)
+{
+	if ((unsigned)t >= TARGET_COUNT)
+		return ("");
+	return (TARGET_NAMES[t]);
+}
+
+/* B11: not built yet: the swarm task builds it */
+t_err	apply_paths(t_target t, const t_schemes *s, t_text *paths)
+{
+	(void)t;
+	(void)s;
+	(void)paths;
+	return (ERR_NOT_BUILT);
+}
+
 /* the folder of every XDG base (not BASE_HOME), each in its own row of buf.
 ** A base with no folder (no HOME to default from) stays NULL: the target
 ** refuses the run if it needs that base. */

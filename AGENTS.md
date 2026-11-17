@@ -33,7 +33,8 @@ Differences from the book:
 - `core/`: pure C, bytes in and bytes out. colour (gcs's colour maths), theme (parses a
   Ghostty theme), scheme (roles, JSON, digest), text (fixed-buffer text), sha256, render
   (a target's files and reloads into one buffer), toml, config (config text to t_config),
-  nvimdata (+ gen/), catalog (browse order and tints), panelsvg (Breeze's panel SVG
+  nvimdata (+ gen/), catalog (browse order and tints), includes and settings (install's
+  edits of an app's own config), panelsvg (Breeze's panel SVG
   without shadows), and one folder per target: tmux, ghostty, mako, fuzzel, yazi, claude,
   nvim, hermes, spicetify, kde
 - `sys/`: the machine. paths (XDG), library (finds and loads themes), config (loads the
@@ -41,9 +42,11 @@ Differences from the book:
   or its record), apply (render, write, reload one target), devtools (DevTools
   Runtime.evaluate on 127.0.0.1, or its record), de_kde (Plasma's state, Breeze's panels,
   wallpapers), state (the chosen theme or pair), recolour (every configured target, by tier),
-  browse (every theme built and in browse order, a theme's neighbour)
+  browse (every theme built and in browse order, a theme's neighbour), record (what
+  install changed), install (install and uninstall, per app)
 - `cli/`: the command; every user action, `--json` output, exit codes in its contract;
-  command folders `cli/choose/` (set, preview, revert, current, next, prev), `cli/list/`
+  command folders `cli/choose/` (set, preview, revert, current, next, prev), `cli/list/`,
+  `cli/install/` (install, uninstall)
 - `tests/lib/`: test helpers, the gcs reference, `style_check.py`, `sizes`
 - planned: `gui/bridge` + `gui/qml` (g-14), `sys/de_gnome` (g-15)
 

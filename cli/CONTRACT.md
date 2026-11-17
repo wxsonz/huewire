@@ -2,7 +2,7 @@
 
 ## Job
 The command: every user action, with `--json` output (APP-4). Owns
-`cli/` and the executable `huewire`.
+`cli/` and the executable `huewire`. `install`, `uninstall`: cli/install/.
 
 ## Publishes: the command
 `<choice>` is `<theme>` or `--light A --dark B`; `--accent NAME` (one of
