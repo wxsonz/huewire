@@ -11,18 +11,26 @@ static const char	ACCENT_WHAT[] = "needs an accent name: red, green, "
 	"yellow, blue, magenta or cyan";
 static const char	SIDE_WHAT[] = "must be \"light\" or \"dark\"";
 static const char	BOOL_WHAT[] = "must be true or false";
+static const char	STR_WHAT[] = "must be a string";
+static const char	LONG_WHAT[] = "is too long";
+static const char	KEEP_WHAT[] = "must be an array of strings";
 static const char	ACCOUNTS_WHAT[] = "must be a { \"dir\" = \"accent\" } "
 	"table";
 
 /* what the callback keeps between values. in_accounts: the value being
-** read is the top-level claude_accounts table, so its entries are
-** accounts. */
+** read is the top-level claude_accounts table; in_keep: the array being
+** read is hermes_keep or [[hermes_skins]].keep; skin_header: header
+** line of the open [[hermes_skins]] element (0 if none). */
 typedef struct s_ctx
 {
 	t_config	*out;
 	t_text		*err;
 	bool		in_accounts;
 	bool		accounts_set;
+	bool		in_keep;
+	uint32_t	skin_header;
+	bool		skin_has_home;
+	bool		skin_has_skin;
 }	t_ctx;
 
 void	config_defaults(t_config *out)
@@ -35,6 +43,7 @@ void	config_defaults(t_config *out)
 	out->naccounts = 1;
 	strcpy(out->account[0].dir, "~/.claude");
 	out->account[0].colour = ACCENT_BLUE;
+	out->nskins = 1;
 }
 
 /* a known key with a wrong value: config.toml:<line>: "<key>" <what> */
@@ -112,10 +121,135 @@ static t_err	add_account(const t_ctx *c, const t_toml_item *item)
 	return (read_accent(c, item, "claude_accounts", &acc->colour));
 }
 
+/* a string value that fits in dst[cap] (including its NUL) */
+static t_err	copy_str(const t_ctx *c, const t_toml_item *item, char *dst,
+			size_t cap)
+{
+	size_t	len;
+
+	if (item->kind != TOML_STRING)
+		return (fail_key(c, item->line, item->key, STR_WHAT));
+	len = strlen(item->str);
+	if (len >= cap)
+		return (fail_key(c, item->line, item->key, LONG_WHAT));
+	memcpy(dst, item->str, len + 1);
+	return (ERR_OK);
+}
+
+/* hermes_keep or [[hermes_skins]].keep: an array of up to HERMES_KEEP_MAX
+** strings of at most HERMES_KEY_LEN - 1 bytes each */
+static t_err	read_keep(t_ctx *c, const t_toml_item *item,
+			t_hermes_skin *skin)
+{
+	if (!c->in_keep)
+	{
+		if (item->kind != TOML_ARRAY)
+			return (fail_key(c, item->line, item->key, KEEP_WHAT));
+		c->in_keep = true;
+		return (ERR_OK);
+	}
+	if (item->kind != TOML_STRING)
+		return (fail_key(c, item->line, item->key, KEEP_WHAT));
+	if (skin->nkeep >= HERMES_KEEP_MAX)
+	{
+		text_putf(c->err, "config.toml:%u: ", item->line);
+		text_put_json(c->err, item->key);
+		text_putf(c->err, " has more than %d keys", HERMES_KEEP_MAX);
+		return (ERR_BAD_INPUT);
+	}
+	if (copy_str(c, item, skin->keep[skin->nkeep], HERMES_KEY_LEN) != ERR_OK)
+		return (ERR_BAD_INPUT);
+	skin->nkeep++;
+	return (ERR_OK);
+}
+
+/* check the open [[hermes_skins]] element has both home and skin */
+static t_err	finish_skin(t_ctx *c)
+{
+	const t_hermes_skin	*s;
+
+	if (c->skin_header == 0)
+		return (ERR_OK);
+	s = &c->out->skin[c->out->nskins - 1];
+	if (!c->skin_has_home || s->home[0] == '\0')
+	{
+		text_putf(c->err, "config.toml:%u: \"hermes_skins\" element "
+			"needs \"home\"", c->skin_header);
+		return (ERR_BAD_INPUT);
+	}
+	if (!c->skin_has_skin || s->skin[0] == '\0')
+	{
+		text_putf(c->err, "config.toml:%u: \"hermes_skins\" element "
+			"needs \"skin\"", c->skin_header);
+		return (ERR_BAD_INPUT);
+	}
+	c->skin_header = 0;
+	c->in_keep = false;
+	return (ERR_OK);
+}
+
+/* close the previous [[hermes_skins]] element and open a new one */
+static t_err	start_skin(t_ctx *c, const t_toml_item *item)
+{
+	t_err	e;
+
+	e = finish_skin(c);
+	if (e != ERR_OK)
+		return (e);
+	if (c->out->nskins >= HERMES_SKINS_MAX)
+	{
+		text_putf(c->err, "config.toml:%u: \"hermes_skins\" has more "
+			"than %d skins", item->header, HERMES_SKINS_MAX);
+		return (ERR_BAD_INPUT);
+	}
+	c->out->nskins++;
+	c->skin_header = item->header;
+	c->skin_has_home = false;
+	c->skin_has_skin = false;
+	c->in_keep = false;
+	return (ERR_OK);
+}
+
+/* a value inside a [[hermes_skins]] element */
+static t_err	read_skin(t_ctx *c, const t_toml_item *item)
+{
+	t_hermes_skin	*skin;
+	t_err			e;
+
+	if (item->header != c->skin_header)
+	{
+		e = start_skin(c, item);
+		if (e != ERR_OK)
+			return (e);
+	}
+	if (item->parent != NULL)
+		return (ERR_OK);
+	skin = &c->out->skin[c->out->nskins - 1];
+	if (c->in_keep && strcmp(item->key, "keep") == 0)
+		return (read_keep(c, item, skin));
+	c->in_keep = false;
+	if (strcmp(item->key, "home") == 0)
+	{
+		c->skin_has_home = true;
+		return (copy_str(c, item, skin->home, PATH_MAX_LEN));
+	}
+	if (strcmp(item->key, "skin") == 0)
+	{
+		c->skin_has_skin = true;
+		return (copy_str(c, item, skin->skin, NAME_MAX_LEN));
+	}
+	if (strcmp(item->key, "keep") == 0)
+		return (read_keep(c, item, skin));
+	return (ERR_OK);
+}
+
 /* a value at the top level: a known key is taken, any other is ignored */
 static t_err	read_top(t_ctx *c, const t_toml_item *item)
 {
 	c->in_accounts = false;
+	if (c->in_keep && strcmp(item->key, "hermes_keep") == 0)
+		return (read_keep(c, item, &c->out->skin[0]));
+	c->in_keep = false;
 	if (strcmp(item->key, "accent") == 0)
 		return (read_accent(c, item, item->key, &c->out->accent));
 	if (strcmp(item->key, "kde_side") == 0)
@@ -126,6 +260,18 @@ static t_err	read_top(t_ctx *c, const t_toml_item *item)
 		return (read_bool(c, item, &c->out->nvim_tier1));
 	if (strcmp(item->key, "claude_accounts") == 0)
 		return (start_accounts(c, item));
+	if (strcmp(item->key, "hermes_home") == 0)
+		return (copy_str(c, item, c->out->skin[0].home, PATH_MAX_LEN));
+	if (strcmp(item->key, "hermes_skin") == 0)
+		return (copy_str(c, item, c->out->skin[0].skin, NAME_MAX_LEN));
+	if (strcmp(item->key, "hermes_keep") == 0)
+		return (read_keep(c, item, &c->out->skin[0]));
+	if (strcmp(item->key, "hermes_light_theme") == 0)
+		return (copy_str(c, item, c->out->hermes_light_theme,
+				NAME_MAX_LEN));
+	if (strcmp(item->key, "hermes_dark_theme") == 0)
+		return (copy_str(c, item, c->out->hermes_dark_theme,
+				NAME_MAX_LEN));
 	return (ERR_OK);
 }
 
@@ -134,14 +280,24 @@ static t_err	on_item(void *ctx, const t_toml_item *item)
 {
 	t_ctx	*c;
 
-	/* 1. nothing under a table header counts */
 	c = ctx;
+	/* 1. a [[hermes_skins]] element */
+	if (strcmp(item->table, "hermes_skins") == 0)
+	{
+		c->in_accounts = false;
+		return (read_skin(c, item));
+	}
+	/* 2. nothing under any other table header counts */
 	if (item->table[0] != '\0')
-		return (ERR_OK);
-	/* 2. a top-level statement */
+	{
+		c->in_accounts = false;
+		c->in_keep = false;
+		return (finish_skin(c));
+	}
+	/* 3. a top-level statement */
 	if (item->parent == NULL)
 		return (read_top(c, item));
-	/* 3. an entry of claude_accounts; any other inline table's is ignored */
+	/* 4. an entry of claude_accounts; any other inline table's is ignored */
 	if (c->in_accounts && strcmp(item->parent, "claude_accounts") == 0)
 		return (add_account(c, item));
 	return (ERR_OK);
@@ -158,6 +314,8 @@ t_err	config_parse(const char *text, size_t len, t_config *out, t_text *err)
 	ctx = (t_ctx){.out = out, .err = err};
 	cb = (t_toml_cb){.fn = on_item, .ctx = &ctx};
 	e = toml_read(text, len, &cb, err);
+	if (e == ERR_OK)
+		e = finish_skin(&ctx);
 	/* 2. a bad text sets nothing */
 	if (e != ERR_OK)
 	{
