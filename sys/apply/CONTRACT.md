@@ -43,7 +43,7 @@ Applies schemes to one target: render, write the changed files, reload.
   under XDG_CONFIG_HOME/<app>; a target with no action, such as fuzzel,
   yazi, claude, nvim, hermes, prints `wrote` lines and no `ran`).
 - **B8** hermes: each cfg skin's file is read into `prev[i]` first (none:
-  NULL; over 1 MiB or unreadable: that error, `err` names it). One scheme
+  NULL; over 1 MiB: ERR_BAD_INPUT, unreadable: ERR_IO, `err` names it). One scheme
   and `hermes_<other side>_theme` set: that theme (sys/library), built with
   cfg's accent, is `companion`; not found: ERR_NOT_FOUND, `err`
   `hermes_<side>_theme '<name>' not found`. On any of these, nothing is written.
