@@ -1,59 +1,50 @@
 /* core/settings/settings_str.c: a string's quotes put on and taken off.
 ** core/settings/CONTRACT.md */
-#include <stdlib.h>
+#include <string.h>
 #include "../text/text.h"
 #include "settings_str.h"
 
-/* the character after a backslash that stands for one byte; 0 for none */
-static char	simple_escape(char c)
+/* the start of the line after the one at `at`; *end is where its text
+** stops (before its \r\n or \n) */
+size_t	settings_line_next(const t_setting_in *in, size_t at, size_t *end)
 {
-	if (c == 'n')
-		return ('\n');
-	if (c == 't')
-		return ('\t');
-	if (c == 'r')
-		return ('\r');
-	if (c == 'b')
-		return ('\b');
-	if (c == 'f')
-		return ('\f');
-	if (c == '"' || c == '\\' || c == '/')
-		return (c);
-	return (0);
+	size_t	i;
+
+	i = at;
+	while (i < in->len && in->text[i] != '\n')
+		i++;
+	*end = i;
+	if (i < in->len)
+	{
+		i++;
+		if (*end > at && in->text[*end - 1] == '\r')
+			(*end)--;
+	}
+	return (i);
 }
 
-/* the escape letter for a byte, or 0 when it needs none (or only \u) */
-static char	escape_letter(char c)
-{
-	if (c == '"' || c == '\\')
-		return (c);
-	if (c == '\n')
-		return ('n');
-	if (c == '\t')
-		return ('t');
-	if (c == '\r')
-		return ('r');
-	if (c == '\b')
-		return ('b');
-	if (c == '\f')
-		return ('f');
-	return (0);
-}
+/* the bytes with a short escape, and their letters (aligned); / only
+** unescapes */
+static const char	g_bytes[] = "\n\t\r\b\f\"\\/";
+static const char	g_letters[] = "ntrbf\"\\/";
+static const char	g_hex[] = "0123456789abcdef0123456789ABCDEF";
 
 void	settings_put_quoted(t_text *t, const char *s, size_t n)
 {
-	size_t	i;
-	char	letter;
-	char	pair[2];
+	size_t		i;
+	const char	*at;
+	char		pair[2];
 
 	text_put(t, "\"");
 	for (i = 0; i < n; i++)
 	{
-		letter = escape_letter(s[i]);
-		if (letter != 0)
+		at = NULL;
+		if (s[i] != '\0' && s[i] != '/')
+			at = strchr(g_bytes, s[i]);
+		pair[0] = '\\';
+		if (at != NULL)
 		{
-			pair[0] = '\\';
-			pair[1] = letter;
+			pair[1] = g_letters[at - g_bytes];
 			text_putn(t, pair, 2);
 		}
 		else if ((unsigned char)s[i] < 0x20 || s[i] == 0x7f)
@@ -67,21 +58,19 @@ void	settings_put_quoted(t_text *t, const char *s, size_t n)
 /* the value of 4 hex digits at s, or -1 when s has fewer or other bytes */
 static long	hex4(const char *s, size_t avail)
 {
-	long	v;
-	size_t	i;
-	char	d[2];
+	long		v;
+	size_t		i;
+	const char	*d;
 
 	if (avail < 4)
 		return (-1);
 	v = 0;
 	for (i = 0; i < 4; i++)
 	{
-		d[0] = s[i];
-		d[1] = '\0';
-		if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f')
-				|| (s[i] >= 'A' && s[i] <= 'F')))
+		d = strchr(g_hex, s[i]);
+		if (s[i] == '\0' || d == NULL)
 			return (-1);
-		v = v * 16 + (long)strtol(d, NULL, 16);
+		v = v * 16 + (d - g_hex) % 16;
 	}
 	return (v);
 }
@@ -91,33 +80,17 @@ static void	put_utf8(t_text *t, long cp)
 {
 	char	b[4];
 	size_t	n;
+	size_t	i;
 
-	if (cp < 0x80)
+	n = 1 + (cp >= 0x80) + (cp >= 0x800) + (cp >= 0x10000);
+	b[0] = (char)cp;
+	for (i = n - 1; n > 1 && i > 0; i--)
 	{
-		b[0] = (char)cp;
-		n = 1;
+		b[i] = (char)(0x80 | (cp & 0x3f));
+		cp >>= 6;
 	}
-	else if (cp < 0x800)
-	{
-		b[0] = (char)(0xc0 | (cp >> 6));
-		b[1] = (char)(0x80 | (cp & 0x3f));
-		n = 2;
-	}
-	else if (cp < 0x10000)
-	{
-		b[0] = (char)(0xe0 | (cp >> 12));
-		b[1] = (char)(0x80 | ((cp >> 6) & 0x3f));
-		b[2] = (char)(0x80 | (cp & 0x3f));
-		n = 3;
-	}
-	else
-	{
-		b[0] = (char)(0xf0 | (cp >> 18));
-		b[1] = (char)(0x80 | ((cp >> 12) & 0x3f));
-		b[2] = (char)(0x80 | ((cp >> 6) & 0x3f));
-		b[3] = (char)(0x80 | (cp & 0x3f));
-		n = 4;
-	}
+	if (n > 1)
+		b[0] = (char)((0xff00 >> n) | cp);
 	text_putn(t, b, n);
 }
 
@@ -149,30 +122,27 @@ static size_t	put_u_escape(t_text *t, const char *s, size_t n)
 
 void	settings_put_unquoted(t_text *t, const char *s, size_t n)
 {
-	size_t	i;
-	size_t	took;
-	char	c;
+	size_t		i;
+	size_t		took;
+	const char	*at;
 
-	i = 0;
-	while (i < n)
+	for (i = 0; i < n; i += took)
 	{
 		took = 0;
-		c = 0;
-		if (s[i] == '\\' && i + 1 < n)
+		at = NULL;
+		if (s[i] == '\\' && i + 1 < n && s[i + 1] != '\0')
+			at = strchr(g_letters, s[i + 1]);
+		if (at != NULL)
 		{
-			c = simple_escape(s[i + 1]);
-			if (c != 0)
-				took = 2;
-			else if (s[i + 1] == 'u')
-				took = put_u_escape(t, s + i, n - i);
-			if (c != 0)
-				text_putn(t, &c, 1);
+			text_putn(t, g_bytes + (at - g_letters), 1);
+			took = 2;
 		}
+		else if (s[i] == '\\' && i + 1 < n && s[i + 1] == 'u')
+			took = put_u_escape(t, s + i, n - i);
 		if (took == 0)
 		{
 			text_putn(t, s + i, 1);
 			took = 1;
 		}
-		i += took;
 	}
 }

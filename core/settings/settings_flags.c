@@ -4,6 +4,7 @@
 #include <string.h>
 #include "../text/text.h"
 #include "settings.h"
+#include "settings_str.h"
 
 /* a piece of the text */
 typedef struct s_span
@@ -17,105 +18,102 @@ static bool	is_blank(char c)
 	return (c == ' ' || c == '\t');
 }
 
-static t_err	done(const t_text *out)
+/* the next word of the span at or after *i, as [*a, *b): blank-separated
+** (sep ' ': runs of blanks skipped) or |-separated (sep '|': empty words
+** count); false when there is none */
+static bool	next_word(t_span l, char sep, size_t *i, size_t *a)
 {
-	if (out->full)
-		return (ERR_NO_SPACE);
-	return (ERR_OK);
-}
-
-/* 1 when the command (the span's bytes) is the program, or a path that
-** ends with /program */
-static bool	is_program(t_span cmd, const char *program)
-{
-	size_t	n;
-
-	n = strlen(program);
-	if (cmd.n == n)
-		return (memcmp(cmd.s, program, n) == 0);
-	return (cmd.n > n && cmd.s[cmd.n - n - 1] == '/'
-		&& memcmp(cmd.s + cmd.n - n, program, n) == 0);
-}
-
-/* the next blank-separated word of the span at or after *i: it becomes
-** [*a, *b); false when there is none */
-static bool	next_word(t_span line, size_t *i, size_t *a, size_t *b)
-{
-	while (*i < line.n && is_blank(line.s[*i]))
-		(*i)++;
-	if (*i >= line.n)
+	if (sep == ' ')
+		while (*i < l.n && is_blank(l.s[*i]))
+			(*i)++;
+	if (*i > l.n || (sep == ' ' && *i == l.n))
 		return (false);
 	*a = *i;
-	while (*i < line.n && !is_blank(line.s[*i]))
+	while (*i < l.n && l.s[*i] != sep && !(sep == ' ' && is_blank(l.s[*i])))
 		(*i)++;
-	*b = *i;
 	return (true);
 }
 
-/* the rest of the line (after the command) with every `flag` word out,
-** each with the blank before it */
-static void	put_without(t_text *out, t_span rest, const char *flag)
+/* 1 when the word [a, b) of the span is `flag` */
+static bool	is_flag(t_span l, size_t a, size_t b, const char *flag)
 {
-	size_t	i;
-	size_t	a;
-	size_t	b;
-	size_t	copied;
-
-	i = 0;
-	copied = 0;
-	while (next_word(rest, &i, &a, &b))
-	{
-		if (b - a == strlen(flag) && memcmp(rest.s + a, flag, b - a) == 0)
-		{
-			text_putn(out, rest.s + copied, a - 1 - copied);
-			copied = b;
-		}
-	}
-	text_putn(out, rest.s + copied, rest.n - copied);
+	return (b - a == strlen(flag) && memcmp(l.s + a, flag, b - a) == 0);
 }
 
-static bool	has_word(t_span rest, const char *flag)
+static bool	has_word(t_span l, char sep, const char *flag)
 {
 	size_t	i;
 	size_t	a;
-	size_t	b;
 
 	i = 0;
-	while (next_word(rest, &i, &a, &b))
-		if (b - a == strlen(flag) && memcmp(rest.s + a, flag, b - a) == 0)
+	while (next_word(l, sep, &i, &a))
+	{
+		if (is_flag(l, a, i, flag))
 			return (true);
+		i += (sep == '|');
+	}
 	return (false);
 }
 
-/* one line (without its line end): changed when it is Exec= of the program */
-static void	exec_line(const t_setting_in *in, bool add, t_text *out,
-				t_span line)
+/* the span with every `flag` word out; for blanks each with the blank
+** before it, for | the others joined by | as before */
+static void	put_without(t_text *out, t_span l, char sep, const char *flag)
 {
 	size_t	i;
 	size_t	a;
-	size_t	b;
-	t_span	cmd;
+	size_t	copied;
+	size_t	kept;
+	bool	hit;
+
+	i = 0;
+	copied = 0;
+	kept = 0;
+	while (next_word(l, sep, &i, &a))
+	{
+		hit = is_flag(l, a, i, flag);
+		if (sep == ' ' && hit)
+		{
+			text_putn(out, l.s + copied, a - 1 - copied);
+			copied = i;
+		}
+		else if (sep == '|' && !hit)
+		{
+			if (kept++ > 0)
+				text_put(out, "|");
+			text_putn(out, l.s + a, i - a);
+		}
+		i += (sep == '|');
+	}
+	if (sep == ' ')
+		text_putn(out, l.s + copied, l.n - copied);
+}
+
+/* one line (without its line end): changed when it is Exec= of the program */
+static void	exec_line(const t_setting_in *in, bool add, t_text *out, t_span l)
+{
+	size_t	i;
+	size_t	a;
+	size_t	n;
 	t_span	rest;
 
 	i = 5;
-	if (line.n < 5 || memcmp(line.s, "Exec=", 5) != 0
-		|| !next_word(line, &i, &a, &b))
+	if (l.n < 5 || memcmp(l.s, "Exec=", 5) != 0 || !next_word(l, ' ', &i, &a))
 	{
-		text_putn(out, line.s, line.n);
+		text_putn(out, l.s, l.n);
 		return ;
 	}
-	cmd.s = line.s + a;
-	cmd.n = b - a;
-	rest.s = line.s + b;
-	rest.n = line.n - b;
-	text_putn(out, line.s, b);
-	if (!is_program(cmd, in->key))
+	n = strlen(in->key);
+	rest.s = l.s + i;
+	rest.n = l.n - i;
+	text_putn(out, l.s, i);
+	if (!(i - a == n || (i - a > n && l.s[i - n - 1] == '/'))
+		|| memcmp(l.s + i - n, in->key, n) != 0)
 		text_putn(out, rest.s, rest.n);
 	else if (!add)
-		put_without(out, rest, in->value);
+		put_without(out, rest, ' ', in->value);
 	else
 	{
-		if (!has_word(rest, in->value))
+		if (!has_word(rest, ' ', in->value))
 			text_putf(out, " %s", in->value);
 		text_putn(out, rest.s, rest.n);
 	}
@@ -124,109 +122,49 @@ static void	exec_line(const t_setting_in *in, bool add, t_text *out,
 t_err	settings_exec_flag(const t_setting_in *in, bool add, t_text *out)
 {
 	size_t	at;
-	size_t	nl;
+	size_t	next;
 	size_t	end;
 	t_span	line;
 
 	assert(in->key != NULL && in->value != NULL);
 	if (in->text == NULL)
 		return (ERR_NOT_FOUND);
-	at = 0;
-	while (at < in->len)
+	for (at = 0; at < in->len; at = next)
 	{
-		nl = at;
-		while (nl < in->len && in->text[nl] != '\n')
-			nl++;
-		end = nl;
-		if (end > at && in->text[end - 1] == '\r')
-			end--;
+		next = settings_line_next(in, at, &end);
 		line.s = in->text + at;
 		line.n = end - at;
 		exec_line(in, add, out, line);
-		text_putn(out, in->text + end, nl < in->len ? nl + 1 - end : nl - end);
-		at = nl + (nl < in->len);
+		text_putn(out, in->text + end, next - end);
 	}
-	return (done(out));
-}
-
-/* 1 when the |-separated word at *i (moved past its bar) is `flag`;
-** it becomes [*a, *b) */
-static bool	next_flag(t_span list, size_t *i, size_t *a, size_t *b)
-{
-	if (*i > list.n)
-		return (false);
-	*a = *i;
-	*b = *a;
-	while (*b < list.n && list.s[*b] != '|')
-		(*b)++;
-	*i = *b + 1;
-	return (true);
-}
-
-static bool	is_flag(t_span list, size_t a, size_t b, const char *flag)
-{
-	return (b - a == strlen(flag) && memcmp(list.s + a, flag, b - a) == 0);
-}
-
-/* the list without its `flag` words, the others joined by | as before */
-static void	put_list_without(t_text *out, t_span list, const char *flag)
-{
-	size_t	i;
-	size_t	a;
-	size_t	b;
-	size_t	kept;
-
-	i = 0;
-	kept = 0;
-	while (next_flag(list, &i, &a, &b))
-	{
-		if (is_flag(list, a, b, flag))
-			continue ;
-		if (kept > 0)
-			text_put(out, "|");
-		text_putn(out, list.s + a, b - a);
-		kept++;
-	}
-}
-
-static bool	list_has(t_span list, const char *flag)
-{
-	size_t	i;
-	size_t	a;
-	size_t	b;
-
-	i = 0;
-	while (next_flag(list, &i, &a, &b))
-		if (is_flag(list, a, b, flag))
-			return (true);
-	return (false);
+	return (out->full ? ERR_NO_SPACE : ERR_OK);
 }
 
 t_err	settings_flag_list(const t_setting_in *in, bool add, t_text *out)
 {
 	t_span	list;
 	size_t	keep;
+	bool	has;
 
 	assert(in->value != NULL);
 	if (in->text == NULL)
 		return (ERR_NOT_FOUND);
 	list.s = in->text;
 	list.n = in->len;
-	while (list.n > 0 && (in->text[list.n - 1] == '\n'
-			|| in->text[list.n - 1] == '\r'))
+	while (list.n > 0 && strchr("\r\n", in->text[list.n - 1]) != NULL)
 		list.n--;
 	keep = in->len - list.n;
-	if (add && !list_has(list, in->value))
+	has = has_word(list, '|', in->value);
+	if (add && !has)
 	{
 		text_putn(out, list.s, list.n);
-		if (list.n > 0)
-			text_put(out, "|");
+		text_put(out, list.n > 0 ? "|" : "");
 		text_put(out, in->value);
 	}
-	else if (!add && list_has(list, in->value))
-		put_list_without(out, list, in->value);
+	else if (!add && has)
+		put_without(out, list, '|', in->value);
 	else
 		text_putn(out, list.s, list.n);
 	text_putn(out, in->text + list.n, keep);
-	return (done(out));
+	return (out->full ? ERR_NO_SPACE : ERR_OK);
 }

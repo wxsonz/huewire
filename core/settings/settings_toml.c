@@ -27,25 +27,6 @@ typedef struct s_key
 	bool	is_str;
 }	t_key;
 
-/* the start of the line after the one at `at`; *end is where its text
-** stops (before its \r\n or \n) */
-static size_t	line_next(const t_setting_in *in, size_t at, size_t *end)
-{
-	size_t	i;
-
-	i = at;
-	while (i < in->len && in->text[i] != '\n')
-		i++;
-	*end = i;
-	if (i < in->len)
-	{
-		i++;
-		if (*end > at && in->text[*end - 1] == '\r')
-			(*end)--;
-	}
-	return (i);
-}
-
 static size_t	skip_blank(const t_setting_in *in, size_t i, size_t end)
 {
 	while (i < end && (in->text[i] == ' ' || in->text[i] == '\t'))
@@ -53,8 +34,10 @@ static size_t	skip_blank(const t_setting_in *in, size_t i, size_t end)
 	return (i);
 }
 
-/* 1 when the line [at, end) is `[section]` (a comment may follow) */
-static bool	is_this_header(const t_setting_in *in, size_t at, size_t end)
+/* 1 when the line [at, end) is a table header: `[section]` (a comment may
+** follow) when `named`, else any header */
+static bool	is_header(const t_setting_in *in, size_t at, size_t end,
+				bool named)
 {
 	size_t	i;
 	size_t	n;
@@ -63,20 +46,13 @@ static bool	is_this_header(const t_setting_in *in, size_t at, size_t end)
 	i = skip_blank(in, at, end);
 	if (i >= end || in->text[i] != '[')
 		return (false);
+	if (!named)
+		return (true);
 	i = skip_blank(in, i + 1, end);
 	if (i + n > end || memcmp(in->text + i, in->section, n) != 0)
 		return (false);
 	i = skip_blank(in, i + n, end);
 	return (i < end && in->text[i] == ']');
-}
-
-/* 1 when the line [at, end) is some table header */
-static bool	is_a_header(const t_setting_in *in, size_t at, size_t end)
-{
-	size_t	i;
-
-	i = skip_blank(in, at, end);
-	return (i < end && in->text[i] == '[');
 }
 
 static bool	find_section(const t_setting_in *in, t_sec *sec)
@@ -87,24 +63,22 @@ static bool	find_section(const t_setting_in *in, t_sec *sec)
 	bool	found;
 
 	found = false;
-	at = 0;
-	while (in->text != NULL && at < in->len)
+	sec->end = in->len;
+	for (at = 0; in->text != NULL && at < in->len; at = next)
 	{
-		next = line_next(in, at, &end);
-		if (!found && is_this_header(in, at, end))
+		next = settings_line_next(in, at, &end);
+		if (!found && is_header(in, at, end, true))
 		{
 			found = true;
 			sec->head = at;
 			sec->body = next;
 		}
-		else if (found && is_a_header(in, at, end))
+		else if (found && is_header(in, at, end, false))
 		{
 			sec->end = at;
-			return (true);
+			break ;
 		}
-		at = next;
 	}
-	sec->end = in->len;
 	return (found);
 }
 
@@ -117,18 +91,12 @@ static void	read_value(const t_setting_in *in, size_t j, size_t end, t_key *k)
 	k->tok = skip_blank(in, j + 1, end);
 	k->tok_end = end;
 	k->is_str = false;
-	if (k->tok >= end)
+	if (k->tok >= end || (in->text[k->tok] != '"' && in->text[k->tok] != '\''))
 		return ;
 	q = in->text[k->tok];
-	if (q != '"' && q != '\'')
-		return ;
 	e = k->tok + 1;
 	while (e < end && in->text[e] != q)
-	{
-		if (q == '"' && in->text[e] == '\\')
-			e++;
-		e++;
-	}
+		e += 1 + (q == '"' && in->text[e] == '\\');
 	if (e < end)
 	{
 		k->tok_end = e + 1;
@@ -139,40 +107,26 @@ static void	read_value(const t_setting_in *in, size_t j, size_t end, t_key *k)
 /* the key's first line in the section */
 static bool	find_key(const t_setting_in *in, const t_sec *sec, t_key *k)
 {
-	size_t	at;
 	size_t	next;
 	size_t	end;
 	size_t	i;
 	size_t	n;
 
 	n = strlen(in->key);
-	at = sec->body;
-	while (at < sec->end)
+	for (k->line = sec->body; k->line < sec->end; k->line = next)
 	{
-		next = line_next(in, at, &end);
-		i = skip_blank(in, at, end);
-		if (i + n < end && memcmp(in->text + i, in->key, n) == 0)
+		next = settings_line_next(in, k->line, &end);
+		k->next = next;
+		k->name = skip_blank(in, k->line, end);
+		i = skip_blank(in, k->name + n, end);
+		if (k->name + n < end && memcmp(in->text + k->name, in->key, n) == 0
+			&& i < end && in->text[i] == '=')
 		{
-			k->line = at;
-			k->next = next;
-			k->name = i;
-			i = skip_blank(in, i + n, end);
-			if (i < end && in->text[i] == '=')
-			{
-				read_value(in, i, end, k);
-				return (true);
-			}
+			read_value(in, i, end, k);
+			return (true);
 		}
-		at = next;
 	}
 	return (false);
-}
-
-static t_err	done(const t_text *out)
-{
-	if (out->full)
-		return (ERR_NO_SPACE);
-	return (ERR_OK);
 }
 
 t_err	settings_toml_value(const t_setting_in *in, t_text *out)
@@ -188,7 +142,7 @@ t_err	settings_toml_value(const t_setting_in *in, t_text *out)
 			k.tok_end - k.tok - 2);
 	else
 		text_putn(out, in->text + k.tok + 1, k.tok_end - k.tok - 2);
-	return (done(out));
+	return (out->full ? ERR_NO_SPACE : ERR_OK);
 }
 
 /* the text's line ending: \r\n when its first line has one */
@@ -196,9 +150,9 @@ static const char	*eol_of(const t_setting_in *in)
 {
 	const char	*nl;
 
-	if (in->text == NULL)
-		return ("\n");
-	nl = memchr(in->text, '\n', in->len);
+	nl = NULL;
+	if (in->text != NULL)
+		nl = memchr(in->text, '\n', in->len);
 	if (nl != NULL && nl > in->text && nl[-1] == '\r')
 		return ("\r\n");
 	return ("\n");
@@ -206,14 +160,12 @@ static const char	*eol_of(const t_setting_in *in)
 
 static void	put_range(t_text *out, const t_setting_in *in, size_t a, size_t b)
 {
-	if (b > a)
-		text_putn(out, in->text + a, b - a);
+	text_putn(out, in->text + a, b - a);
 }
 
 static void	put_key_line(t_text *out, const t_setting_in *in)
 {
-	text_put(out, in->key);
-	text_put(out, " = ");
+	text_putf(out, "%s = ", in->key);
 	settings_put_quoted(out, in->value, strlen(in->value));
 }
 
@@ -223,10 +175,7 @@ static void	set_new_section(const t_setting_in *in, t_text *out)
 	const char	*eol;
 
 	eol = eol_of(in);
-	text_put(out, "[");
-	text_put(out, in->section);
-	text_put(out, "]");
-	text_put(out, eol);
+	text_putf(out, "[%s]%s", in->section, eol);
 	put_key_line(out, in);
 	text_put(out, eol);
 	if (in->text != NULL && in->len > 0)
@@ -268,7 +217,7 @@ static void	set_old_key(const t_setting_in *in, const t_key *k, t_text *out)
 		put_range(out, in, k->tok_end, in->len);
 		return ;
 	}
-	line_next(in, k->line, &end);
+	settings_line_next(in, k->line, &end);
 	put_range(out, in, 0, k->name);
 	put_key_line(out, in);
 	put_range(out, in, end, in->len);
@@ -276,12 +225,9 @@ static void	set_old_key(const t_setting_in *in, const t_key *k, t_text *out)
 
 static bool	all_blank(const t_setting_in *in, size_t a, size_t b)
 {
-	while (a < b)
-	{
+	for (; a < b; a++)
 		if (!strchr(" \t\r\n", in->text[a]))
 			return (false);
-		a++;
-	}
 	return (true);
 }
 
@@ -300,7 +246,7 @@ static size_t	section_cut(const t_setting_in *in, const t_sec *sec,
 		return (sec->end);
 	if (sec->head == 0 && k->line == sec->body && k->next < in->len)
 	{
-		next = line_next(in, k->next, &end);
+		next = settings_line_next(in, k->next, &end);
 		if (end == k->next)
 			return (next);
 	}
@@ -354,5 +300,5 @@ t_err	settings_toml_set(const t_setting_in *in, t_text *out)
 		set_new_key(in, &sec, out);
 	else
 		set_old_key(in, &k, out);
-	return (done(out));
+	return (out->full ? ERR_NO_SPACE : ERR_OK);
 }
