@@ -13,28 +13,39 @@
 
 #define FILES_CHUNK 4096
 
-/* 1 when path (a link is followed) is a regular file holding exactly the
-** len bytes of data; nothing is written */
-static bool	path_holds(const char *path, const char *data, size_t len)
+/* whether path (a link is followed) is a regular file holding exactly the
+** len bytes of data: files_write (B1) and files_same (B6) both ask this.
+** A missing file, a folder or other bytes are *same false with ERR_OK; a
+** file that can't be read is ERR_IO. Nothing is written. */
+static t_err	path_compare(const char *path, const char *data, size_t len,
+			bool *same)
 {
 	int		fd;
-	bool	same;
 
-	/* 1. open it: a missing file or a folder cannot hold the bytes */
-	fd = open(path, O_RDONLY);
+	*same = false;
+	/* 1. open it; O_NONBLOCK so a pipe in the way can't hang us */
+	fd = open(path, O_RDONLY | O_NONBLOCK);
 	if (fd < 0)
-		return (false);
+	{
+		if (errno == ENOENT || errno == ENOTDIR || errno == ELOOP)
+			return (ERR_OK);
+		return (ERR_IO);
+	}
 	/* 2. the size must match before any byte is read */
 	struct stat	st;
 
-	same = fstat(fd, &st) == 0 && S_ISREG(st.st_mode)
-		&& (size_t)st.st_size == len;
+	if (fstat(fd, &st) != 0)
+	{
+		close(fd);
+		return (ERR_IO);
+	}
+	*same = S_ISREG(st.st_mode) && (size_t)st.st_size == len;
 	/* 3. compare a chunk at a time */
 	char	buf[FILES_CHUNK];
 	size_t	done;
 
 	done = 0;
-	while (same && done < len)
+	while (*same && done < len)
 	{
 		size_t	want;
 		ssize_t	got;
@@ -45,11 +56,18 @@ static bool	path_holds(const char *path, const char *data, size_t len)
 		got = read(fd, buf, want);
 		if (got < 0 && errno == EINTR)
 			continue;
-		same = got == (ssize_t)want && memcmp(buf, data + done, want) == 0;
-		done += want;
+		if (got < 0)
+		{
+			close(fd);
+			*same = false;
+			return (ERR_IO);
+		}
+		/* 0: the file got shorter since fstat */
+		*same = got > 0 && memcmp(buf, data + done, (size_t)got) == 0;
+		done += (size_t)got;
 	}
 	close(fd);
-	return (same);
+	return (ERR_OK);
 }
 
 /* 1 when all len bytes went into fd */
@@ -77,6 +95,7 @@ t_err	files_write(const char *path, const char *data, size_t len,
 	char		tmp[PATH_MAX_LEN];
 	size_t		dirlen;
 	bool		existing;
+	bool		same;
 	mode_t		mode;
 	int			fd;
 
@@ -84,8 +103,9 @@ t_err	files_write(const char *path, const char *data, size_t len,
 	/* 1. only an absolute path names one file, whatever the cwd is */
 	if (path[0] != '/' || strlen(path) >= PATH_MAX_LEN)
 		return (ERR_BAD_INPUT);
-	/* 2. path already holds exactly data: nothing is written (B1) */
-	if (path_holds(path, data, len))
+	/* 2. path already holds exactly data: nothing is written (B1); a file
+	** that can't be read is not "same", so it is replaced */
+	if (path_compare(path, data, len, &same) == ERR_OK && same)
 		return (ERR_OK);
 	/* 3. the temporary file (.<name>.huewire-tmp) goes beside path */
 	int		n;
@@ -144,13 +164,13 @@ t_err	files_write(const char *path, const char *data, size_t len,
 	return (ERR_IO);
 }
 
-/* not built yet: the task that adds B6 replaces this */
 t_err	files_same(const char *path, const char *data, size_t len,
 			bool *same)
 {
-	(void)path;
-	(void)data;
-	(void)len;
 	*same = false;
-	return (ERR_NOT_BUILT);
+	/* 1. only an absolute path names one file, whatever the cwd is */
+	if (path[0] != '/')
+		return (ERR_BAD_INPUT);
+	/* 2. the one comparison files_write uses too (B6) */
+	return (path_compare(path, data, len, same));
 }
