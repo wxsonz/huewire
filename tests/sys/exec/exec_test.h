@@ -157,4 +157,25 @@ static inline void	et_run_is(const char *what, const char *const *argv,
 	}
 }
 
+/* exec_read(argv, out, &status); checks the result and *status */
+static inline void	et_read_is(const char *what, const char *const *argv,
+	t_text *out, t_err want, int want_status)
+{
+	char	msg[512];
+	int		status;
+	t_err	err;
+
+	status = -12345;
+	err = exec_read(argv, out, &status);
+	snprintf(msg, sizeof(msg), "%s: got %s, want %s", what, et_err(err),
+		et_err(want));
+	HW_CHECK(err == want, msg);
+	if (want_status >= 0)
+	{
+		snprintf(msg, sizeof(msg), "%s: got status %d, want %d", what,
+			status, want_status);
+		HW_CHECK(status == want_status, msg);
+	}
+}
+
 #endif

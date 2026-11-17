@@ -5,6 +5,7 @@
 #include "../../core/text/text.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdlib.h>
@@ -17,7 +18,9 @@ extern char	**environ;
 
 #define EXEC_LIMIT_MS 10000
 #define EXEC_POLL_NS 5000000L
+#define EXEC_POLL_MS 5
 #define EXEC_SIGNAL_BASE 128
+#define EXEC_CHUNK_CAP 4096
 
 /* the record line for argv, newline included, in memory the caller
 ** frees; NULL when there is no memory. exec_line writes it, so the
@@ -94,27 +97,36 @@ static t_err	record_run(const char *path, const char *const *argv)
 	return (err);
 }
 
-/* starts argv with stdin from /dev/null, stdout and stderr to it */
-static t_err	spawn_quiet(const char *const *argv, pid_t *pid)
+/* starts argv: stdin from /dev/null, stderr to /dev/null; stdout to
+** out_fd when out_fd >= 0, else to /dev/null */
+static t_err	spawn_proc(const char *const *argv, int in_fd, int out_fd,
+	pid_t *pid)
 {
 	posix_spawn_file_actions_t	acts;
 	int							rc;
 
-	/* 1. the three descriptors the process starts with */
-	int		fd;
-	int		flags;
-
+	/* 1. the descriptors the child starts with */
 	rc = posix_spawn_file_actions_init(&acts);
 	if (rc != 0)
 		return (ERR_NO_SPACE);
-	for (fd = 0; fd < 3 && rc == 0; fd++)
+	rc = posix_spawn_file_actions_addopen(&acts, 0, "/dev/null", O_RDONLY, 0);
+	if (rc == 0 && in_fd >= 0)
+		rc = posix_spawn_file_actions_addclose(&acts, in_fd);
+	if (rc == 0)
 	{
-		flags = O_WRONLY;
-		if (fd == 0)
-			flags = O_RDONLY;
-		rc = posix_spawn_file_actions_addopen(&acts, fd, "/dev/null",
-				flags, 0);
+		if (out_fd >= 0)
+		{
+			rc = posix_spawn_file_actions_adddup2(&acts, out_fd, 1);
+			if (rc == 0 && out_fd != 1)
+				rc = posix_spawn_file_actions_addclose(&acts, out_fd);
+		}
+		else
+			rc = posix_spawn_file_actions_addopen(&acts, 1, "/dev/null",
+					O_WRONLY, 0);
 	}
+	if (rc == 0)
+		rc = posix_spawn_file_actions_addopen(&acts, 2, "/dev/null",
+				O_WRONLY, 0);
 	if (rc != 0)
 	{
 		posix_spawn_file_actions_destroy(&acts);
@@ -146,43 +158,116 @@ static int	status_of(int raw)
 	return (EXEC_SIGNAL_BASE + WTERMSIG(raw));
 }
 
-/* waits for pid; past the limit it is killed (ERR_IO). Either way pid
-** is waited for, so no zombie is left. */
-static t_err	wait_limit(pid_t pid, int *status)
+/* reads available bytes from in_fd into out; past out's room the bytes
+** are read and dropped. Sets *closed to true on EOF or read error. */
+static void	drain_pipe(int in_fd, t_text *out, bool *closed)
+{
+	char	buf[EXEC_CHUNK_CAP];
+	ssize_t	n;
+
+	while (1)
+	{
+		n = read(in_fd, buf, sizeof(buf));
+		if (n > 0)
+		{
+			if (out != NULL)
+				text_putn(out, buf, (size_t)n);
+		}
+		else if (n == 0)
+		{
+			*closed = true;
+			break ;
+		}
+		else
+		{
+			if (errno == EINTR)
+				continue ;
+			if (errno == EAGAIN || errno == EWOULDBLOCK)
+				break ;
+			*closed = true;
+			break ;
+		}
+	}
+}
+
+/* waits for pid; reads in_fd (when in_fd >= 0) until it closes. Past the
+** limit the process is killed (ERR_IO). Either way pid is waited for,
+** so no zombie is left. */
+static t_err	wait_proc(pid_t pid, int in_fd, t_text *out, int *status)
 {
 	int		raw;
 	pid_t	got;
+	bool	child_done;
+	bool	pipe_done;
 
-	/* 1. poll until it ends or the limit passes */
+	/* 1. poll until child ends and pipe closes, or limit passes */
 	int64_t			start;
+	struct pollfd	pfd;
 	struct timespec	nap;
 
+	child_done = false;
+	pipe_done = (in_fd < 0);
 	nap.tv_sec = 0;
 	nap.tv_nsec = EXEC_POLL_NS;
 	start = now_ms();
 	while (now_ms() - start < EXEC_LIMIT_MS)
 	{
-		got = waitpid(pid, &raw, WNOHANG);
-		if (got == pid)
+		if (!child_done)
+		{
+			got = waitpid(pid, &raw, WNOHANG);
+			if (got == pid)
+				child_done = true;
+			else if (got < 0 && errno != EINTR)
+			{
+				if (in_fd >= 0)
+					close(in_fd);
+				return (ERR_IO);
+			}
+		}
+		if (!pipe_done)
+		{
+			drain_pipe(in_fd, out, &pipe_done);
+			if (pipe_done)
+			{
+				close(in_fd);
+				in_fd = -1;
+			}
+		}
+		if (child_done && pipe_done)
 		{
 			*status = status_of(raw);
 			return (ERR_OK);
 		}
-		if (got < 0 && errno != EINTR)
-			return (ERR_IO);
-		nanosleep(&nap, NULL);
+		if (in_fd >= 0)
+		{
+			pfd.fd = in_fd;
+			pfd.events = POLLIN;
+			pfd.revents = 0;
+			poll(&pfd, 1, EXEC_POLL_MS);
+		}
+		else
+			nanosleep(&nap, NULL);
 	}
-	/* 2. still running: kill it and collect it */
-	kill(pid, SIGKILL);
-	got = waitpid(pid, &raw, 0);
-	while (got < 0 && errno == EINTR)
+	/* 2. still running or pipe open: kill it and collect it */
+	if (in_fd >= 0)
+		close(in_fd);
+	if (!child_done)
+	{
+		kill(pid, SIGKILL);
 		got = waitpid(pid, &raw, 0);
-	if (got == pid)
-		*status = status_of(raw);
+		while (got < 0 && errno == EINTR)
+			got = waitpid(pid, &raw, 0);
+		if (got == pid)
+			*status = status_of(raw);
+	}
+	else
+		*status = EXEC_SIGNAL_BASE + 9;
 	return (ERR_IO);
 }
 
-t_err	exec_run(const char *const *argv, int *status)
+/* starts argv and waits for it; stdout goes to out (when out != NULL)
+** or to /dev/null */
+static t_err	exec_proc(const char *const *argv, t_text *out, int *status)
 {
 	*status = 0;
 	/* 1. nothing to run without a command */
@@ -195,20 +280,42 @@ t_err	exec_run(const char *const *argv, int *status)
 	if (record != NULL && record[0] != '\0')
 		return (record_run(record, argv));
 	/* 3. run it and wait */
+	int		pfd[2];
+	int		in_fd;
+	int		out_fd;
 	pid_t	pid;
 	t_err	err;
 
-	err = spawn_quiet(argv, &pid);
+	in_fd = -1;
+	out_fd = -1;
+	if (out != NULL)
+	{
+		if (pipe(pfd) != 0)
+			return (ERR_IO);
+		fcntl(pfd[0], F_SETFD, FD_CLOEXEC);
+		fcntl(pfd[0], F_SETFL, O_NONBLOCK);
+		fcntl(pfd[1], F_SETFD, FD_CLOEXEC);
+		in_fd = pfd[0];
+		out_fd = pfd[1];
+	}
+	err = spawn_proc(argv, in_fd, out_fd, &pid);
+	if (out_fd >= 0)
+		close(out_fd);
 	if (err != ERR_OK)
+	{
+		if (in_fd >= 0)
+			close(in_fd);
 		return (err);
-	return (wait_limit(pid, status));
+	}
+	return (wait_proc(pid, in_fd, out, status));
 }
 
-/* not built yet: the task that adds B7 replaces this */
+t_err	exec_run(const char *const *argv, int *status)
+{
+	return (exec_proc(argv, NULL, status));
+}
+
 t_err	exec_read(const char *const *argv, t_text *out, int *status)
 {
-	(void)argv;
-	(void)out;
-	*status = 0;
-	return (ERR_NOT_BUILT);
+	return (exec_proc(argv, out, status));
 }
