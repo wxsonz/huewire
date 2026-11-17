@@ -1,10 +1,10 @@
 # Makefile: a thin wrapper over CMake (DESK-9). Manager's file.
 # make check = build with -Werror, every test, the sanitizer run, qmllint
-# (when the GUI is built), the column check (STYLE-8) and the size check.
+# (when the GUI is built), the column and style checks and the size check.
 JOBS ?= $(shell nproc)
 GUI ?= OFF
 
-.PHONY: build build-nogui test asan lint columns check clean
+.PHONY: build build-nogui test asan lint columns style check clean
 
 build:
 	cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWITH_GUI=$(GUI)
@@ -36,7 +36,11 @@ columns:
 	if [ -n "$$bad" ]; then echo "$$bad"; echo "columns: FAIL (STYLE-8)"; \
 	exit 1; fi; echo "columns: pass"
 
-check: test asan lint columns
+# STYLE-6 and the other rules a script can check
+style:
+	@python3 -I tests/lib/style_check.py
+
+check: test asan lint columns style
 	team/bin/sizes
 
 clean:

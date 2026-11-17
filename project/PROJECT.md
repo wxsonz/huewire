@@ -115,6 +115,7 @@ Every file more than one folder depends on:
 | sanitizers | `make asan` |
 | scope (CHECK-4) | `team/bin/scope <worktree> <base> <allowed paths>` |
 | columns (STYLE-8) | `make columns` |
+| style (STYLE-6) | `make style` |
 | sizes (TEAM-12) | `team/bin/sizes` |
 
 ## Content kept out of git (LAYOUT-6)
