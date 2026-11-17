@@ -15,14 +15,15 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
                        gcs's "light:A,dark:B"
   renders <target> <accent> <home>
                        that, for every theme in $HW_THEMES, into
-                       $HW_REF/render/<target>/<accent>/<theme>/; not for the
-                       targets that read the config (claude)
+                       $HW_REF/render/<target>/<accent>/<theme>/ (for nvim,
+                       $HW_REF/render/nvim/tier1-{0,1}/<accent>/<theme>/);
+                       not for the targets that read the config (claude)
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
 HW_REF (where `schemes` and `renders` write), HW_THEMES (default
 /usr/share/ghostty/themes), HW_GCS_CONFIG (`render` only: a file that is
 gcs's config.toml in the session, instead of the accent-only one; for the
-targets that read the config).
+targets that read the config), HW_GCS_TIER1 (nvim only: 0 or 1, default 1).
 
 Only gcs's pure functions are called. Nothing is written outside the
 temporary session and $HW_REF.
@@ -51,6 +52,7 @@ TARGETS = (
     "fuzzel",
     "yazi",
     "claude",
+    "nvim",
 )
 
 # The targets above that read gcs's config.toml, so `renders` can't cache them
@@ -224,9 +226,20 @@ def schemes_mode(extract, scheme, accent):
 
 # ---- render and renders modes ----
 
-def target_render(target):
-    """The render function of gcs/targets/<target>.py (imported after HOME is set)."""
-    return importlib.import_module(f"gcs.targets.{target}").render
+def parse_tier1():
+    raw = os.environ.get("HW_GCS_TIER1", "1")
+    if raw not in ("0", "1"):
+        print(f"gcs_ref: HW_GCS_TIER1 '{raw}' must be 0 or 1", file=sys.stderr)
+        sys.exit(EXIT_USAGE)
+    return raw == "1"
+
+
+def target_render(target, scheme, use_tier1):
+    """The render(schemes) callable of gcs/targets/<target>.py (imported after HOME is set)."""
+    fn = importlib.import_module(f"gcs.targets.{target}").render
+    if target == "nvim":
+        return lambda schemes: fn(schemes, scheme.digest(schemes), use_tier1)
+    return fn
 
 
 def rendered_files(render, schemes, home):
@@ -248,17 +261,21 @@ def write_files(files, out_dir):
         dest.write_bytes(text.encode())  # exactly gcs's text: no newline translation
 
 
-def render_mode(extract, scheme, target, accent, home, out_dir, theme):
+def render_mode(extract, scheme, target, accent, home, out_dir, theme, use_tier1):
     check_accent(scheme, accent)
     schemes = build_schemes(extract, scheme, theme, accent)
-    write_files(rendered_files(target_render(target), schemes, home), Path(out_dir))
+    render = target_render(target, scheme, use_tier1)
+    write_files(rendered_files(render, schemes, home), Path(out_dir))
 
 
-def renders_mode(extract, scheme, target, accent, home):
+def renders_mode(extract, scheme, target, accent, home, use_tier1):
     check_accent(scheme, accent)
-    render = target_render(target)
+    render = target_render(target, scheme, use_tier1)
     themes_dir = themes_path()
-    accent_dir = ref_dir() / "render" / target / accent
+    if target == "nvim":
+        accent_dir = ref_dir() / "render" / target / f"tier1-{int(use_tier1)}" / accent
+    else:
+        accent_dir = ref_dir() / "render" / target / accent
     accent_dir.mkdir(parents=True, exist_ok=True)
 
     # What gcs renders can hold <home> (tmux's pair files source-file each
@@ -320,6 +337,7 @@ def main(argv):
     if config and not os.path.isfile(config):
         print(f"gcs_ref: HW_GCS_CONFIG '{config}' is not a file", file=sys.stderr)
         sys.exit(EXIT_USAGE)
+    use_tier1 = parse_tier1() if mode in ("render", "renders") and args[0] == "nvim" else True
 
     # B3
     gcs_dir = os.path.expanduser(os.environ.get("HW_GCS") or DEFAULT_GCS)
@@ -346,9 +364,9 @@ def main(argv):
     elif mode == "schemes":
         schemes_mode(extract, scheme, args[0])
     elif mode == "render":
-        render_mode(extract, scheme, args[0], args[1], home, args[3], args[4])
+        render_mode(extract, scheme, args[0], args[1], home, args[3], args[4], use_tier1)
     else:
-        renders_mode(extract, scheme, args[0], args[1], home)
+        renders_mode(extract, scheme, args[0], args[1], home, use_tier1)
 
 
 if __name__ == "__main__":
