@@ -9,6 +9,12 @@ Holds gcs's nvim mapping, its official ports and huewire's loader as C.
 - `core/nvimdata/gen.py` (Python 3.11, standard library) writes
   `core/nvimdata/tables.c` from the data and `core/nvimdata/huewire.lua`;
   `tables.c` is committed (P-001)
+- gen.py runs with no arguments from the repo root
+  (`python3 -E -s -B core/nvimdata/gen.py`), finds its inputs from its
+  own path (`data/nvim/*.json`, `core/nvimdata/huewire.lua`,
+  `core/types.h`) and writes `core/nvimdata/tables.c` beside itself.
+  `huewire.lua` is a source file (gcs's loader, renamed: B3); tables.c
+  carries its text
 
 ## Publishes (`core/nvimdata/nvimdata.h`)
 - `nvimdata_groups(&n)`: the groups of gcs's `nvim.load_mapping()`
