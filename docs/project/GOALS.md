@@ -94,7 +94,7 @@ LIMITS      one folder; no Spotify restart (gcs never did one)
 BRING BACK  nothing expected
 
 ## g-11 state and the command
-Status: doing
+Status: done (2026-11-18: cli B1-B11 tested; a live preview step 1.76 ms median)
 WHY         priority 1, 2: `set`, `preview`, `revert`, `current`, `next`,
             `prev`, `list --json`, light/dark pairs, the three tiers
 DONE WHEN   cli/CONTRACT.md's shapes and exit codes all tested;
@@ -105,7 +105,7 @@ BRING BACK  the list order and grouping (BRIEF open questions 1-3:
             Favourites, recent and hide come with g-14 (the window).
 
 ## g-12 install and uninstall
-Status: todo
+Status: doing
 WHY         DESK-7: one include line per app, idempotent, reversible
 DONE WHEN   install twice = once; uninstall restores the config bytes
 LIMITS      tested on copies only
