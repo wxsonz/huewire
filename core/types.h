@@ -225,6 +225,7 @@ typedef enum e_target
 	TARGET_FUZZEL,
 	TARGET_YAZI,
 	TARGET_CLAUDE,
+	TARGET_NVIM,
 	TARGET_COUNT
 }	t_target;
 
