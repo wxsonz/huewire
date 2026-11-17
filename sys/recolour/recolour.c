@@ -1,6 +1,14 @@
 /* sys/recolour/recolour.c: applies schemes to the config's targets, tier
 ** by tier. sys/recolour/CONTRACT.md */
 #include "recolour.h"
+#include "../../core/text/text.h"
+#include "../config/sysconfig.h"
+#include <assert.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define RECOLOUR_OUT_CAP ((size_t)16384)
+#define RECOLOUR_ERR_CAP ((size_t)4096)
 
 /* each target's tier (FLOW-4; BRIEF.md "Live preview") */
 static const t_tier	TIERS[TARGET_COUNT] = {
@@ -21,11 +29,147 @@ t_tier	recolour_tier_of(t_target t)
 	return (TIERS[t]);
 }
 
-/* not built yet: the task that builds sys/recolour replaces this */
+/* the config names to apply: the index of each name's first use, in
+** order (B3: a name twice is once). False, and err says why, at the first
+** name that is no target. */
+static bool	names_check(const t_config *cfg, uint32_t *idx, uint32_t *n,
+	t_text *err)
+{
+	bool		seen[TARGET_COUNT];
+	t_target	t;
+	uint32_t	i;
+
+	memset(seen, 0, sizeof(seen));
+	*n = 0;
+	for (i = 0; i < cfg->ntargets; i++)
+	{
+		if (!apply_target_named(cfg->target[i], &t))
+		{
+			text_putf(err, "huewire: config: unknown target '%s'\n",
+				cfg->target[i]);
+			return (false);
+		}
+		if (seen[t])
+			continue ;
+		seen[t] = true;
+		idx[(*n)++] = i;
+	}
+	return (true);
+}
+
+/* every out line of one target's run, behind "<name>: " */
+static void	out_copy(const char *name, const t_text *from, t_text *to)
+{
+	const char	*p;
+	const char	*nl;
+
+	p = from->data;
+	while (*p != '\0')
+	{
+		nl = strchr(p, '\n');
+		text_putf(to, "%s: ", name);
+		if (nl == NULL)
+		{
+			text_putf(to, "%s\n", p);
+			return ;
+		}
+		text_putn(to, p, (size_t)(nl - p) + 1);
+		p = nl + 1;
+	}
+}
+
+/* the first line of a target's err, kept when the log has none yet */
+static void	err_copy(const t_text *from, t_text *to)
+{
+	const char	*nl;
+
+	if (from->len == 0 || to->len > 0)
+		return ;
+	nl = strchr(from->data, '\n');
+	if (nl == NULL)
+	{
+		text_putf(to, "%s\n", from->data);
+		return ;
+	}
+	text_putn(to, from->data, (size_t)(nl - from->data) + 1);
+}
+
+/* one run: what to apply, where the result goes, and the log each target
+** gets (its buffers are malloc'd and freed here) */
+typedef struct s_run
+{
+	const t_config	*cfg;
+	const t_schemes	*s;
+	t_tier			upto;
+	uint32_t		idx[TARGETS_MAX];
+	uint32_t		n;
+	t_apply_log		*log;
+	t_apply_log		sub;
+}	t_run;
+
+/* one name's target, in a log of its own, folded into the run's log */
+static t_err	one_target(const char *name, t_run *r)
+{
+	t_target	t;
+	t_err		e;
+
+	apply_target_named(name, &t);
+	r->sub.out = text_init(r->sub.out.data, r->sub.out.cap);
+	r->sub.err = text_init(r->sub.err.data, r->sub.err.cap);
+	r->sub.reload_failed = false;
+	e = apply_run(t, r->s, &r->sub);
+	out_copy(name, &r->sub.out, &r->log->out);
+	err_copy(&r->sub.err, &r->log->err);
+	r->log->reload_failed = r->log->reload_failed || r->sub.reload_failed;
+	return (e);
+}
+
+/* each name up to the tier; the first error is the result */
+static t_err	names_run(t_run *r)
+{
+	t_err		first;
+	t_err		e;
+	t_target	t;
+	uint32_t	i;
+
+	first = ERR_OK;
+	for (i = 0; i < r->n; i++)
+	{
+		apply_target_named(r->cfg->target[r->idx[i]], &t);
+		if (recolour_tier_of(t) > r->upto)
+			continue ;
+		e = one_target(r->cfg->target[r->idx[i]], r);
+		if (first == ERR_OK)
+			first = e;
+	}
+	return (first);
+}
+
 t_err	recolour_run(t_tier upto, const t_schemes *s, t_apply_log *log)
 {
-	(void)upto;
-	(void)s;
-	(void)log;
-	return (ERR_NOT_BUILT);
+	t_config	cfg;
+	t_run		r;
+	t_err		e;
+
+	assert(s != NULL && log != NULL && "recolour_run: NULL argument");
+	e = config_load(&cfg, &log->err);
+	if (e != ERR_OK)
+	{
+		if (log->err.len > 0 && log->err.data[log->err.len - 1] != '\n')
+			text_put(&log->err, "\n");
+		return (e);
+	}
+	r = (t_run){&cfg, s, upto, {0}, 0, log, {{0}, {0}, false}};
+	if (!names_check(&cfg, r.idx, &r.n, &log->err))
+		return (ERR_BAD_INPUT);
+	r.sub.out = (t_text){malloc(RECOLOUR_OUT_CAP), RECOLOUR_OUT_CAP, 0, false};
+	r.sub.err = (t_text){malloc(RECOLOUR_ERR_CAP), RECOLOUR_ERR_CAP, 0, false};
+	if (r.sub.out.data == NULL || r.sub.err.data == NULL)
+		text_put(&log->err, "huewire: recolour: out of memory\n");
+	e = ERR_NO_SPACE;
+	if (r.sub.out.data != NULL && r.sub.err.data != NULL)
+		e = names_run(&r);
+	free(r.sub.out.data);
+	free(r.sub.err.data);
+	return (e);
 }
