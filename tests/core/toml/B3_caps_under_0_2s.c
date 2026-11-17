@@ -5,7 +5,16 @@
 #include <time.h>
 
 #define MIB 1048576u
-#define LIMIT_S 0.2
+#if defined(__SANITIZE_ADDRESS__)
+# define LIMIT_S 2.0
+#elif defined(__has_feature)
+# if __has_feature(address_sanitizer)
+#  define LIMIT_S 2.0
+# endif
+#endif
+#ifndef LIMIT_S
+# define LIMIT_S 0.2
+#endif
 
 static char	g_buf[MIB + 64];
 
