@@ -11,7 +11,12 @@ Loads the user's config file and resolves its folders.
   `<XDG_CONFIG_HOME>/huewire/config.toml`, parses it (`config_parse`),
   then for each account turns a leading `~/` (or a lone `~`) into
   `$HOME`, and sets `exists` when the folder is a directory (a link to
-  one counts).
+  one counts). Then the hermes skins (gcs's `skin_path`): skin[0]'s
+  empty home becomes `$HERMES_HOME`, else `~/.hermes`; every skin's home
+  gets the same `~` rule; skin[0]'s empty skin becomes the first
+  `^\s*skin:\s*([A-Za-z0-9_-]+)` line of `<home>/config.yaml` (a
+  regular file, read up to 1 MiB); with none, skin[0] is dropped and the
+  others move down.
 
 ## Uses
 - `core/types.h`; `core/text/`; `core/config/`; `sys/paths/`
@@ -25,6 +30,9 @@ Loads the user's config file and resolves its folders.
   `out` holds the defaults.
 - **B4** A file that can't be read, or over 1 MiB: ERR_IO or
   ERR_BAD_INPUT, `err` names the path.
+- **B6** The hermes skins as above: HERMES_HOME used only when
+  hermes_home is unset; config.yaml's skin used only when hermes_skin is
+  unset; no name anywhere drops skin[0]; extra skins keep their order.
 - **B5** A `~` dir with HOME unset, or a resolved dir too long for
   PATH_MAX_LEN: ERR_BAD_INPUT, `err` names it.
 

@@ -149,6 +149,21 @@ typedef enum e_base
 
 # define ACCOUNTS_MAX 8
 
+# define HERMES_SKINS_MAX 8
+# define HERMES_KEEP_MAX 32
+# define HERMES_KEY_LEN 64
+
+/* one Hermes skin to recolour (gcs hermes.skins): its Hermes home, the
+** skin's name (<home>/skins/<skin>.yaml) and the keys it keeps as the
+** skin has them */
+typedef struct s_hermes_skin
+{
+	char		home[PATH_MAX_LEN];
+	char		skin[NAME_MAX_LEN];
+	uint32_t	nkeep;
+	char		keep[HERMES_KEEP_MAX][HERMES_KEY_LEN];
+}	t_hermes_skin;
+
 /* one Claude Code account (gcs's claude_accounts): its config folder, the
 ** palette colour its mascot wears, and whether the folder is there */
 typedef struct s_account
@@ -165,20 +180,29 @@ typedef struct s_config
 	t_accent	accent;
 	t_side		kde_side;
 	t_side		claude_side;
-	bool		nvim_tier1;
-	uint32_t	naccounts;
-	t_account	account[ACCOUNTS_MAX];
+	bool			nvim_tier1;
+	uint32_t		naccounts;
+	t_account		account[ACCOUNTS_MAX];
+	uint32_t		nskins;
+	t_hermes_skin	skin[HERMES_SKINS_MAX];
+	char			hermes_light_theme[NAME_MAX_LEN];
+	char			hermes_dark_theme[NAME_MAX_LEN];
 }	t_config;
 
 /* what every target renders from (core/<target>/CONTRACT.md).
 ** pair_side: for an app with no light/dark of its own, the side of a pair
-** it uses (gcs's kde_side): SIDE_LIGHT, else SIDE_DARK (so 0 means dark) */
+** it uses (gcs's kde_side): SIDE_LIGHT, else SIDE_DARK (so 0 means dark).
+** prev[i]: the text of cfg->skin[i]'s file now (NULL: no file), and
+** companion: the other side's scheme from hermes_<side>_theme (NULL:
+** derive it); only hermes reads them (sys/apply fills them) */
 typedef struct s_target_in
 {
 	const t_schemes	*schemes;
 	const char		*dir[BASE_COUNT];
 	t_side			pair_side;
 	const t_config	*cfg;
+	const char		*prev[HERMES_SKINS_MAX];
+	const t_scheme	*companion;
 }	t_target_in;
 
 # define RENDER_FILES_MAX 32

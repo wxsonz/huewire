@@ -23,13 +23,13 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
   - `parse <file>`, `raw <theme>`: `parse_lines` of the file, or
     `extract(theme_override=theme)["single"]`, as sorted JSON.
   - `render <target> <accent> <home> <outdir> <theme>`: gcs's
-    `<target>.render(schemes)` with HOME=`<home>` (gcs_ref never makes
-    it; only claude reads there), each file written to `<outdir>/<its path
-    relative to home>`; `<theme>` may be gcs's `light:A,dark:B`. With
-    `HW_GCS_CONFIG=<file>` that file is gcs's config.toml; `<home>` may
-    exist (claude reads its account folders there). nvim's render is
+    `<target>.render(schemes)` with HOME=`<home>` (never made by gcs_ref;
+    claude and hermes read there), each file written to `<outdir>/<its
+    path relative to home>`; `<theme>` may be `light:A,dark:B`. With
+    `HW_GCS_CONFIG=<file>` that file is gcs's config.toml. nvim's render is
     `render(schemes, scheme.digest(schemes), use_tier1)`, use_tier1
-    from `HW_GCS_TIER1` (0 or 1, default 1).
+    from `HW_GCS_TIER1` (0/1, default 1). `HERMES_HOME` is unset in the
+    session unless `HW_GCS_HERMES_HOME` sets it.
   - `renders <target> <accent> <home>`: the same for every theme, cached
     in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
     another home exits 1); prints that folder.

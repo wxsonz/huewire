@@ -55,6 +55,7 @@ target matches gcs byte for byte. Design and measurements:
 | `core/nvimdata/` | holds gcs's nvim mapping, its official ports and our loader as C (P-001) |
 | `core/nvimdata/gen/` | writes core/nvimdata's tables.c from the data and the loader (P-001) |
 | `core/nvim/` | renders nvim's palette, its colorscheme loader and the reload stamp |
+| `core/hermes/` | renders the colour blocks of each Hermes skin, keeping the rest of it |
 | `core/toml/` | reads TOML-subset text, one callback per value |
 | `core/config/` | turns the config text into a t_config (known keys) |
 | `sys/config/` | loads the config file and resolves its folders |
@@ -65,7 +66,7 @@ target matches gcs byte for byte. Design and measurements:
 | `tests/lib/` | test helpers: the temporary session, the gcs reference (DESK-8) |
 
 Planned, each with its goal (contracts come with the goal): one
-`core/<app>/` per target (g-07 to g-10), each rendering into `t_render`
+`core/<app>/` per target (g-09, g-10), each rendering into `t_render`
 (`core/types.h`) and named in sys/apply; `sys/state/`,
 `sys/de_kde/`; `gui/bridge/`, `gui/qml/` (g-14).
 

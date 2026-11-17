@@ -70,7 +70,7 @@ LIMITS      research/ stays Python and outside our build's run time
 BRING BACK  nothing expected
 
 ## g-08 target: hermes
-Status: todo
+Status: doing
 WHY         priority 1
 DONE WHEN   byte-for-byte gcs for all 819 themes, `keep` keys per agent
 LIMITS      one folder

@@ -8,7 +8,8 @@ Turns huewire's config text into a t_config (core/toml reads it).
 
 ## Publishes (`core/config/config.h`)
 - `void config_defaults(t_config *out)`: accent blue, kde_side and
-  claude_side dark, nvim_tier1 true, one account `~/.claude` wearing the accent (gcs's
+  claude_side dark, nvim_tier1 true, one empty hermes skin (skin[0]:
+  sys/config resolves it), one account `~/.claude` wearing the accent (gcs's
   defaults; the account's colour follows `accent` unless
   `claude_accounts` is set).
 - `t_err config_parse(const char *text, size_t len, t_config *out,
@@ -29,13 +30,19 @@ Turns huewire's config text into a t_config (core/toml reads it).
   `dir` kept as written; `{}` is no account; more than ACCOUNTS_MAX is
   ERR_BAD_INPUT) are the six accent names;
   `kde_side`, `claude_side` are `light` or `dark`; `nvim_tier1` is a
-  boolean. Every other key, and
-  everything under a table header, is parsed and ignored (gcs's
-  `targets`, `hermes_*`, `[[hermes_skins]]` ...).
+  boolean; `hermes_home`, `hermes_skin` (skin[0], as written),
+  `hermes_light_theme`, `hermes_dark_theme` are strings, `hermes_keep` an
+  array of strings (skin[0]'s keep). Every other key, and everything
+  under another table header, is parsed and ignored (gcs's `targets`).
+- **B6** Each `[[hermes_skins]]` element is the next skin (skin[1] on):
+  its `home`, `skin` (both required) and `keep`. An element starts at the
+  table's first key and at a key the current one already has. No home or
+  skin, over HERMES_SKINS_MAX skins or HERMES_KEEP_MAX keeps, or a value
+  too long for its field: ERR_BAD_INPUT.
 - **B3** A config written like gcs's (the test's own file: comments
   after values, `claude_accounts` as an inline table with quoted `~/`
   keys, a `[[hermes_skins]]` with a multi-line `keep` array) parses:
-  its accent and accounts in order, ERR_OK.
+  its accent, accounts and hermes skins in order, ERR_OK.
 - **B4** Bad syntax, an unsupported form (dotted keys, floats, dates,
   multi-line strings), a known key with a wrong value or type, or a key
   set twice: ERR_BAD_INPUT, and `err` gets one line `config.toml:<line>:

@@ -260,3 +260,21 @@
 - process proposals (LOOP-8, the human's): the postman's limit words
   could include "quota reached"; `sizes` could count untracked files.
 - next: g-08 hermes.
+
+## 2026-11-17 10:30  g-08 target: hermes (plan)
+- plan: gcs's hermes edits each skin in place, so the top grows (decided
+  here, TEAM-4): t_config gains the hermes skins (home, skin, keep;
+  skin[0] the main one) and hermes_light/dark_theme; t_target_in gains
+  prev[] (each skin's text now, read by sys/apply) and companion (the
+  other side's scheme from hermes_<side>_theme, loaded by sys/apply);
+  core/nvim publishes nvim_group_fg (the syntax keys); new core/hermes.
+  Cards: ref-05 (gcs_ref hermes); QA then worker for config-04 (hermes
+  keys, [[hermes_skins]]), sysconfig-02 (HERMES_HOME, config.yaml skin),
+  nvim-02 (nvim_group_fg), hermes-01, apply-06 (TARGET_HERMES, prev,
+  companion). LIMITS says one folder: like g-06, the target is one folder
+  and the rest is the config and apply it needs. Approved by the manager.
+- decided (WORK-12): huewire's tag `# colours synced by huewire (...)` so
+  a gcs-written skin (`# colours synced ...`) is not tagged twice; block
+  comment with huewire's names; hermes_<side>_theme keeps gcs's
+  behaviour (built with cfg's accent; not found is an error) — the BRING
+  BACK answer, unless the human says otherwise.

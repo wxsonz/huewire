@@ -417,3 +417,14 @@ t_err	nvim_render(const t_target_in *in, t_render *out)
 	render_file_end(out);
 	return (out->err);
 }
+
+/* stub (DESK-10): nvim-02's worker fills in the body */
+t_rgb	nvim_group_fg(const t_scheme *s, const char *group)
+{
+	t_rgb	none;
+
+	(void)s;
+	(void)group;
+	none = (t_rgb){0};
+	return (none);
+}

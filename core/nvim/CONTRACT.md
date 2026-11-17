@@ -19,6 +19,10 @@ Renders nvim's palette, its colorscheme loader and the reload stamp.
   2. `<dir[BASE_CONFIG]>/nvim/colors/huewire.lua`: `nvimdata_loader()`.
   3. `<dir[BASE_CACHE]>/huewire/nvim-stamp`: the version and a newline,
      last, so a running nvim reloads once everything is written.
+- `t_rgb nvim_group_fg(const t_scheme *s, const char *group)`: the `fg`
+  gcs's `highlights(s, load_mapping())` gives that group (contrast rule
+  applied), or the scheme's `fg` role when the group has no fg or isn't
+  there (gcs hermes's syntax colours use it).
 - The version (`"version"` in the palette) is the first 16 hex digits of
   sha256 over `scheme_json(schemes)` then `nvimdata_digest()`: it
   changes when the mapping does (gcs bug 2: gcs's covered the scheme).
@@ -32,15 +36,15 @@ Renders nvim's palette, its colorscheme loader and the reload stamp.
   off, the palette equals gcs's `render(schemes, digest, use_tier1)`
   with HOME=`<H>`, except its first line and the `version` value. Same
   for at least 100 pairs. Through `gcs_ref.py render nvim`.
-  One difference on purpose: gcs puts any scheme string that starts with
-  `#` into `roles`, so a theme named `#...` would add its name there; we
-  keep only colours (no theme in `$HW_THEMES` is named so).
+  On purpose unlike gcs: a theme named `#...` stays out of `roles`.
 - **B2** Every one of the 19 tier-1 themes gets its port when tier1 is
   on and its palette matches gcs's checks (distance, median), and none
   when off.
 - **B3** The version: two schemes that differ give different versions;
   the same schemes give the same; the stamp holds it; changing
   `nvimdata_digest()` would change it (a test: it equals the formula).
+- **B5** `nvim_group_fg` equals the palette's highlight fg for every
+  group, theme and accent; `fg` for an unknown group.
 - **B4** When `out` is too small: ERR_NO_SPACE, nothing left open. A
   NULL `schemes` or `cfg`, a count other than 1 or 2, a NULL
   `dir[BASE_CONFIG]` or `dir[BASE_CACHE]`, or a path too long:
