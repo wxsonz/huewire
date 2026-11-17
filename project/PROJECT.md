@@ -154,3 +154,5 @@ its folder, then off this list. (Also QA's own "missing test" notes.)
 - core/toml: a string or key over 4095 bytes is ERR_BAD_INPUT (untested); repeated [table] headers and leading-zero integers are accepted (untested)
 - core/toml: B1 the parent of an array element inside an inline table
 - sys/apply: kde_side light from config.toml picks a pair's light side for mako/fuzzel (untested); a non-default accent in config.toml for a non-claude target (untested)
+- core/nvimdata/gen: a non-object override or group entry stops gen.py
+  with a message (checked by hand by QA, untested; B4's bad() sets only strings)
