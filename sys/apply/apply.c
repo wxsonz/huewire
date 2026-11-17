@@ -4,21 +4,28 @@
 #include "../../core/fuzzel/fuzzel.h"
 #include "../../core/claude/claude.h"
 #include "../../core/ghostty/ghostty.h"
+#include "../../core/hermes/hermes.h"
 #include "../../core/mako/mako.h"
 #include "../../core/nvim/nvim.h"
 #include "../../core/render/render.h"
+#include "../../core/scheme/scheme.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
 #include "../../core/yazi/yazi.h"
 #include "../config/sysconfig.h"
 #include "../exec/exec.h"
 #include "../files/files.h"
+#include "../library/library.h"
 #include "../paths/paths.h"
 #include <assert.h>
+#include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define APPLY_RENDER_CAP ((size_t)4 * 1024 * 1024)
+/* a Hermes skin file over this is refused (B8) */
+#define APPLY_SKIN_CAP ((size_t)1024 * 1024)
 
 static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_TMUX] = "tmux",
@@ -28,6 +35,7 @@ static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_YAZI] = "yazi",
 	[TARGET_CLAUDE] = "claude",
 	[TARGET_NVIM] = "nvim",
+	[TARGET_HERMES] = "hermes",
 };
 
 /* BASE_HOME is $HOME, not an XDG folder: apply_run sets it itself, and
@@ -95,6 +103,8 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 			return (claude_render(in, r));
 		case TARGET_NVIM:
 			return (nvim_render(in, r));
+		case TARGET_HERMES:
+			return (hermes_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}
@@ -173,11 +183,153 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 	}
 }
 
+/* reads a skin file into a new NUL-terminated buffer (*out); NULL with
+** ERR_OK when there is no file. ERR_IO when it can't be read, ERR_BAD_INPUT
+** when it is over APPLY_SKIN_CAP */
+static t_err	skin_read(const char *path, char **out)
+{
+	FILE	*f;
+	char	*buf;
+	size_t	n;
+
+	/* 1. open it: a skin with no file yet is not an error */
+	*out = NULL;
+	f = fopen(path, "rb");
+	if (f == NULL && errno == ENOENT)
+		return (ERR_OK);
+	if (f == NULL)
+		return (ERR_IO);
+	/* 2. read one byte past the cap, so a file over it shows */
+	buf = malloc(APPLY_SKIN_CAP + 1);
+	if (buf == NULL)
+	{
+		fclose(f);
+		return (ERR_NO_SPACE);
+	}
+	n = fread(buf, 1, APPLY_SKIN_CAP + 1, f);
+	if (ferror(f))
+	{
+		fclose(f);
+		free(buf);
+		return (ERR_IO);
+	}
+	fclose(f);
+	if (n > APPLY_SKIN_CAP)
+	{
+		free(buf);
+		return (ERR_BAD_INPUT);
+	}
+	buf[n] = '\0';
+	*out = buf;
+	return (ERR_OK);
+}
+
+/* the companion (B8): with one scheme and hermes_<other side>_theme set,
+** that theme, built with cfg's accent, is *comp and in->companion. Not set,
+** in->companion stays NULL */
+static t_err	hermes_companion(t_target_in *in, t_scheme *comp,
+					t_apply_log *log)
+{
+	const t_config	*cfg;
+	const char		*side;
+	const char		*name;
+	t_raw			raw;
+	t_err			e;
+
+	/* 1. one scheme: the side it is not names the theme */
+	cfg = in->cfg;
+	if (in->schemes->count != 1)
+		return (ERR_OK);
+	side = "dark";
+	name = cfg->hermes_dark_theme;
+	if (in->schemes->scheme[0].is_dark)
+	{
+		side = "light";
+		name = cfg->hermes_light_theme;
+	}
+	if (name[0] == '\0')
+		return (ERR_OK);
+	/* 2. load that theme, name it, and build it with cfg's accent */
+	e = library_load(name, &raw);
+	if (e == ERR_NOT_FOUND)
+	{
+		text_putf(&log->err,
+			"huewire: hermes: hermes_%s_theme '%s' not found\n", side, name);
+		return (e);
+	}
+	if (e != ERR_OK)
+	{
+		text_putf(&log->err,
+			"huewire: hermes: cannot load hermes_%s_theme '%s'\n", side, name);
+		return (e);
+	}
+	snprintf(raw.name, sizeof(raw.name), "%s", name);
+	e = scheme_build(&raw, cfg->accent, comp);
+	if (e != ERR_OK)
+	{
+		text_putf(&log->err,
+			"huewire: hermes: cannot build hermes_%s_theme '%s'\n", side, name);
+		return (e);
+	}
+	/* 3. it is the companion */
+	in->companion = comp;
+	return (ERR_OK);
+}
+
+/* hermes's inputs (B8): each skin's file into text[i] and in->prev[i], in
+** config order, then the companion. A refusal is told in log->err and ends
+** the run; the caller frees text */
+static t_err	hermes_inputs(t_target_in *in, char *text[HERMES_SKINS_MAX],
+					t_scheme *comp, t_apply_log *log)
+{
+	uint32_t	i;
+
+	/* 1. each skin's file */
+	for (i = 0; i < in->cfg->nskins; i++)
+	{
+		char	path[PATH_MAX_LEN + NAME_MAX_LEN + 16];
+		t_err	e;
+
+		snprintf(path, sizeof(path), "%s/skins/%s.yaml",
+			in->cfg->skin[i].home, in->cfg->skin[i].skin);
+		e = skin_read(path, &text[i]);
+		if (e == ERR_BAD_INPUT)
+		{
+			text_putf(&log->err, "huewire: hermes: %s is over 1 MiB\n",
+				path);
+		}
+		else if (e == ERR_IO)
+		{
+			text_putf(&log->err, "huewire: hermes: cannot read %s\n", path);
+		}
+		else if (e == ERR_NO_SPACE)
+		{
+			text_putf(&log->err, "huewire: hermes: out of memory\n");
+		}
+		if (e != ERR_OK)
+			return (e);
+		in->prev[i] = text[i];
+	}
+	/* 2. the companion theme, if one is set */
+	return (hermes_companion(in, comp, log));
+}
+
+/* frees every skin text; free(NULL) does nothing, so unread skins are fine */
+static void	skins_free(char *text[HERMES_SKINS_MAX])
+{
+	uint32_t	i;
+
+	for (i = 0; i < HERMES_SKINS_MAX; i++)
+		free(text[i]);
+}
+
 t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 {
 	t_target_in	in;
 	t_config	cfg;
 	char		dirs[BASE_COUNT][PATH_MAX_LEN];
+	char		*text[HERMES_SKINS_MAX];
+	t_scheme	comp;
 	char		*buf;
 	t_render	r;
 	t_err		e;
@@ -195,6 +347,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	}
 	/* 2. the folders the target may use */
 	memset(&in, 0, sizeof(in));
+	memset(text, 0, sizeof(text));
 	in.schemes = s;
 	in.cfg = &cfg;
 	in.pair_side = SIDE_DARK;
@@ -208,10 +361,21 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 			TARGET_NAMES[t]);
 		return (e);
 	}
-	/* 3. render into a buffer that is freed on every path below */
+	/* 3. hermes reads its skins and companion before any render, so a
+	** refusal here writes nothing */
+	e = ERR_OK;
+	if (t == TARGET_HERMES)
+		e = hermes_inputs(&in, text, &comp, log);
+	if (e != ERR_OK)
+	{
+		skins_free(text);
+		return (e);
+	}
+	/* 4. render into a buffer that is freed on every path below */
 	buf = malloc(APPLY_RENDER_CAP);
 	if (buf == NULL)
 	{
+		skins_free(text);
 		text_putf(&log->err, "huewire: %s: out of memory\n", TARGET_NAMES[t]);
 		return (ERR_NO_SPACE);
 	}
@@ -219,7 +383,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	e = target_render(t, &in, &r);
 	if (e != ERR_OK)
 		text_putf(&log->err, "huewire: %s: cannot render\n", TARGET_NAMES[t]);
-	/* 4. write the files, and only when one changed reload */
+	/* 5. write the files, and only when one changed reload */
 	bool		changed;
 	uint32_t	a;
 
@@ -234,5 +398,6 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 			action_run(&r, a, t, log);
 	}
 	free(buf);
+	skins_free(text);
 	return (e);
 }
