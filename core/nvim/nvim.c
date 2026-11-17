@@ -160,37 +160,40 @@ static t_rgb	resolve(const t_nv_colour *c, const t_scheme *s)
 	return (s->role[ROLE_BG]);
 }
 
+/* the fg a group gets in the palette and in nvim_group_fg: its colour,
+** held to SCHEME_ACCENT_MIN on its bg (the scheme's when it has none),
+** unless it is a mix meant to fade. The group must have an fg. */
+static t_rgb	group_fg(const t_nv_group *g, const t_scheme *s)
+{
+	t_rgb	bg;
+	t_rgb	fg;
+
+	bg = s->role[ROLE_BG];
+	if (g->bg.kind != NV_NONE)
+		bg = resolve(&g->bg, s);
+	fg = resolve(&g->fg, s);
+	if (g->fg.kind != NV_MIX || g->fg.t >= MIX_FADE_MAX)
+		fg = colour_ensure_contrast(fg, bg, SCHEME_ACCENT_MIN);
+	return (fg);
+}
+
 /* one highlight group of gcs's highlights(): fg, bg, sp, then the styles */
 static void	put_group(t_text *t, const t_nv_group *g, const t_scheme *s)
 {
-	t_rgb	bg;
-
 	/* 1. the group's key; an empty dict is "{", a blank line, "}" in gcs */
 	put_key(t, 4, g->name);
 	text_put(t, "{\n");
 	if (g->fg.kind == NV_NONE && g->bg.kind == NV_NONE
 		&& g->sp.kind == NV_NONE && g->styles == 0)
 		text_put(t, "\n");
-	/* 2. fg: held to SCHEME_ACCENT_MIN on its bg (the scheme's when it has
-	** none), unless it is a mix meant to fade */
-	t_rgb	fg;
-
-	bg = s->role[ROLE_BG];
-	if (g->bg.kind != NV_NONE)
-		bg = resolve(&g->bg, s);
+	/* 2. fg, bg, sp */
 	if (g->fg.kind != NV_NONE)
-	{
-		fg = resolve(&g->fg, s);
-		if (g->fg.kind != NV_MIX || g->fg.t >= MIX_FADE_MAX)
-			fg = colour_ensure_contrast(fg, bg, SCHEME_ACCENT_MIN);
-		put_colour_item(t, 5, "fg", fg);
-	}
-	/* 3. bg, sp */
+		put_colour_item(t, 5, "fg", group_fg(g, s));
 	if (g->bg.kind != NV_NONE)
-		put_colour_item(t, 5, "bg", bg);
+		put_colour_item(t, 5, "bg", resolve(&g->bg, s));
 	if (g->sp.kind != NV_NONE)
 		put_colour_item(t, 5, "sp", resolve(&g->sp, s));
-	/* 4. the styles that are set */
+	/* 3. the styles that are set */
 	uint32_t	i;
 
 	for (i = 0; i < STYLE_COUNT; i++)
@@ -418,13 +421,30 @@ t_err	nvim_render(const t_target_in *in, t_render *out)
 	return (out->err);
 }
 
-/* stub (DESK-10): nvim-02's worker fills in the body */
+/* the mapping's entry for a highlight group, or NULL when it isn't there */
+static const t_nv_group	*find_group(const char *name)
+{
+	const t_nv_group	*groups;
+	uint32_t			count;
+	uint32_t			i;
+
+	groups = nvimdata_groups(&count);
+	for (i = 0; i < count; i++)
+	{
+		if (strcmp(groups[i].name, name) == 0)
+			return (&groups[i]);
+	}
+	return (NULL);
+}
+
 t_rgb	nvim_group_fg(const t_scheme *s, const char *group)
 {
-	t_rgb	none;
+	const t_nv_group	*g;
 
-	(void)s;
-	(void)group;
-	none = (t_rgb){0};
-	return (none);
+	/* 1. a group the mapping lacks, or with no fg, gets the scheme's fg */
+	g = find_group(group);
+	if (g == NULL || g->fg.kind == NV_NONE)
+		return (s->role[ROLE_FG]);
+	/* 2. its fg, as the palette has it */
+	return (group_fg(g, s));
 }
