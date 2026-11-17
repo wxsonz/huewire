@@ -5,6 +5,7 @@
 #include "../../core/claude/claude.h"
 #include "../../core/ghostty/ghostty.h"
 #include "../../core/mako/mako.h"
+#include "../../core/nvim/nvim.h"
 #include "../../core/render/render.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
@@ -26,6 +27,7 @@ static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_FUZZEL] = "fuzzel",
 	[TARGET_YAZI] = "yazi",
 	[TARGET_CLAUDE] = "claude",
+	[TARGET_NVIM] = "nvim",
 };
 
 /* BASE_HOME is $HOME, not an XDG folder: apply_run sets it itself, and
@@ -91,6 +93,8 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 			return (yazi_render(in, r));
 		case TARGET_CLAUDE:
 			return (claude_render(in, r));
+		case TARGET_NVIM:
+			return (nvim_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}
