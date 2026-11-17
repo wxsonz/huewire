@@ -15,7 +15,8 @@ typedef enum e_toml_kind
 	TOML_KIND_COUNT
 }	t_toml_kind;
 
-/* one value; its pointers are valid during the callback only */
+/* one value (header: its [table] header's line, 0 at the top); its
+** pointers are valid during the callback only */
 typedef struct s_toml_item
 {
 	const char	*table;
@@ -26,6 +27,7 @@ typedef struct s_toml_item
 	int64_t		num;
 	bool		boolean;
 	uint32_t	line;
+	uint32_t	header;
 }	t_toml_item;
 
 typedef struct s_toml_cb
