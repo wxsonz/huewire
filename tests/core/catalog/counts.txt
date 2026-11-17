@@ -1,0 +1,23 @@
+# counts per side and tint over Ghostty's 819 themes: bg from gcs's scheme
+# (accent blue), tint from gcs's colour.to_oklch and the CONTRACT table.
+# Written once by tests/lib/gcs_ref.py schemes + colour; do not hand-edit.
+dark warm 214
+dark cool 161
+dark red 19
+dark orange 17
+dark yellow 5
+dark green 18
+dark cyan 27
+dark blue 92
+dark purple 66
+dark pink 16
+light warm 102
+light cool 39
+light red 1
+light orange 6
+light yellow 33
+light green 2
+light cyan 0
+light blue 0
+light purple 0
+light pink 1
