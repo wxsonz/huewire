@@ -10,15 +10,17 @@
 ** and the added lines need room beside them */
 # define INSTALL_BUF_CAP ((size_t)RECORD_ORIG_MAX + 4096)
 
-/* one run: the config, the base folders, the log, and three scratch buffers
+/* one run: the config, the base folders, the log, three scratch buffers
 ** (a file's bytes, the bytes to leave in it, a step between), malloc'd per
-** run */
+** run, and the current app's missing folders before its install runs */
 typedef struct s_ctx
 {
 	t_config	cfg;
 	char		dir[BASE_COUNT][PATH_MAX_LEN];
 	char		*buf[3];
 	t_apply_log	*log;
+	uint32_t	ndir;
+	char		dir_miss[RECORD_DIRS_MAX][PATH_MAX_LEN];
 }	t_ctx;
 
 /* a place a config file may be: under a base folder */
@@ -112,6 +114,7 @@ void	install_prune_huewire(const char *path, const t_ctx *ctx);
 t_err	install_undo_file(const t_undo *u);
 t_err	install_marker(const t_app *app, t_ctx *ctx, const char *say);
 t_err	install_ensure_record(const t_app *app, t_ctx *ctx);
+void	install_record_dirs(t_record *rec, const t_ctx *ctx);
 int		install_find(const t_record *rec, const char *path);
 t_err	install_exec(t_ctx *ctx, t_target t, const char *const *argv,
 			t_text *out);

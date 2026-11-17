@@ -58,6 +58,8 @@ t_err	install_edit_commit(t_edit *ed)
 		e = ERR_NO_SPACE;
 	if (at < 0 && e == ERR_OK)
 	{
+		if (rec->count == 0)
+			install_record_dirs(rec, ed->ctx);
 		at = (int)rec->count++;
 		memset(&rec->entry[at], 0, sizeof(rec->entry[at]));
 		snprintf(rec->entry[at].path, PATH_MAX_LEN, "%s", ed->path);

@@ -62,6 +62,8 @@ t_err	install_hermes(const t_app *app, t_ctx *ctx)
 			continue ;
 		if (e != ERR_OK)
 			break ;
+		if (rec->count == 0)
+			install_record_dirs(rec, ctx);
 		e = hermes_keep(app, ctx, rec, path);
 		if (e == ERR_OK)
 			install_say(ctx, app->target, "kept as it is", path);

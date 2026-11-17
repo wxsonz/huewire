@@ -34,15 +34,19 @@ static bool	file_pick(const t_app *app, const t_ctx *ctx,
 			app->file[0].rel));
 }
 
-/* B1: save original bytes (if any) and sha256 of what install leaves */
-static t_err	first_record(const char *name, const char *path,
+/* B1: save original bytes (if any), missing dirs, and sha256 of what install
+** leaves */
+static t_err	first_record(const t_ctx *ctx, const char *path,
 	const t_include_in *in, const t_text *out)
 {
+	const char	*name;
 	t_record	rec;
 	t_err		e;
 
+	name = apply_target_name(in->target);
 	memset(&rec, 0, sizeof(rec));
 	rec.count = 1;
+	install_record_dirs(&rec, ctx);
 	snprintf(rec.entry[0].path, PATH_MAX_LEN, "%s", path);
 	rec.entry[0].existed = (in->text != NULL);
 	rec.entry[0].has_orig = (in->text != NULL);
@@ -85,7 +89,7 @@ t_err	install_includes(const t_app *app, t_ctx *ctx)
 	if (e == ERR_OK)
 		e = includes_add(&in, &out);
 	if (e == ERR_OK && rec.count == 0)
-		e = first_record(apply_target_name(app->target), path, &in, &out);
+		e = first_record(ctx, path, &in, &out);
 	if (e != ERR_OK)
 	{
 		install_fail(ctx, app->target, "cannot install in", path);

@@ -15,8 +15,9 @@ putting one recorded file back.
   removed, empty `huewire*` folders removed.
 - `install_say`, `install_fail`: one `<app>: <what>` line to `log->out`;
   the first failure as one line to `log->err`.
-- `install_marker`, `install_ensure_record`: an app with nothing to
-  record still gets a record, so uninstall knows it.
+- `install_marker`, `install_ensure_record`, `install_record_dirs`: an
+  app with nothing to record still gets a record, with any missing
+  folders found before install, so uninstall puts them back.
 - `install_find`: the record entry for a path.
 - `install_exec`: runs a tool through `sys/exec`; a missing tool or a
   failing one is one `err` line (`<tool> not found`, `<tool> failed (exit

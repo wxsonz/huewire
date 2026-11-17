@@ -45,7 +45,7 @@ static void	names(void)
 
 static void	formats(void)
 {
-	static char	big[80000];
+	static char	big[110000];
 	char		line[PATH_MAX_LEN + 64];
 	t_record	got;
 

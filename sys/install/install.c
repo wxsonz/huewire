@@ -1,14 +1,19 @@
 /* sys/install/install.c: each configured app made to read huewire's files,
 ** recorded; and put back. sys/install/CONTRACT.md */
+#define _POSIX_C_SOURCE 200809L
+
 #include "install_internal.h"
 #include "../../core/text/text.h"
 #include "../apply/apply.h"
 #include "../config/sysconfig.h"
 #include "../paths/paths.h"
 #include <assert.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #define INSTALL_PATHS_CAP 65536
 
@@ -71,10 +76,18 @@ static t_err	ctx_open(t_ctx *ctx, t_apply_log *log)
 	size_t		k;
 
 	ctx->log = log;
+	ctx->ndir = 0;
 	memset(ctx->dir, 0, sizeof(ctx->dir));
 	home = getenv("HOME");
 	if (home != NULL && strlen(home) < PATH_MAX_LEN)
+	{
+		size_t	n;
+
 		snprintf(ctx->dir[BASE_HOME], PATH_MAX_LEN, "%s", home);
+		n = strlen(ctx->dir[BASE_HOME]);
+		while (n > 1 && ctx->dir[BASE_HOME][n - 1] == '/')
+			ctx->dir[BASE_HOME][--n] = '\0';
+	}
 	for (b = BASE_CONFIG; b < BASE_COUNT; b++)
 	{
 		t_text	t;
@@ -121,15 +134,12 @@ static bool	names_check(const t_config *cfg, t_target *order, uint32_t *n,
 	return (true);
 }
 
-/* B6: delete every generated file (single and pair names) and huewire* dirs */
-static t_err	remove_generated(t_target t, t_ctx *ctx, char *pbuf,
-	size_t pcap)
+/* single and pair paths apply_run could write for t, NUL-separated */
+static t_err	target_paths(t_target t, char *pbuf, size_t pcap,
+	t_text *paths)
 {
 	t_schemes	s[2];
-	t_text		paths;
 	t_err		e;
-	t_err		first;
-	size_t		at;
 
 	memset(s, 0, sizeof(s));
 	s[0].count = 1;
@@ -142,10 +152,169 @@ static t_err	remove_generated(t_target t, t_ctx *ctx, char *pbuf,
 	snprintf(s[1].scheme[0].theme_name, NAME_MAX_LEN, "l");
 	snprintf(s[1].scheme[1].theme_name, NAME_MAX_LEN, "d");
 	s[1].scheme[1].is_dark = true;
-	paths = text_init(pbuf, pcap);
-	e = apply_paths(t, &s[0], &paths);
+	*paths = text_init(pbuf, pcap);
+	e = apply_paths(t, &s[0], paths);
 	if (e == ERR_OK)
-		e = apply_paths(t, &s[1], &paths);
+		e = apply_paths(t, &s[1], paths);
+	return (e);
+}
+
+/* length of the deepest base dir (HOME or XDG_*) that contains path */
+static size_t	base_prefix_len(const t_ctx *ctx, const char *path)
+{
+	size_t	best;
+	t_base	b;
+
+	best = 0;
+	for (b = BASE_HOME; b < BASE_COUNT; b++)
+	{
+		size_t	n;
+
+		n = strlen(ctx->dir[b]);
+		if (n > 0 && n > best && strncmp(path, ctx->dir[b], n) == 0
+			&& path[n] == '/')
+			best = n;
+	}
+	return (best);
+}
+
+static bool	dir_seen(const t_ctx *ctx, const char *dir)
+{
+	uint32_t	i;
+
+	for (i = 0; i < ctx->ndir; i++)
+	{
+		if (strcmp(ctx->dir_miss[i], dir) == 0)
+			return (true);
+	}
+	return (false);
+}
+
+/* B7: record each missing folder above path, up to an XDG base or HOME */
+static t_err	dirs_from_path(t_ctx *ctx, const char *path)
+{
+	char		dir[PATH_MAX_LEN];
+	size_t		best;
+	char		*slash;
+	struct stat	st;
+
+	best = base_prefix_len(ctx, path);
+	snprintf(dir, sizeof(dir), "%s", path);
+	slash = strrchr(dir, '/');
+	while (slash != NULL && (size_t)(slash - dir) > best)
+	{
+		*slash = '\0';
+		if (lstat(dir, &st) == 0 || (errno != ENOENT && errno != ENOTDIR))
+			break ;
+		if (!dir_seen(ctx, dir))
+		{
+			if (ctx->ndir >= RECORD_DIRS_MAX)
+				return (ERR_NO_SPACE);
+			snprintf(ctx->dir_miss[ctx->ndir++], PATH_MAX_LEN, "%s", dir);
+		}
+		slash = strrchr(dir, '/');
+	}
+	return (ERR_OK);
+}
+
+/* B7: before t's first install, find every missing dir under its paths */
+static t_err	dirs_prepare(t_target t, t_ctx *ctx, char *pbuf, size_t pcap)
+{
+	t_record	rec;
+	t_text		paths;
+	size_t		at;
+	t_err		e;
+
+	ctx->ndir = 0;
+	e = record_load(apply_target_name(t), &rec);
+	if (e != ERR_OK)
+	{
+		install_fail(ctx, t, "cannot read record", "");
+		return (e);
+	}
+	if (rec.count > 0)
+		return (ERR_OK);
+	e = target_paths(t, pbuf, pcap, &paths);
+	if (e != ERR_OK)
+	{
+		install_fail(ctx, t, "cannot list generated files", "");
+		return (e);
+	}
+	for (at = 0; at < paths.len; at += strlen(paths.data + at) + 1)
+	{
+		e = dirs_from_path(ctx, paths.data + at);
+		if (e != ERR_OK)
+		{
+			install_fail(ctx, t, "too many missing folders", "");
+			return (e);
+		}
+	}
+	return (ERR_OK);
+}
+
+static size_t	path_depth(const char *p)
+{
+	size_t	d;
+
+	d = 0;
+	for (; *p != '\0'; p++)
+	{
+		if (*p == '/')
+			d++;
+	}
+	return (d);
+}
+
+/* B7: rmdir each recorded missing folder, deepest first; non-empty stays */
+static void	remove_dirs(const t_record *rec)
+{
+	bool		done[RECORD_DIRS_MAX];
+	uint32_t	k;
+
+	memset(done, 0, sizeof(done));
+	for (k = 0; k < rec->ndir; k++)
+	{
+		int			best;
+		size_t		best_d;
+		size_t		best_len;
+		uint32_t	j;
+
+		best = -1;
+		best_d = 0;
+		best_len = 0;
+		for (j = 0; j < rec->ndir; j++)
+		{
+			size_t	d;
+			size_t	len;
+
+			if (done[j])
+				continue ;
+			d = path_depth(rec->dir[j]);
+			len = strlen(rec->dir[j]);
+			if (best < 0 || d > best_d || (d == best_d && len > best_len))
+			{
+				best = (int)j;
+				best_d = d;
+				best_len = len;
+			}
+		}
+		if (best < 0)
+			break ;
+		done[best] = true;
+		(void)rmdir(rec->dir[best]);
+	}
+}
+
+/* B6: delete every generated file (single and pair names) and huewire* dirs */
+static t_err	remove_generated(t_target t, t_ctx *ctx, char *pbuf,
+	size_t pcap)
+{
+	t_text	paths;
+	t_err	e;
+	t_err	first;
+	size_t	at;
+
+	e = target_paths(t, pbuf, pcap, &paths);
 	if (e != ERR_OK)
 	{
 		install_fail(ctx, t, "cannot list generated files", "");
@@ -203,7 +372,9 @@ t_err	install_run(t_apply_log *log)
 	first = ERR_OK;
 	for (i = 0; i < n; i++)
 	{
-		e = APPS[order[i]].install(&APPS[order[i]], &ctx);
+		e = dirs_prepare(order[i], &ctx, ctx.buf[2], INSTALL_PATHS_CAP);
+		if (e == ERR_OK)
+			e = APPS[order[i]].install(&APPS[order[i]], &ctx);
 		if (e == ERR_OK)
 			e = install_ensure_record(&APPS[order[i]], &ctx);
 		if (first == ERR_OK)
@@ -256,6 +427,8 @@ t_err	uninstall_run(t_apply_log *log)
 		if (app_err == ERR_OK)
 			app_err = remove_generated(app->target, &ctx, pbuf,
 					INSTALL_PATHS_CAP);
+		if (app_err == ERR_OK)
+			remove_dirs(&rec);
 		if (app_err == ERR_OK)
 		{
 			app_err = record_drop(name);

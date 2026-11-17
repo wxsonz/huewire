@@ -136,6 +136,15 @@ static inline void	rt_same(const char *what, const char *app,
 
 	if (!rt_loads(what, app, &got, ERR_OK))
 		return ;
+	snprintf(msg, sizeof(msg), "%s: ndir %u, want %u", what, got.ndir,
+		want->ndir);
+	HW_CHECK(got.ndir == want->ndir, msg);
+	for (i = 0; i < want->ndir && got.ndir == want->ndir; i++)
+	{
+		snprintf(msg, sizeof(msg), "%s: dir %u differs (\"%s\", want \"%s\")",
+			what, i, got.dir[i], want->dir[i]);
+		HW_CHECK(strcmp(got.dir[i], want->dir[i]) == 0, msg);
+	}
 	snprintf(msg, sizeof(msg), "%s: count %u, want %u", what, got.count,
 		want->count);
 	HW_CHECK(got.count == want->count, msg);

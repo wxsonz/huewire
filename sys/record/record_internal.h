@@ -5,9 +5,9 @@
 
 # include "record.h"
 
-/* the most bytes a manifest can have: 8 entries of a path, three flag
-** lines, a digest and 4 values, with room to spare */
-# define RECORD_MANIFEST_MAX 70000
+/* the most bytes a manifest can have: 8 dirs and 8 entries of a path, three
+** flag lines, a digest and 4 values, with room to spare */
+# define RECORD_MANIFEST_MAX 105000
 
 t_err	record_manifest_format(const t_record *r, t_text *out);
 t_err	record_manifest_parse(const char *buf, size_t len, t_record *out);

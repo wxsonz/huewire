@@ -99,6 +99,8 @@ static t_err	flags_part(t_ctx *ctx, t_record *rec, bool *changed)
 		return (e);
 	if (rec->count >= RECORD_ENTRIES_MAX)
 		return (ERR_NO_SPACE);
+	if (rec->count == 0)
+		install_record_dirs(rec, ctx);
 	en = &rec->entry[rec->count++];
 	memset(en, 0, sizeof(*en));
 	en->nvalue = 3;

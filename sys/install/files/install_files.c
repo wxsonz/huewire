@@ -178,6 +178,7 @@ t_err	install_marker(const t_app *app, t_ctx *ctx, const char *say)
 	}
 	memset(&rec, 0, sizeof(rec));
 	rec.count = 1;
+	install_record_dirs(&rec, ctx);
 	e = record_save(name, &rec);
 	if (e != ERR_OK)
 		install_fail(ctx, app->target, "cannot save record", "");
@@ -262,6 +263,17 @@ t_err	install_undo_file(const t_undo *u)
 	return (e);
 }
 
+/* copy the missing folders collected before this app's install into a new
+** record */
+void	install_record_dirs(t_record *rec, const t_ctx *ctx)
+{
+	uint32_t	i;
+
+	rec->ndir = ctx->ndir;
+	for (i = 0; i < ctx->ndir; i++)
+		snprintf(rec->dir[i], PATH_MAX_LEN, "%s", ctx->dir_miss[i]);
+}
+
 /* an app that installed with nothing to record (a setting that was already
 ** right, a line left to the user) still gets a marker, so uninstall puts
 ** its generated files away */
@@ -277,6 +289,7 @@ t_err	install_ensure_record(const t_app *app, t_ctx *ctx)
 	{
 		memset(&rec, 0, sizeof(rec));
 		rec.count = 1;
+		install_record_dirs(&rec, ctx);
 		e = record_save(name, &rec);
 	}
 	if (e != ERR_OK)

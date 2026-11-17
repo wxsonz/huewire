@@ -32,8 +32,13 @@ static bool	record_ok(const t_record *r)
 	const t_record_entry	*e;
 	const t_record_value	*val;
 
-	if (r->count > RECORD_ENTRIES_MAX)
+	if (r->count > RECORD_ENTRIES_MAX || r->ndir > RECORD_DIRS_MAX)
 		return (false);
+	for (i = 0; i < r->ndir; i++)
+	{
+		if (!line_ok(r->dir[i], PATH_MAX_LEN) || r->dir[i][0] == '\0')
+			return (false);
+	}
 	for (i = 0; i < r->count; i++)
 	{
 		e = &r->entry[i];
@@ -61,7 +66,10 @@ t_err	record_manifest_format(const t_record *r, t_text *out)
 	/* 1. nothing that would not read back */
 	if (!record_ok(r))
 		return (ERR_BAD_INPUT);
-	/* 2. each entry: file, existed, orig, wrote, then its values */
+	/* 2. missing folders before the first entry */
+	for (i = 0; i < r->ndir; i++)
+		text_putf(out, "dir %s\n", r->dir[i]);
+	/* 3. each entry: file, existed, orig, wrote, then its values */
 	for (i = 0; i < r->count; i++)
 	{
 		e = &r->entry[i];
@@ -155,6 +163,19 @@ static t_err	value_parse(const char *rest, size_t rn, t_record_entry *e)
 	return (ERR_OK);
 }
 
+/* "dir <path>" before the first file: one missing folder */
+static t_err	dir_parse(const char *rest, size_t rn, t_record *r,
+			t_stage stage)
+{
+	if (stage != STAGE_NONE || r->ndir == RECORD_DIRS_MAX
+		|| rest == NULL || rn == 0 || rn >= PATH_MAX_LEN)
+		return (ERR_BAD_INPUT);
+	memcpy(r->dir[r->ndir], rest, rn);
+	r->dir[r->ndir][rn] = '\0';
+	r->ndir++;
+	return (ERR_OK);
+}
+
 /* "file" opens the next entry; "file <path>" too, with its path */
 static t_err	file_parse(const char *rest, size_t rn, t_record *r,
 			t_stage *stage)
@@ -181,6 +202,8 @@ static t_err	line_apply(const char *line, size_t n, t_record *r,
 	t_rest			rest;
 
 	e = &r->entry[r->count > 0 ? r->count - 1 : 0];
+	if (keyword(line, n, "dir", &rest))
+		return (dir_parse(rest.s, rest.n, r, *stage));
 	if (keyword(line, n, "file", &rest))
 		return (file_parse(rest.s, rest.n, r, stage));
 	if (keyword(line, n, "existed", &rest) && *stage == STAGE_FILE)
