@@ -51,7 +51,8 @@
    (same theme, same maths). Look at Ghostty, tmux, nvim, yazi, fuzzel, mako, a Claude
    Code session, Hermes, Spotify (`spicetify apply` once) and KDE.
 8. **Try it.** `huewire next`, `prev`, `preview "Rose Pine" --tier live`, `revert`,
-   `current`. Then the window when g-14 is in: `build/gui/huewire-window`.
+   `current`. Then the window when g-14 is in: `make install` (into `~/.local`), then
+   type `huewire` in fuzzel; it opens as the drawer. Rerun `make install` after updates.
 9. **Approve, or go back.** Back: `huewire uninstall`; undo step 6; restore step 0's
    tarball; `systemctl --user enable --now gcs.path`; `python3 -m gcs sync` in
    `~/_dot/ghostty_colour_sync`.

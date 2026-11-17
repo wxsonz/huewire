@@ -3,9 +3,10 @@
 # (when the GUI is built: GUI=ON, the default; GUI=OFF without Qt), the
 # column and style checks and the size check.
 JOBS ?= $(shell tests/lib/cpus)
+PREFIX ?= $(HOME)/.local
 GUI ?= ON
 
-.PHONY: build build-nogui test asan lint columns style check clean
+.PHONY: build build-nogui install test asan lint columns style check clean
 
 build:
 	cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWITH_GUI=$(GUI)
@@ -14,6 +15,10 @@ build:
 build-nogui:
 	cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWITH_GUI=OFF
 	cmake --build build -j $(JOBS)
+
+# huewire, huewire-window and the launcher entry into PREFIX (bin/, share/)
+install: build
+	cmake --install build --prefix $(PREFIX)
 
 test: build
 	ctest --test-dir build --output-on-failure -j $(JOBS)

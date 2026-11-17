@@ -23,3 +23,10 @@ endif()
 
 add_executable(huewire-window ${CMAKE_CURRENT_SOURCE_DIR}/bridge/main.cpp)
 target_link_libraries(huewire-window PRIVATE hw_gui)
+
+# make install (PREFIX ~/.local by default): the window and its launcher
+# entry, so a launcher such as fuzzel finds it by name
+include(GNUInstallDirs)
+install(TARGETS huewire-window RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/huewire-window.desktop
+	DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

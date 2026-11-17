@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=huewire
+GenericName=Theme browser
+Comment=Scroll through terminal themes; the desktop recolours live
+Exec=huewire-window
+Icon=preferences-desktop-color
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=theme;colour;color;palette;ghostty;

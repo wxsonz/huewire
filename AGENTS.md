@@ -20,7 +20,8 @@ Differences from the book:
 
 ## Run and check
 - build: `make build` (`make build-nogui` or `GUI=OFF` without Qt); the command:
-  `build/cli/huewire`, the window: `build/gui/huewire-window`
+  `build/cli/huewire`, the window: `build/gui/huewire-window`; `make install` puts both and the
+  launcher entry (`huewire-window.desktop`) under `~/.local`
 - check everything: `make check` (build with -Werror, every test, ASan/UBSan, qmllint,
   columns, style, sizes). The `sclaude team` and `sclaude swarm` gates run it.
 - one folder's tests: `ctest --test-dir build -R '^core/colour/'`
