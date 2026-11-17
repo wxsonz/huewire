@@ -66,13 +66,9 @@ static double	catalog_offset(double hue_deg, t_tint t)
 
 t_tint	catalog_tint(t_rgb bg, double *hue_deg)
 {
-	t_lch		lch;
-	bool		neutral;
-	double		hue;
-	double		best;
-	double		d;
-	uint32_t	i;
-	t_tint		tint;
+	t_lch	lch;
+	double	hue;
+	t_tint	tint;
 
 	/* 1. the hue in degrees, in [0, 360) */
 	lch = colour_to_oklch(bg);
@@ -83,6 +79,11 @@ t_tint	catalog_tint(t_rgb bg, double *hue_deg)
 		hue = 0.0;
 	*hue_deg = hue;
 	/* 2. the row of its kind whose start is the nearest one below the hue */
+	bool		neutral;
+	double		best;
+	double		d;
+	uint32_t	i;
+
 	neutral = lch.c < CATALOG_NEUTRAL_CHROMA;
 	tint = neutral ? TINT_WARM : TINT_RED;
 	best = 360.0;
@@ -123,11 +124,11 @@ static int	catalog_compare(const void *pa, const void *pb)
 
 void	catalog_sort(t_item *items, uint32_t n)
 {
-	uint32_t	i;
-
 	if (n == 0)
 		return ;
 	/* 1. each item's tint and hue */
+	uint32_t	i;
+
 	for (i = 0; i < n; i++)
 		items[i].tint = catalog_tint(items[i].bg, &items[i].hue_deg);
 	/* 2. sort in browse order */

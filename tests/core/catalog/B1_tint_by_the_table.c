@@ -8,22 +8,19 @@
 
 #define PI 3.14159265358979323846
 
-/* the colour at (l, c, hue in degrees), and what colour_to_oklch reads
-** back from its 8-bit channels: c and hue_deg */
-static t_rgb	b1_make(double l, double c, double hue, double *rc,
-	double *rhue)
+/* the colour at (0.6, c, hue in degrees), and what colour_to_oklch reads
+** back from its 8-bit channels (h in degrees) */
+static t_rgb	b1_make(double c, double hue, t_lch *back)
 {
 	t_lch	in;
-	t_lch	back;
 	t_rgb	rgb;
 
-	in.l = l;
+	in.l = 0.6;
 	in.c = c;
 	in.h = hue * PI / 180.0;
 	rgb = colour_from_oklch(in);
-	back = colour_to_oklch(rgb);
-	*rc = back.c;
-	*rhue = fmod(back.h * 180.0 / PI + 360.0, 360.0);
+	*back = colour_to_oklch(rgb);
+	back->h = fmod(back->h * 180.0 / PI + 360.0, 360.0);
 	return (rgb);
 }
 
@@ -59,20 +56,20 @@ static const t_edge	EDGES[] = {
 static void	b1_edge(double at, double off, t_tint want)
 {
 	t_rgb	rgb;
-	double	c;
-	double	hue;
+	t_lch	back;
 	double	got_hue;
 	t_tint	got;
 	char	msg[160];
 
-	rgb = b1_make(0.6, 0.05, at + off + 360.0, &c, &hue);
-	HW_CHECK(b1_side(hue, at, 180.0) == (off > 0 ? 1 : -1),
+	rgb = b1_make(0.05, at + off + 360.0, &back);
+	HW_CHECK(b1_side(back.h, at, 180.0) == (off > 0 ? 1 : -1),
 		"b1: the 8-bit colour stayed on its side of the boundary");
 	got = catalog_tint(rgb, &got_hue);
 	snprintf(msg, sizeof(msg), "boundary %g, %+g deg: got %s, want %s", at,
 		off, catalog_tint_name(got), catalog_tint_name(want));
 	HW_CHECK(got == want, msg);
-	HW_CHECK(fabs(got_hue - hue) < 1e-9 && got_hue >= 0.0 && got_hue < 360.0,
+	HW_CHECK(fabs(got_hue - back.h) < 1e-9 && got_hue >= 0.0
+		&& got_hue < 360.0,
 		"b1: hue_deg is the OKLCH hue in degrees, in [0, 360)");
 }
 
@@ -80,17 +77,16 @@ static void	b1_edge(double at, double off, t_tint want)
 static void	b1_neutral(double hue, t_tint want)
 {
 	t_rgb	rgb;
-	double	c;
-	double	rhue;
+	t_lch	back;
 	double	got_hue;
 	t_tint	got;
 	char	msg[160];
 
-	rgb = b1_make(0.6, 0.018, hue, &c, &rhue);
-	HW_CHECK(c < 0.02, "b1: the neutral stayed under chroma 0.02");
+	rgb = b1_make(0.018, hue, &back);
+	HW_CHECK(back.c < 0.02, "b1: the neutral stayed under chroma 0.02");
 	got = catalog_tint(rgb, &got_hue);
 	snprintf(msg, sizeof(msg), "neutral at hue %g (read %g): got %s, want %s",
-		hue, rhue, catalog_tint_name(got), catalog_tint_name(want));
+		hue, back.h, catalog_tint_name(got), catalog_tint_name(want));
 	HW_CHECK(got == want, msg);
 }
 
