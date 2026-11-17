@@ -16,8 +16,10 @@ Reads TOML-subset text and calls back once for every value in it.
   array, the array's key), `parent` (for an entry of an inline table,
   or an element of an array inside one, that table's key, else NULL), `kind` (TOML_STRING, TOML_BOOL, TOML_INT,
   TOML_ARRAY, TOML_TABLE: the opening of an array or inline table), the
-  decoded `str`, `num`, `boolean`, and its `line` (1-based). Pointers
-  are valid during the call only.
+  decoded `str`, `num`, `boolean`, its `line` (1-based), and `header`:
+  the line of the `[table]`/`[[table]]` header it is under, 0 at the top
+  level (so each `[[table]]` element is told apart). Pointers are valid
+  during the call only.
 
 ## Uses
 - `core/types.h`; `core/text/`

@@ -36,8 +36,8 @@ Turns huewire's config text into a t_config (core/toml reads it).
   under another table header, is parsed and ignored (gcs's `targets`).
 - **B6** Each `[[hermes_skins]]` element is the next skin (skin[1] on):
   its `home`, `skin` (both required) and `keep`; other keys ignored. An
-  element starts at the table's first key and at a key the current one
-  has (twice under one header is core/toml's "set twice"). No home or
+  element is everything under one header (core/toml's `header` line);
+  a header with no keys adds nothing. No home or
   skin, over HERMES_SKINS_MAX skins or HERMES_KEEP_MAX keeps, or a value
   too long for its field: ERR_BAD_INPUT.
 - **B3** A config written like gcs's (comments after values, quoted `~/`
