@@ -5,12 +5,12 @@
 [ -w /dev/full ] || hw_skip "no writable /dev/full"
 hw_session
 # the test's own theme, so dump has something to print without the system's
-export XDG_DATA_DIRS=$HW_SESSION/share:/usr/share
+export XDG_DATA_DIRS=$HW_SESSION/share
 THEMES=$HW_SESSION/share/ghostty/themes
 mkdir -p "$THEMES"
 printf 'background = #101010\nforeground = #e0e0e0\npalette = 4=#3070c0\n' \
 	>"$THEMES/hw-b5"
-# set, preview, revert and current work on tmux and yazi, with a choice saved
+# set, preview, revert, current, list, next and prev work on tmux and yazi, with a choice saved
 mkdir -p "$XDG_CONFIG_HOME/huewire"
 printf 'targets = ["tmux", "yazi"]\n' >"$XDG_CONFIG_HOME/huewire/config.toml"
 fail=0
@@ -34,7 +34,8 @@ check() {
 # the same commands work when stdout can be written: the failure is stdout's
 "$HUEWIRE" --version >/dev/null 2>&1 || { echo "B5: --version fails with a good stdout"; fail=1; }
 "$HUEWIRE" dump hw-b5 >/dev/null 2>&1 || { echo "B5: dump hw-b5 fails with a good stdout"; fail=1; }
-for cmd in "set hw-b5" "preview hw-b5" "revert" "current" "current --json"; do
+for cmd in "set hw-b5" "preview hw-b5" "revert" "current" "current --json" \
+	"list" "list --json" "next" "prev"; do
 	# shellcheck disable=SC2086
 	"$HUEWIRE" $cmd >/dev/null 2>&1 || { echo "B5: $cmd fails with a good stdout"; fail=1; }
 done
@@ -50,6 +51,10 @@ for how in full closed; do
 	check "$how" revert
 	check "$how" current
 	check "$how" current --json
+	check "$how" list
+	check "$how" list --json
+	check "$how" next
+	check "$how" prev
 done
 
 # must not: a usage error writes nothing on stdout, so it stays exit 2
