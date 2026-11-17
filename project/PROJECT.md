@@ -131,9 +131,6 @@ each one (WORK-4). The board itself is printed: `team/bin/board`
   as a failed reload, exit 6. To settle with `set` (g-11).
 - apply: the scheme's accent comes from `--accent`, not config.toml's
   `accent` (only claude's default account reads it). `set` (g-11) uses it.
-- tests: core/toml/B3_caps_under_0_2s fails under `make asan` when the
-  machine is busy (0.205 s for a 0.2 s bound, 2026-11-17); a QA card
-  will scale or drop the bound under ASan.
 
 ## Test gaps (TEAM-22)
 Behaviours a fixer found with no test. Each goes on QA's next card for
