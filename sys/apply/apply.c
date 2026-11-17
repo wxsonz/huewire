@@ -78,15 +78,6 @@ const char	*apply_target_name(t_target t)
 	return (TARGET_NAMES[t]);
 }
 
-/* B11: not built yet: the swarm task builds it */
-t_err	apply_paths(t_target t, const t_schemes *s, t_text *paths)
-{
-	(void)t;
-	(void)s;
-	(void)paths;
-	return (ERR_NOT_BUILT);
-}
-
 /* the folder of every XDG base (not BASE_HOME), each in its own row of buf.
 ** A base with no folder (no HOME to default from) stays NULL: the target
 ** refuses the run if it needs that base. */
@@ -489,7 +480,9 @@ static void	skins_free(char *text[HERMES_SKINS_MAX])
 		free(text[i]);
 }
 
-t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
+/* everything apply_run and apply_paths share, up to the render: the
+** config, the folders, the target's inputs and the render buffer */
+typedef struct s_job
 {
 	t_target_in	in;
 	t_config	cfg;
@@ -499,13 +492,28 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	t_kde_in	kde;
 	char		*panel_buf;
 	char		*buf;
-	t_render	r;
-	t_err		e;
+}	t_job;
 
-	assert(t < TARGET_COUNT && "apply_run: not a target");
-	assert(log != NULL && "apply_run: log is NULL");
-	/* 1. the config: a refusal ends the run, config_load told why */
-	e = config_load(&cfg, &log->err);
+/* frees what job_open allocated; free(NULL) does nothing */
+static void	job_close(t_job *job)
+{
+	free(job->buf);
+	free(job->panel_buf);
+	skins_free(job->text);
+}
+
+/* steps 1-3 and the render buffer of a run: the config (a refusal ends it,
+** config_load told why), the folders, hermes/spicetify/kde's existing state,
+** then the buffer. They read before any render, so a refusal writes nothing.
+** On an error everything is already freed; else the caller job_closes. */
+static t_err	job_open(t_job *job, t_target t, const t_schemes *s,
+					t_apply_log *log)
+{
+	char	ini[PATH_MAX_LEN + 32];
+	t_err	e;
+
+	/* 1. the config */
+	e = config_load(&job->cfg, &log->err);
 	if (e != ERR_OK)
 	{
 		/* config_load's line has no newline; every log line ends in one */
@@ -514,67 +522,165 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 		return (e);
 	}
 	/* 2. the folders the target may use */
-	memset(&in, 0, sizeof(in));
-	memset(text, 0, sizeof(text));
-	panel_buf = NULL;
-	in.schemes = s;
-	in.cfg = &cfg;
-	in.pair_side = SIDE_DARK;
-	if (cfg.kde_side == SIDE_LIGHT)
-		in.pair_side = SIDE_LIGHT;
-	in.dir[BASE_HOME] = getenv("HOME");
-	e = dirs_resolve(dirs, &in);
+	memset(&job->in, 0, sizeof(job->in));
+	memset(job->text, 0, sizeof(job->text));
+	job->panel_buf = NULL;
+	job->buf = NULL;
+	job->in.schemes = s;
+	job->in.cfg = &job->cfg;
+	job->in.pair_side = SIDE_DARK;
+	if (job->cfg.kde_side == SIDE_LIGHT)
+		job->in.pair_side = SIDE_LIGHT;
+	job->in.dir[BASE_HOME] = getenv("HOME");
+	e = dirs_resolve(job->dirs, &job->in);
 	if (e != ERR_OK)
 	{
 		text_putf(&log->err, "huewire: %s: cannot find its folders\n",
 			TARGET_NAMES[t]);
 		return (e);
 	}
-	/* 3. hermes, spicetify and kde read their existing state before any
-	** render, so a refusal here writes nothing */
-	char	ini[PATH_MAX_LEN + 32];
-
+	/* 3. hermes, spicetify and kde read their existing state */
 	e = ERR_OK;
 	if (t == TARGET_HERMES)
-		e = hermes_inputs(&in, text, &comp, log);
-	else if (t == TARGET_SPICETIFY && in.dir[BASE_CONFIG] != NULL)
+		e = hermes_inputs(&job->in, job->text, &job->comp, log);
+	else if (t == TARGET_SPICETIFY && job->in.dir[BASE_CONFIG] != NULL)
 	{
 		snprintf(ini, sizeof(ini), "%s/spicetify/config-xpui.ini",
-			in.dir[BASE_CONFIG]);
-		e = prev_read(t, ini, &text[0], log);
-		in.prev[0] = text[0];
+			job->in.dir[BASE_CONFIG]);
+		e = prev_read(t, ini, &job->text[0], log);
+		job->in.prev[0] = job->text[0];
 	}
 	else if (t == TARGET_KDE)
-		e = kde_inputs(&in, &kde, &panel_buf, log);
+		e = kde_inputs(&job->in, &job->kde, &job->panel_buf, log);
+	/* 4. the render buffer */
+	if (e == ERR_OK)
+	{
+		job->buf = malloc(APPLY_RENDER_CAP);
+		if (job->buf == NULL)
+		{
+			text_putf(&log->err, "huewire: %s: out of memory\n",
+				TARGET_NAMES[t]);
+			e = ERR_NO_SPACE;
+		}
+	}
 	if (e != ERR_OK)
-	{
-		free(panel_buf);
-		skins_free(text);
-		return (e);
-	}
-	/* 4. render into a buffer that is freed on every path below */
-	buf = malloc(APPLY_RENDER_CAP);
-	if (buf == NULL)
-	{
-		free(panel_buf);
-		skins_free(text);
-		text_putf(&log->err, "huewire: %s: out of memory\n", TARGET_NAMES[t]);
-		return (ERR_NO_SPACE);
-	}
+		job_close(job);
+	return (e);
+}
+
+/* renders the target into job->buf (kde: the slot B10 picks); a failure
+** is told in log->err */
+static t_err	job_render(t_job *job, t_target t, t_render *r,
+					t_apply_log *log)
+{
+	t_err	e;
+
 	if (t == TARGET_KDE)
-		e = kde_render_slot(&in, &kde, buf, &r);
+		e = kde_render_slot(&job->in, &job->kde, job->buf, r);
 	else
 	{
-		r = render_init(buf, APPLY_RENDER_CAP);
-		e = target_render(t, &in, &r);
+		*r = render_init(job->buf, APPLY_RENDER_CAP);
+		e = target_render(t, &job->in, r);
 	}
 	if (e != ERR_OK)
 		text_putf(&log->err, "huewire: %s: cannot render\n", TARGET_NAMES[t]);
-	/* 5. write the files; run actions when one changed or must_act */
+	return (e);
+}
+
+/* 1 when path is already one of paths' NUL-terminated entries */
+static bool	paths_has(const t_text *paths, const char *path)
+{
+	size_t	at;
+
+	for (at = 0; at < paths->len; at += strlen(paths->data + at) + 1)
+		if (strcmp(paths->data + at, path) == 0)
+			return (true);
+	return (false);
+}
+
+/* adds each of r's file paths to paths, a NUL after each, new ones only */
+static void	paths_add(t_text *paths, const t_render *r)
+{
+	uint32_t	i;
+
+	for (i = 0; i < r->nfiles; i++)
+	{
+		const char	*path;
+
+		path = render_path(r, i);
+		if (!paths_has(paths, path))
+			text_putn(paths, path, strlen(path) + 1);
+	}
+}
+
+/* B11: the files apply_run would write, without writing. hermes's files are
+** the user's skins: none. kde: both slots, since which one shows is decided
+** by what is on disk. */
+t_err	apply_paths(t_target t, const t_schemes *s, t_text *paths)
+{
+	char		out_buf[256];
+	char		err_buf[1024];
+	t_apply_log	log;
+	t_job		job;
+	t_render	r;
+	t_err		e;
+
+	assert(t < TARGET_COUNT && "apply_paths: not a target");
+	assert(paths != NULL && "apply_paths: paths is NULL");
+	/* 1. hermes lists nothing, so it reads nothing */
+	if (t == TARGET_HERMES)
+		return (ERR_OK);
+	/* 2. the same steps as apply_run up to the render; what it would say
+	** has nowhere to go */
+	log.out = text_init(out_buf, sizeof(out_buf));
+	log.err = text_init(err_buf, sizeof(err_buf));
+	log.reload_failed = false;
+	e = job_open(&job, t, s, &log);
+	if (e != ERR_OK)
+		return (e);
+	/* 3. render and list; kde renders each slot */
+	if (t == TARGET_KDE)
+	{
+		uint32_t	slot;
+
+		for (slot = KDE_SLOT_A; slot <= KDE_SLOT_B && e == ERR_OK; slot++)
+		{
+			job.kde.slot = slot;
+			r = render_init(job.buf, APPLY_RENDER_CAP);
+			e = kde_render(&job.in, &r);
+			if (e == ERR_OK)
+				paths_add(paths, &r);
+		}
+	}
+	else
+	{
+		e = job_render(&job, t, &r, &log);
+		if (e == ERR_OK)
+			paths_add(paths, &r);
+	}
+	job_close(&job);
+	if (e == ERR_OK && paths->full)
+		return (ERR_NO_SPACE);
+	return (e);
+}
+
+t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
+{
+	t_job		job;
+	t_render	r;
 	bool		changed;
 	bool		act;
 	uint32_t	a;
+	t_err		e;
 
+	assert(t < TARGET_COUNT && "apply_run: not a target");
+	assert(log != NULL && "apply_run: log is NULL");
+	/* 1. the config, folders, inputs and buffer; 2. the render */
+	e = job_open(&job, t, s, log);
+	if (e != ERR_OK)
+		return (e);
+	e = job_render(&job, t, &r, log);
+	/* 3. write the files; run actions when one changed or must_act */
 	changed = false;
 	if (e == ERR_OK)
 		e = files_put(&r, t, log, &changed);
@@ -586,12 +692,10 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 		for (a = 0; a < r.nactions; a++)
 			action_run(&r, a, t, log);
 		if (t == TARGET_SPICETIFY && !log->reload_failed)
-			spicetify_live(&in, log);
-		if (t == TARGET_KDE && cfg.kde_wallpaper)
-			kde_wallpaper(&in, log);
+			spicetify_live(&job.in, log);
+		if (t == TARGET_KDE && job.cfg.kde_wallpaper)
+			kde_wallpaper(&job.in, log);
 	}
-	free(buf);
-	free(panel_buf);
-	skins_free(text);
+	job_close(&job);
 	return (e);
 }
