@@ -57,5 +57,4 @@ exit codes); every `CMakeLists.txt`, the `Makefile`, `tests/lib/`.
   the swarm builds them (`.swarm/`, `sclaude board`). g-12 install/uninstall: next.
   g-13 to g-15: ideas.
 - Goals in full: `docs/project/GOALS.md`. History: `docs/project/JOURNAL.md`. Known problems
-  and test gaps from v1: `docs/project/PROJECT.md`. Branch `fix-config-01` is superseded
-  (core/toml caps keys per table at 256 on main).
+  and test gaps from v1: `docs/project/PROJECT.md`.
