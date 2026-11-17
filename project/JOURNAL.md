@@ -219,3 +219,16 @@
   (nvim_tier1), apply-05; workers: config nvim_tier1 (haiku), nvimdata
   gen.py + huewire.lua (sonnet), nvim (sonnet), apply-05 (haiku).
 - note: core/toml is at 800/800 lines; core/config is 157.
+
+## 2026-11-17 08:20  g-07 target: nvim (plan)
+- the human: mission open again; "finish this project, adapt the team to
+  usg" (claude-a/b/c, agy, model, effort). Roster by quota, design
+  usage-nov17: claude-a out (week 97%); claude-c back 08:59; claude-b
+  keeps the manager; worker-1/2 Gemini 4 Hydrogen (agy; benchmark
+  88/89 vs Sonnet 89/89 on a g-07-shaped card); qa-1 Opus through agy.
+  Hydrogen cards carry an explicit finish line.
+- plan (the top was written 2026-11-14, e0b8bb9): branch apply-05 with
+  TARGET_NVIM. Cards: ref-04 (gcs_ref nvim, HW_GCS_TIER1; worker-1);
+  QA then worker for nvimdata-01 (gen.py, tables.c, huewire.lua;
+  reasoning), nvim-01 (reasoning), config-03 (nvim_tier1; routine),
+  apply-05 (routine). Inside LIMITS: approved by the manager.
