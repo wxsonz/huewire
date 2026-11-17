@@ -23,13 +23,14 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
   - `parse <file>`, `raw <theme>`: `parse_lines` of the file, or
     `extract(theme_override=theme)["single"]`, as sorted JSON.
   - `render <target> <accent> <home> <outdir> <theme>`: gcs's
-    `<target>.render(schemes)` with HOME=`<home>` (never made by gcs_ref;
-    claude and hermes read there), each file written to `<outdir>/<its
-    path relative to home>`; `<theme>` may be `light:A,dark:B`. With
-    `HW_GCS_CONFIG=<file>` that file is gcs's config.toml. nvim's render is
-    `render(schemes, scheme.digest(schemes), use_tier1)`, use_tier1
-    from `HW_GCS_TIER1` (0/1, default 1). `HERMES_HOME` is unset in the
-    session unless `HW_GCS_HERMES_HOME` sets it.
+    `<target>.render(schemes)` with HOME=`<home>` (never made by gcs_ref),
+    each file at `<outdir>/<path relative to home>` (one in a session XDG
+    folder as under `<home>/.config`, `.local/share` or `.cache`);
+    `<theme>` may be `light:A,dark:B`. `HW_GCS_CONFIG=<file>`: gcs's
+    config.toml. nvim: `HW_GCS_TIER1` (0/1, default 1). `HERMES_HOME`
+    unset unless `HW_GCS_HERMES_HOME` sets it.
+  - `spicetify-js <accent> <theme>`: gcs's `spicetify.live_js` of the
+    side `kde.pick` takes (`HW_GCS_CONFIG` as for `render`).
   - `renders <target> <accent> <home>`: the same for every theme, cached
     in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
     another home exits 1); prints that folder.
@@ -47,14 +48,13 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
   without a theme, or anything that starts a process.
 - **B3** When `$HW_GCS/gcs/` is missing, every mode exits 77 with a line
   saying so.
-- **B4** `schemes` reuses files already in `$HW_REF` and writes each
-  new one atomically (temporary file, rename), so tests can run at once.
-  819 themes take under 30 s.
+- **B4** `schemes` reuses files in `$HW_REF` and writes each new one
+  atomically, so tests can run at once; 819 themes take under 30 s.
 - **B5** Nothing outside its temporary session and `$HW_REF` changes.
+
 ## Rules here
 - Python 3.11+ (standard library only), bash, C17 (`hwtest.h`).
 
 ## Done when
-- `python3 -I tests/lib/gcs_ref.py scheme "Catppuccin Mocha" blue` prints
-  gcs's JSON; `make check` passes
-- only tests/lib/ changes (in a swarm: the task's OWN line)
+- `gcs_ref.py scheme "Catppuccin Mocha" blue` prints gcs's JSON;
+  `make check` passes; only tests/lib/ changes

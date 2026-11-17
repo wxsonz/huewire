@@ -9,6 +9,7 @@
 #include "../../core/nvim/nvim.h"
 #include "../../core/render/render.h"
 #include "../../core/scheme/scheme.h"
+#include "../../core/spicetify/spicetify.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
 #include "../../core/yazi/yazi.h"
@@ -36,6 +37,7 @@ static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_CLAUDE] = "claude",
 	[TARGET_NVIM] = "nvim",
 	[TARGET_HERMES] = "hermes",
+	[TARGET_SPICETIFY] = "spicetify",
 };
 
 /* BASE_HOME is $HOME, not an XDG folder: apply_run sets it itself, and
@@ -105,6 +107,8 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 			return (nvim_render(in, r));
 		case TARGET_HERMES:
 			return (hermes_render(in, r));
+		case TARGET_SPICETIFY:
+			return (spicetify_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}

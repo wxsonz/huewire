@@ -11,13 +11,19 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
   render <target> <accent> <home> <outdir> <theme>
                        gcs's <target>.render(schemes) with HOME=<home> (never
                        made here; <home> may exist), each file written to
-                       <outdir>/<its path relative to home>; <theme> may be
+                       <outdir>/<its path relative to home> (a file in a
+                       session XDG folder: as under <home>/.config,
+                       .local/share or .cache); <theme> may be
                        gcs's "light:A,dark:B"
   renders <target> <accent> <home>
                        that, for every theme in $HW_THEMES, into
                        $HW_REF/render/<target>/<accent>/<theme>/ (for nvim,
                        $HW_REF/render/nvim/tier1-{0,1}/<accent>/<theme>/);
                        not for the targets that read the config (claude, hermes)
+
+  spicetify-js <accent> <theme>
+                       gcs's spicetify.live_js(kde.pick(schemes, cfg)) and a
+                       newline: the DevTools expression; <theme> as render's
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
 HW_REF (where `schemes` and `renders` write), HW_THEMES (default
@@ -55,6 +61,7 @@ TARGETS = (
     "claude",
     "nvim",
     "hermes",
+    "spicetify",
 )
 
 # The targets above that read gcs's config.toml, so `renders` can't cache them
@@ -253,15 +260,39 @@ def target_render(target, scheme, use_tier1):
     return fn
 
 
+# The session's XDG folders aren't under home; a file gcs renders in one is
+# written where that folder would be under a home with the XDG defaults.
+XDG_AS_HOME = (
+    ("XDG_CONFIG_HOME", ".config"),
+    ("XDG_DATA_HOME", ".local/share"),
+    ("XDG_CACHE_HOME", ".cache"),
+)
+
+
+def home_relative(path, home):
+    """path relative to home, or to the session XDG folder it is under, as
+    that folder's default under home; None when it is under neither."""
+    path = Path(path)
+    for name, under_home in XDG_AS_HOME:
+        try:
+            return Path(under_home) / path.relative_to(os.environ[name])
+        except ValueError:
+            pass
+    try:
+        return path.relative_to(home)
+    except ValueError:
+        return None
+
+
 def rendered_files(render, schemes, home):
     """{path relative to home: text}: what gcs would write, without writing it."""
     files = {}
     for path, text in render(schemes).items():
-        try:
-            files[Path(path).relative_to(home)] = text
-        except ValueError:
+        rel = home_relative(path, home)
+        if rel is None:
             print(f"gcs_ref: gcs renders '{path}', which is not under home '{home}'", file=sys.stderr)
             sys.exit(1)
+        files[rel] = text
     return files
 
 
@@ -330,11 +361,21 @@ def renders_mode(extract, scheme, target, accent, home, use_tier1):
     print(accent_dir)
 
 
+def spicetify_js_mode(extract, scheme, accent, theme):
+    check_accent(scheme, accent)
+    schemes = build_schemes(extract, scheme, theme, accent)
+    spicetify = importlib.import_module("gcs.targets.spicetify")
+    kde = importlib.import_module("gcs.targets.kde")
+    load_config = importlib.import_module("gcs.util").load_config
+    print(spicetify.live_js(kde.pick(schemes, load_config())))
+
+
 def main(argv):
     if not argv:
         usage()
     mode, args = argv[0], argv[1:]
-    arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1, "render": 5, "renders": 3}
+    arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1, "render": 5, "renders": 3,
+             "spicetify-js": 2}
     if mode not in arity or len(args) != arity[mode]:
         usage()
     if mode in ("render", "renders") and args[0] not in TARGETS:
@@ -344,7 +385,7 @@ def main(argv):
         print(f"gcs_ref: target '{args[0]}' reads the config, so `renders` can't cache it; use `render`",
               file=sys.stderr)
         sys.exit(EXIT_USAGE)
-    config = os.environ.get("HW_GCS_CONFIG") if mode == "render" else None
+    config = os.environ.get("HW_GCS_CONFIG") if mode in ("render", "spicetify-js") else None
     if config and not os.path.isfile(config):
         print(f"gcs_ref: HW_GCS_CONFIG '{config}' is not a file", file=sys.stderr)
         sys.exit(EXIT_USAGE)
@@ -356,7 +397,7 @@ def main(argv):
         print(f"skipped: no gcs at '{gcs_dir}' (HW_GCS)")
         sys.exit(EXIT_SKIP)
 
-    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1}.get(mode)
+    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0}.get(mode)
     accent = "blue" if accent is None else args[accent]
     # gcs computes the paths it renders at import, from HOME
     home = os.path.abspath(args[2]) if mode in ("render", "renders") else None
@@ -376,6 +417,8 @@ def main(argv):
         schemes_mode(extract, scheme, args[0])
     elif mode == "render":
         render_mode(extract, scheme, args[0], args[1], home, args[3], args[4], use_tier1)
+    elif mode == "spicetify-js":
+        spicetify_js_mode(extract, scheme, args[0], args[1])
     else:
         renders_mode(extract, scheme, args[0], args[1], home, use_tier1)
 

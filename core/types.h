@@ -192,9 +192,10 @@ typedef struct s_config
 /* what every target renders from (core/<target>/CONTRACT.md).
 ** pair_side: for an app with no light/dark of its own, the side of a pair
 ** it uses (gcs's kde_side): SIDE_LIGHT, else SIDE_DARK (so 0 means dark).
-** prev[i]: the text of cfg->skin[i]'s file now (NULL: no file), and
-** companion: the other side's scheme from hermes_<side>_theme (NULL:
-** derive it); only hermes reads them (sys/apply fills them) */
+** prev[i]: for hermes, the text of cfg->skin[i]'s file now (NULL: no
+** file); for spicetify, prev[0] is spicetify's config-xpui.ini (NULL: no
+** file). companion: the other side's scheme from hermes_<side>_theme
+** (NULL: derive it); only hermes reads it. sys/apply fills them. */
 typedef struct s_target_in
 {
 	const t_schemes	*schemes;
@@ -251,6 +252,7 @@ typedef enum e_target
 	TARGET_CLAUDE,
 	TARGET_NVIM,
 	TARGET_HERMES,
+	TARGET_SPICETIFY,
 	TARGET_COUNT
 }	t_target;
 
