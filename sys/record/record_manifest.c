@@ -87,24 +87,31 @@ t_err	record_manifest_format(const t_record *r, t_text *out)
 	return (ERR_OK);
 }
 
+/* what follows a line's first word: NULL for the bare word */
+typedef struct s_rest
+{
+	const char	*s;
+	size_t		n;
+}	t_rest;
+
 /* 1 when the line is kw, or kw and a space and more; *rest is what follows
-** the space (NULL for the bare word) and *rn its length */
+** the space */
 static bool	keyword(const char *line, size_t n, const char *kw,
-			const char **rest, size_t *rn)
+			t_rest *rest)
 {
 	size_t	klen;
 
 	klen = strlen(kw);
 	if (n < klen || memcmp(line, kw, klen) != 0)
 		return (false);
-	*rest = NULL;
-	*rn = 0;
+	rest->s = NULL;
+	rest->n = 0;
 	if (n == klen)
 		return (true);
 	if (line[klen] != ' ')
 		return (false);
-	*rest = line + klen + 1;
-	*rn = n - klen - 1;
+	rest->s = line + klen + 1;
+	rest->n = n - klen - 1;
 	return (true);
 }
 
@@ -171,34 +178,33 @@ static t_err	line_apply(const char *line, size_t n, t_record *r,
 			t_stage *stage)
 {
 	t_record_entry	*e;
-	const char		*rest;
-	size_t			rn;
+	t_rest			rest;
 
 	e = &r->entry[r->count > 0 ? r->count - 1 : 0];
-	if (keyword(line, n, "file", &rest, &rn))
-		return (file_parse(rest, rn, r, stage));
-	if (keyword(line, n, "existed", &rest, &rn) && *stage == STAGE_FILE)
+	if (keyword(line, n, "file", &rest))
+		return (file_parse(rest.s, rest.n, r, stage));
+	if (keyword(line, n, "existed", &rest) && *stage == STAGE_FILE)
 	{
 		*stage = STAGE_EXISTED;
-		return (flag_parse(rest, rn, &e->existed));
+		return (flag_parse(rest.s, rest.n, &e->existed));
 	}
-	if (keyword(line, n, "orig", &rest, &rn) && *stage == STAGE_EXISTED)
+	if (keyword(line, n, "orig", &rest) && *stage == STAGE_EXISTED)
 	{
 		*stage = STAGE_ORIG;
-		return (flag_parse(rest, rn, &e->has_orig));
+		return (flag_parse(rest.s, rest.n, &e->has_orig));
 	}
-	if (keyword(line, n, "wrote", &rest, &rn) && *stage == STAGE_ORIG)
+	if (keyword(line, n, "wrote", &rest) && *stage == STAGE_ORIG)
 	{
-		if (rest == NULL || rn == 0 || rn >= sizeof(e->wrote))
+		if (rest.s == NULL || rest.n == 0 || rest.n >= sizeof(e->wrote))
 			return (ERR_BAD_INPUT);
-		memcpy(e->wrote, rest, rn);
+		memcpy(e->wrote, rest.s, rest.n);
 		*stage = STAGE_WROTE;
 		return (ERR_OK);
 	}
-	if (keyword(line, n, "value", &rest, &rn) && *stage >= STAGE_ORIG)
+	if (keyword(line, n, "value", &rest) && *stage >= STAGE_ORIG)
 	{
 		*stage = STAGE_VALUE;
-		return (value_parse(rest, rn, e));
+		return (value_parse(rest.s, rest.n, e));
 	}
 	return (ERR_BAD_INPUT);
 }
