@@ -15,6 +15,7 @@
 #include "../../core/tmux/tmux.h"
 #include "../../core/yazi/yazi.h"
 #include "../config/sysconfig.h"
+#include "../de_kde/de_kde.h"
 #include "../devtools/devtools.h"
 #include "../exec/exec.h"
 #include "../files/files.h"
@@ -29,6 +30,7 @@
 #define APPLY_RENDER_CAP ((size_t)4 * 1024 * 1024)
 /* a Hermes skin or Spicetify config-xpui.ini over this is refused (B8, B9) */
 #define APPLY_PREV_CAP ((size_t)1024 * 1024)
+#define APPLY_PANELS_CAP ((size_t)1024 * 1024)
 #define APPLY_LIVE_JS_CAP ((size_t)4096)
 
 static const char *const	TARGET_NAMES[TARGET_COUNT] = {
@@ -344,6 +346,123 @@ static void	spicetify_live(const t_target_in *in, t_apply_log *log)
 			(unsigned)n);
 }
 
+/* B10: Plasma's active scheme/style and, when shadows are off, Breeze's
+** stripped panel SVGs into *panel_buf; an error ends the run */
+static t_err	kde_inputs(t_target_in *in, t_kde_in *kde, char **panel_buf,
+					t_apply_log *log)
+{
+	t_err	e;
+
+	/* 1. read kdeglobals and plasmarc */
+	memset(kde, 0, sizeof(*kde));
+	*panel_buf = NULL;
+	e = de_kde_read(in->dir[BASE_CONFIG], kde);
+	if (e != ERR_OK)
+	{
+		text_putf(&log->err, "huewire: kde: cannot read KDE state\n");
+		return (e);
+	}
+	/* 2. strip Breeze's panel SVGs when shadows are off */
+	if (!in->cfg->kde_panel_shadow)
+	{
+		t_text	pt;
+
+		*panel_buf = malloc(APPLY_PANELS_CAP);
+		if (*panel_buf == NULL)
+		{
+			text_putf(&log->err, "huewire: kde: out of memory\n");
+			return (ERR_NO_SPACE);
+		}
+		pt = text_init(*panel_buf, APPLY_PANELS_CAP);
+		e = de_kde_panels(&pt, kde);
+		if (e != ERR_OK)
+		{
+			free(*panel_buf);
+			*panel_buf = NULL;
+			text_putf(&log->err, "huewire: kde: cannot read Breeze panels\n");
+			return (e);
+		}
+	}
+	in->kde = kde;
+	return (ERR_OK);
+}
+
+/* 1 when every rendered file under dir[BASE_DATA] already matches disk */
+static bool	kde_data_same(const t_render *r, const char *data_dir)
+{
+	size_t		dlen;
+	uint32_t	i;
+
+	dlen = strlen(data_dir);
+	for (i = 0; i < r->nfiles; i++)
+	{
+		const char	*path;
+		bool		same;
+		t_err		e;
+
+		path = render_path(r, i);
+		if (strncmp(path, data_dir, dlen) != 0 || path[dlen] != '/')
+			continue ;
+		same = false;
+		e = files_same(path, render_data(r, i), r->file[i].len, &same);
+		if (e != ERR_OK || !same)
+			return (false);
+	}
+	return (true);
+}
+
+/* B10: render the active slot if it is a slot whose every file under
+** dir[BASE_DATA] is files_same, else the other slot (A when none active) */
+static t_err	kde_render_slot(const t_target_in *in, t_kde_in *kde,
+					char *buf, t_render *r)
+{
+	int		active;
+	t_err	e;
+
+	/* 1. render the active slot, or A when no slot is active */
+	active = kde_slot_of(kde->scheme);
+	kde->slot = KDE_SLOT_A;
+	if (active >= 0)
+		kde->slot = (uint32_t)active;
+	*r = render_init(buf, APPLY_RENDER_CAP);
+	e = kde_render(in, r);
+	if (e != ERR_OK || active < 0)
+		return (e);
+	/* 2. keep it when all data files match, else render the other slot */
+	if (kde_data_same(r, in->dir[BASE_DATA]))
+		return (ERR_OK);
+	kde->slot = KDE_SLOT_A;
+	if (active == KDE_SLOT_A)
+		kde->slot = KDE_SLOT_B;
+	*r = render_init(buf, APPLY_RENDER_CAP);
+	return (kde_render(in, r));
+}
+
+/* B10: set solid-colour wallpapers when kde_wallpaper is enabled */
+static void	kde_wallpaper(const t_target_in *in, t_apply_log *log)
+{
+	char			js_buf[APPLY_LIVE_JS_CAP];
+	t_text			js;
+	const t_scheme	*s;
+	t_rgb			bg;
+	char			hex[8];
+	uint32_t		n;
+
+	js = text_init(js_buf, sizeof(js_buf));
+	if (kde_wallpaper_js(in, &js) != ERR_OK)
+		return ;
+	s = &in->schemes->scheme[0];
+	if (in->schemes->count == 2 && in->pair_side != SIDE_LIGHT)
+		s = &in->schemes->scheme[1];
+	bg = s->role[ROLE_BG];
+	snprintf(hex, sizeof(hex), "#%02x%02x%02x",
+		(unsigned)bg.r, (unsigned)bg.g, (unsigned)bg.b);
+	n = 0;
+	if (de_kde_wallpaper(js_buf, hex, &n) == ERR_OK && n > 0)
+		text_putf(&log->out, "wallpaper %s on %u desktop(s)\n",
+			hex, (unsigned)n);
+}
+
 /* frees every prev text; free(NULL) does nothing, so unread slots are fine */
 static void	skins_free(char *text[HERMES_SKINS_MAX])
 {
@@ -360,6 +479,8 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	char		dirs[BASE_COUNT][PATH_MAX_LEN];
 	char		*text[HERMES_SKINS_MAX];
 	t_scheme	comp;
+	t_kde_in	kde;
+	char		*panel_buf;
 	char		*buf;
 	t_render	r;
 	t_err		e;
@@ -378,6 +499,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	/* 2. the folders the target may use */
 	memset(&in, 0, sizeof(in));
 	memset(text, 0, sizeof(text));
+	panel_buf = NULL;
 	in.schemes = s;
 	in.cfg = &cfg;
 	in.pair_side = SIDE_DARK;
@@ -391,8 +513,8 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 			TARGET_NAMES[t]);
 		return (e);
 	}
-	/* 3. hermes and spicetify read their existing files (and hermes its
-	** companion) before any render, so a refusal here writes nothing */
+	/* 3. hermes, spicetify and kde read their existing state before any
+	** render, so a refusal here writes nothing */
 	char	ini[PATH_MAX_LEN + 32];
 
 	e = ERR_OK;
@@ -405,8 +527,11 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 		e = prev_read(t, ini, &text[0], log);
 		in.prev[0] = text[0];
 	}
+	else if (t == TARGET_KDE)
+		e = kde_inputs(&in, &kde, &panel_buf, log);
 	if (e != ERR_OK)
 	{
+		free(panel_buf);
 		skins_free(text);
 		return (e);
 	}
@@ -414,31 +539,42 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	buf = malloc(APPLY_RENDER_CAP);
 	if (buf == NULL)
 	{
+		free(panel_buf);
 		skins_free(text);
 		text_putf(&log->err, "huewire: %s: out of memory\n", TARGET_NAMES[t]);
 		return (ERR_NO_SPACE);
 	}
-	r = render_init(buf, APPLY_RENDER_CAP);
-	e = target_render(t, &in, &r);
+	if (t == TARGET_KDE)
+		e = kde_render_slot(&in, &kde, buf, &r);
+	else
+	{
+		r = render_init(buf, APPLY_RENDER_CAP);
+		e = target_render(t, &in, &r);
+	}
 	if (e != ERR_OK)
 		text_putf(&log->err, "huewire: %s: cannot render\n", TARGET_NAMES[t]);
-	/* 5. write the files, and only when one changed reload */
+	/* 5. write the files; run actions when one changed or must_act */
 	bool		changed;
+	bool		act;
 	uint32_t	a;
 
 	changed = false;
 	if (e == ERR_OK)
 		e = files_put(&r, t, log, &changed);
-	if (e == ERR_OK && !changed)
+	act = changed || r.must_act;
+	if (e == ERR_OK && !act)
 		text_put(&log->out, "up to date\n");
-	if (e == ERR_OK && changed)
+	if (e == ERR_OK && act)
 	{
 		for (a = 0; a < r.nactions; a++)
 			action_run(&r, a, t, log);
 		if (t == TARGET_SPICETIFY && !log->reload_failed)
 			spicetify_live(&in, log);
+		if (t == TARGET_KDE && cfg.kde_wallpaper)
+			kde_wallpaper(&in, log);
 	}
 	free(buf);
+	free(panel_buf);
 	skins_free(text);
 	return (e);
 }
