@@ -55,8 +55,9 @@ exit codes); every `CMakeLists.txt`, the `Makefile`, `tests/lib/`.
 ## Where things stand
 - g-01 to g-08 done: the top, core, and the tmux, ghostty, mako, fuzzel, yazi, claude,
   nvim and hermes targets (g-08's check: `docs/project/g-08-check.md`).
-- g-09 kde, g-10 spicetify, g-11 state and the commands: tops on main (contracts, stubs);
-  the swarm builds them (`.swarm/`, `sclaude board`). g-12 install/uninstall: next.
+- g-09 kde and g-10 spicetify done. g-11 state and the commands: all but `list`, `next`,
+  `prev` (sys/browse, cli/list; the swarm builds them: `.swarm/`, `sclaude board`).
+  g-12 install/uninstall: next (research: `docs/research/install.md`).
   g-13 to g-15: ideas.
 - Goals in full: `docs/project/GOALS.md`. History: `docs/project/JOURNAL.md`. Known problems
   and test gaps from v1: `docs/project/PROJECT.md`.
