@@ -221,3 +221,11 @@ t_err	library_load(const char *name, t_raw *out)
 	*out = raw;
 	return (ERR_OK);
 }
+
+/* not built yet: the task that adds B6 replaces this */
+t_err	library_list(t_text *names, uint32_t *count)
+{
+	(void)names;
+	*count = 0;
+	return (ERR_NOT_BUILT);
+}

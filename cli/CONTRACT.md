@@ -1,59 +1,60 @@
 # CONTRACT: cli/
 
 ## Job
-The command: every user action, with `--json` output (APP-4).
-
-## Owns
-- `cli/`, the executable `huewire`
+The command: every user action, with `--json` output (APP-4). Owns
+`cli/` and the executable `huewire`.
 
 ## Publishes: the command
-- `huewire --version`: prints `huewire 0.1.0` and a newline.
-- `huewire dump <theme> [--accent NAME]`: prints the theme's scheme as
-  JSON: `scheme_json` of it as `{"single": ...}`, then a newline. NAME is
-  one of the six accents; the default is `blue` (gcs's default).
-- `huewire apply --target T (<theme> | --light A --dark B)
-  [--accent NAME]`: builds the scheme(s), then `apply_run`; prints its
-  lines on stdout, its error line (if any) on stderr.
-- Every other command comes with its goal (g-11: `set`, `preview`,
-  `revert`, `current`, `next`, `prev`, `list --json`; g-12: `install`).
-- Errors: one line on stderr, `huewire: <what>`, naming the theme, the
-  accent or the missing file; nothing on stdout.
+`<choice>` is `<theme>` or `--light A --dark B`; `--accent NAME` (one of
+the six) else the config's accent (`dump`, `apply`: blue).
+- `--version`: `huewire 0.1.0`. `dump <theme> [--accent]`: `scheme_json`
+  of `{"single": ...}`. `apply --target T <choice>`: `apply_run`.
+- `set <choice>`: `recolour_run(TIER_ALL)`, then `state_save` when that
+  returned ERR_OK (a failed reload too). `preview <choice> [--tier
+  live|settled|all]` (default live): recolour only, never saved.
+- `revert`: the saved choice, as `set` (after previews: back to it).
+- `current [--json]`: the saved choice, `<theme>` or Ghostty's
+  `light:A,dark:B`; JSON `{"theme":"X"}` or `{"light":"A","dark":"B"}`.
+- `next`, `prev`: the saved theme's neighbour in `list` order (wrapping;
+  nothing saved, or a theme not listed: the first), then as `set`.
+- `list [--json]`: every theme (`library_list`, each `library_load`ed and
+  built), in `catalog_sort` order; one name per line, or one JSON array
+  of `{"name","dark","tint","bg","fg","palette"}` in that key order
+  (palette: the 16 ansi, `#rrggbb`). A theme that doesn't load is
+  skipped; then stderr `huewire: skipped N themes`, still exit 0.
+- apply's and recolour's `out` to stdout, `err` to stderr. Errors: one
+  line on stderr, `huewire: <what>`, nothing on stdout.
 
 ## Exit codes
 | Code | Means |
 |---|---|
-| 0 | done |
-| 2 | usage: unknown command or option, missing argument, bad accent |
-| 3 | not found: no theme of that name |
-| 4 | bad input: the theme file is unreadable, too big or refused |
+| 0, 2 | done; usage (unknown command or option, missing argument) |
+| 3 | not found: no such theme; `revert`, `current`: nothing saved |
+| 4 | bad input: a theme or the state file unreadable, too big, refused |
 | 5 | internal: ERR_NOT_BUILT, ERR_NO_SPACE, anything else |
-| 6 | apply: files written, but a reload failed or its tool is missing |
+| 6 | files written, but a reload failed or its tool is missing |
 
 ## Uses
-- `core/scheme/`, `core/text/`, `sys/library/`, `sys/apply/`
+- `core/scheme/`, `core/text/`, `core/catalog/`; `sys/library/`,
+  `sys/apply/`, `sys/recolour/`, `sys/state/`, `sys/config/`
 
-## Behaviours (QA tests each one, as scripts running `$HUEWIRE`)
-- **B1** `huewire --version` prints `huewire 0.1.0` and exits 0.
-- **B2** For every theme in `$HW_THEMES` and every accent, in a session
-  with XDG_DATA_DIRS=/usr/share and empty config and data homes,
-  `huewire dump <theme> --accent A` prints exactly gcs's
-  `json.dumps({"single": build(extract(theme)["single"], A)},
-  sort_keys=True)` and a newline (`tests/lib/gcs_ref.py`), exit 0.
-- **B3** `--accent orange`, `--accent Blue`, a missing theme argument and
-  an unknown command exit 2; no such theme exits 3; a theme file of
-  `cell-foreground` junk still dumps (all defaults); a 2 MiB file exits 4.
-- **B4** No command: the usage text on stderr, exit 2.
-- **B6** `apply --target tmux <theme>` in a session with
-  HUEWIRE_RECORD prints sys/apply's lines and exits 0; a pair works too.
-- **B7** `apply` with an unknown target, both a theme and `--light`, or
-  only one of `--light`/`--dark`: exit 2.
-- **B5** When stdout can't be written (`>/dev/full`), one `huewire: `
-  line on stderr and exit 5, for every command.
+## Behaviours (QA tests each one, scripts running `$HUEWIRE` in a session)
+- **B1** `--version` exits 0. **B4** No command: usage on stderr, exit 2.
+- **B2** `dump <theme> --accent A` equals `gcs_ref.py scheme` for every
+  theme and accent. **B3** a bad accent, a missing argument, an unknown
+  command: 2; no such theme: 3; `cell-foreground` junk dumps; 2 MiB: 4.
+- **B5** stdout unwritable: one `huewire:` line, exit 5, every command.
+- **B6** `apply --target tmux` (a theme, a pair) prints apply's lines.
+- **B7** apply: an unknown target, a theme and `--light`, half a pair: 2.
+- **B8** `set X` then `current` prints X; `set` a pair, `current --json`
+  gives the pair; a second `set X` prints only `up to date` lines.
+- **B9** `preview Y` after `set X`: Y's live targets written, `current`
+  X; `revert` writes X back. Nothing saved: `revert`, `current` exit 3.
+- **B10** `next` thrice then `prev` thrice ends where it began; on the
+  last theme `next` wraps to the first; on a pair: exit 2.
+- **B11** `list --json` is JSON, one entry per `$HW_THEMES` theme, dark
+  ones first; plain `list` gives the same names in the same order.
 
-## Rules here
+## Rules, done when
 - `cli/` parses arguments and prints; every decision is in core or sys.
-- Every test sets the session from `tests/lib/` (APP-8).
-
-## Done when
-- `ctest --test-dir build -R '^cli/'` passes; `make check` passes
-- only cli/ changes (in a swarm: the task's OWN line)
+- `ctest --test-dir build -R '^cli/'` and `make check` pass.

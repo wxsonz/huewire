@@ -33,15 +33,17 @@ Differences from the book:
 - `core/`: pure C, bytes in and bytes out. colour (gcs's colour maths), theme (parses a
   Ghostty theme), scheme (roles, JSON, digest), text (fixed-buffer text), sha256, render
   (a target's files and reloads into one buffer), toml, config (config text to t_config),
-  nvimdata (+ gen/), and one folder per target: tmux, ghostty, mako, fuzzel, yazi, claude,
-  nvim, hermes
+  nvimdata (+ gen/), catalog (browse order and tints), panelsvg (Breeze's panel SVG
+  without shadows), and one folder per target: tmux, ghostty, mako, fuzzel, yazi, claude,
+  nvim, hermes, spicetify, kde
 - `sys/`: the machine. paths (XDG), library (finds and loads themes), config (loads the
   config file), files (atomic writes, only when bytes change), exec (every outside process,
-  or its record), apply (render, write, reload one target)
+  or its record), apply (render, write, reload one target), devtools (DevTools
+  Runtime.evaluate on 127.0.0.1, or its record), de_kde (Plasma's state, Breeze's panels,
+  wallpapers), state (the chosen theme or pair), recolour (every configured target, by tier)
 - `cli/`: the command; every user action, `--json` output, exit codes in its contract
 - `tests/lib/`: test helpers, the gcs reference, `style_check.py`, `sizes`
-- planned: `core/kde` + `sys/de_kde` (g-09), `core/spicetify` + `sys/devtools` (g-10),
-  `sys/state` (g-11), `gui/bridge` + `gui/qml` (g-14), `sys/de_gnome` (g-15)
+- planned: `gui/bridge` + `gui/qml` (g-14), `sys/de_gnome` (g-15)
 
 ## The top (change first, on purpose)
 Every `CONTRACT.md`; the published headers `core/<f>/<f>.h` and `sys/<f>/<f>.h`;
@@ -49,11 +51,11 @@ Every `CONTRACT.md`; the published headers `core/<f>/<f>.h` and `sys/<f>/<f>.h`;
 exit codes); every `CMakeLists.txt`, the `Makefile`, `tests/lib/`.
 
 ## Where things stand
-- g-01 to g-07 done: the top, core, and the tmux, ghostty, mako, fuzzel, yazi, claude and
-  nvim targets.
-- g-08 hermes: merged; its check has not run yet (`docs/project/g-08-check.md`).
-- g-09 kde and g-10 spicetify: research done (`docs/research/`); their tops aren't written.
-- g-11 state and the `set` command, g-12 install/uninstall: next. g-13 to g-15: ideas.
+- g-01 to g-08 done: the top, core, and the tmux, ghostty, mako, fuzzel, yazi, claude,
+  nvim and hermes targets (g-08's check: `docs/project/g-08-check.md`).
+- g-09 kde, g-10 spicetify, g-11 state and the commands: tops on main (contracts, stubs);
+  the swarm builds them (`.swarm/`, `sclaude board`). g-12 install/uninstall: next.
+  g-13 to g-15: ideas.
 - Goals in full: `docs/project/GOALS.md`. History: `docs/project/JOURNAL.md`. Known problems
-  and test gaps from v1: `docs/project/PROJECT.md`. Branch `fix-config-01` holds an
-  unchecked WIP fix (core/config caps keys per table at 256).
+  and test gaps from v1: `docs/project/PROJECT.md`. Branch `fix-config-01` is superseded
+  (core/toml caps keys per table at 256 on main).

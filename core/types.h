@@ -173,6 +173,11 @@ typedef struct s_account
 	bool		exists;
 }	t_account;
 
+/* config's `targets`: at most TARGETS_MAX names, as written (sys/recolour
+** checks them against the targets), each shorter than TARGET_NAME_LEN */
+# define TARGETS_MAX 16
+# define TARGET_NAME_LEN 16
+
 /* the user's settings ($XDG_CONFIG_HOME/huewire/config.toml), gcs's keys;
 ** core/config parses them, sys/config resolves the folders */
 typedef struct s_config
@@ -183,6 +188,8 @@ typedef struct s_config
 	bool			nvim_tier1;
 	bool			kde_panel_shadow;
 	bool			kde_wallpaper;
+	uint32_t		ntargets;
+	char			target[TARGETS_MAX][TARGET_NAME_LEN];
 	uint32_t		naccounts;
 	t_account		account[ACCOUNTS_MAX];
 	uint32_t		nskins;
@@ -206,6 +213,15 @@ typedef struct s_kde_in
 	const char	*panel[KDE_PANELS];
 	size_t		panel_len[KDE_PANELS];
 }	t_kde_in;
+
+/* what the user chose (sys/state keeps it): one theme (count 1, name[0])
+** or a pair (count 2, name[0] the light theme, name[1] the dark one);
+** count 0 is nothing chosen yet */
+typedef struct s_choice
+{
+	uint32_t	count;
+	char		name[2][NAME_MAX_LEN];
+}	t_choice;
 
 /* what every target renders from (core/<target>/CONTRACT.md).
 ** pair_side: for an app with no light/dark of its own, the side of a pair

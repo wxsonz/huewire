@@ -70,7 +70,7 @@ LIMITS      research/ stays Python and outside our build's run time
 BRING BACK  nothing expected
 
 ## g-08 target: hermes
-Status: doing
+Status: done (its check passed 2026-11-17: docs/project/g-08-check.md)
 WHY         priority 1
 DONE WHEN   byte-for-byte gcs for all 819 themes, `keep` keys per agent
 LIMITS      one folder
@@ -94,13 +94,15 @@ LIMITS      one folder; no Spotify restart (gcs never did one)
 BRING BACK  nothing expected
 
 ## g-11 state and the command
-Status: todo
+Status: doing
 WHY         priority 1, 2: `set`, `preview`, `revert`, `current`, `next`,
             `prev`, `list --json`, light/dark pairs, the three tiers
 DONE WHEN   cli/CONTRACT.md's shapes and exit codes all tested;
             a preview step for the tier-1 targets under 30 ms (measured)
 LIMITS      writes only inside test sessions
-BRING BACK  the list order and grouping (BRIEF open questions 1-3)
+BRING BACK  the list order and grouping (BRIEF open questions 1-3:
+            answered 2026-11-17, BRIEF "What the human decided").
+            Favourites, recent and hide come with g-14 (the window).
 
 ## g-12 install and uninstall
 Status: todo

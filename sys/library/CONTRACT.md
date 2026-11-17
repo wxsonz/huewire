@@ -12,6 +12,9 @@ Finds a theme by name in the theme folders and loads it.
 - `t_err library_load(const char *name, t_raw *out)`: finds, reads and
   parses it (`theme_parse`); sets `out->name` to `name` and
   `out->source` to the path found (gcs's `theme_name` and `source`).
+- `t_err library_list(t_text *names, uint32_t *count)`: appends the name
+  of every theme `library_find` can find, each followed by a NUL, sorted
+  by `strcmp`, each name once; `*count` is how many (B6).
 
 ## Uses
 - `core/types.h`; `core/text/`; `core/theme/`: `theme_parse()`;
@@ -31,11 +34,15 @@ Finds a theme by name in the theme folders and loads it.
 - **B5** For each theme in `$HW_THEMES`, with XDG_DATA_DIRS=/usr/share
   and empty config and data homes, `library_load` gives the raw theme gcs
   gives for `extract(theme_override=name)["single"]`, `source` included.
+- **B6** `library_list`: every regular file (or link to one) in the B1
+  folders whose name B3 accepts and that doesn't start with `.`; a name
+  in two folders once; missing folders skipped; for `$HW_THEMES` alone,
+  exactly its file names. `names` full: ERR_NO_SPACE. 819 in under 20 ms.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13). Reads files only; frees what it
   allocates on every path.
 
 ## Done when
-- `ctest --test-dir build -R '^sys/library/'` passes; `make check` passes
-- only sys/library/ changes (in a swarm: the task's OWN line)
+- `ctest --test-dir build -R '^sys/library/'` and `make check` pass;
+  only sys/library/ and tests/sys/library/ change
