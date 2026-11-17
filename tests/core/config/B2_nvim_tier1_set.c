@@ -35,7 +35,7 @@ int	main(void)
 	HW_CHECK(cfg_ok("[table]\nnvim_tier1 = \"no\"\n", &c, "[table] string")
 		&& cfg_tier1_byte(&c) == 1,
 		"under [table] a wrong type is ignored too");
-	HW_CHECK(cfg_ok("[[hermes_skins]]\nnvim_tier1 = false\n", &c, "[[aot]]")
+	HW_CHECK(cfg_ok("[[other_aot]]\nnvim_tier1 = false\n", &c, "[[aot]]")
 		&& cfg_tier1_byte(&c) == 1, "under [[aot]] it is ignored");
 	HW_CHECK(cfg_ok("t = { nvim_tier1 = false }\n", &c, "inline table")
 		&& cfg_tier1_byte(&c) == 1, "inside an inline table it is ignored");

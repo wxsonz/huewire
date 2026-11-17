@@ -20,8 +20,8 @@ int	main(void)
 		&& strcmp(c.account[0].dir, "~/.claude") == 0
 		&& c.account[0].colour == ACCENT_RED,
 		"known names under [table] are ignored");
-	HW_CHECK(cfg_ok("[[hermes_skins]]\naccent = \"purple\"\nkde_side = 7\n"
-			"claude_accounts = \"nope\"\n[[hermes_skins]]\n"
+	HW_CHECK(cfg_ok("[[other_aot]]\naccent = \"purple\"\nkde_side = 7\n"
+			"claude_accounts = \"nope\"\n[[other_aot]]\n"
 			"accent = \"purple\"\n", &c, "[[aot]] wrong values")
 		&& cfg_is_defaults(&c),
 		"known names with wrong values under [[aot]] are ignored");

@@ -19,6 +19,8 @@ static const char	g_text[] =
 	"hermes_width = 80\n"
 	"\n"
 	"[[hermes_skins]]\n"
+	"home = \"~/.hermes-test\"\n"
+	"skin = \"test-skin\"\n"
 	"name = \"test-skin\"   # a skin of our own\n"
 	"keep = [\n"
 	"    \"banner\",     # the top line\n"
@@ -28,6 +30,8 @@ static const char	g_text[] =
 	"]\n"
 	"\n"
 	"[[hermes_skins]]\n"
+	"home = '~/.hermes-two'\n"
+	"skin = 'second'\n"
 	"name = 'second'\n"
 	"keep = [\"a\", \"b\",]\n";
 
