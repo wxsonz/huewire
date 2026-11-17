@@ -105,7 +105,7 @@ BRING BACK  the list order and grouping (BRIEF open questions 1-3:
             Favourites, recent and hide come with g-14 (the window).
 
 ## g-12 install and uninstall
-Status: doing
+Status: done (check: docs/project/g-12-check.md)
 WHY         DESK-7: one include line per app, idempotent, reversible
 DONE WHEN   install twice = once; uninstall restores the config bytes
 LIMITS      tested on copies only
