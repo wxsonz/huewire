@@ -30,9 +30,8 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
     config.toml. nvim: `HW_GCS_TIER1` (0/1, default 1). `HERMES_HOME`
     unset unless `HW_GCS_HERMES_HOME` sets it.
     kde: active scheme `HW_GCS_KDE_ACTIVE` (default "": slot A).
-  - `spicetify-js`, `kde-wallpaper-js <accent> <theme>`: gcs's DevTools and
-    wallpaper scripts for `kde.pick`'s side (`spicetify-js-all <accent>`: all
-    themes, cached in `$HW_REF/spicetify-js/`); `strip-shadow <file>`.
+  - `spicetify-js`, `kde-wallpaper-js <accent> <theme>`: gcs's scripts;
+    `spicetify-js-all <accent>`: all themes, cached; `strip-shadow <file>`.
   - `renders <target> <accent> <home>`: the same for every theme, cached
     in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
     another home exits 1); prints that folder.
