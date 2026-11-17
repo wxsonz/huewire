@@ -40,6 +40,7 @@ void	config_defaults(t_config *out)
 	out->kde_side = SIDE_DARK;
 	out->claude_side = SIDE_DARK;
 	out->nvim_tier1 = true;
+	out->kde_panel_shadow = true;
 	out->naccounts = 1;
 	strcpy(out->account[0].dir, "~/.claude");
 	out->account[0].colour = ACCENT_BLUE;
@@ -78,7 +79,7 @@ static t_err	read_side(const t_ctx *c, const t_toml_item *item,
 	return (ERR_OK);
 }
 
-/* nvim_tier1: true or false */
+/* nvim_tier1, kde_panel_shadow, kde_wallpaper: true or false */
 static t_err	read_bool(const t_ctx *c, const t_toml_item *item,
 			bool *out)
 {
@@ -258,6 +259,10 @@ static t_err	read_top(t_ctx *c, const t_toml_item *item)
 		return (read_side(c, item, &c->out->claude_side));
 	if (strcmp(item->key, "nvim_tier1") == 0)
 		return (read_bool(c, item, &c->out->nvim_tier1));
+	if (strcmp(item->key, "kde_panel_shadow") == 0)
+		return (read_bool(c, item, &c->out->kde_panel_shadow));
+	if (strcmp(item->key, "kde_wallpaper") == 0)
+		return (read_bool(c, item, &c->out->kde_wallpaper));
 	if (strcmp(item->key, "claude_accounts") == 0)
 		return (start_accounts(c, item));
 	if (strcmp(item->key, "hermes_home") == 0)

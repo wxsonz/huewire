@@ -18,13 +18,26 @@ static inline t_err	cfg_parse(const char *s, t_config *out)
 	return (config_parse(s, strlen(s), out, &g_err));
 }
 
-/* 1 when out holds gcs's defaults: blue, dark, dark, one "~/.claude" in blue */
+/* a bool's byte (0, 1, or junk such as 0xab when nothing set it), read
+** without loading a bool that may not be 0 or 1 */
+static inline int	cfg_byte(const bool *b)
+{
+	unsigned char	v;
+
+	memcpy(&v, b, 1);
+	return (v);
+}
+
+/* 1 when out holds gcs's defaults: blue, dark, dark, one "~/.claude" in blue,
+** kde_panel_shadow true, kde_wallpaper false */
 static inline int	cfg_is_defaults(const t_config *c)
 {
 	return (c->accent == ACCENT_BLUE && c->kde_side == SIDE_DARK
 		&& c->claude_side == SIDE_DARK && c->naccounts == 1
 		&& strcmp(c->account[0].dir, "~/.claude") == 0
-		&& c->account[0].colour == ACCENT_BLUE);
+		&& c->account[0].colour == ACCENT_BLUE
+		&& cfg_byte(&c->kde_panel_shadow) == 1
+		&& cfg_byte(&c->kde_wallpaper) == 0);
 }
 
 /* parses s, wants ERR_OK; prints what came back otherwise */
