@@ -196,8 +196,8 @@ def render(nvimdata_dir: Path) -> str:
         h.update(p.read_bytes())
     lua_lines = c_str_lines(lua_bytes)
     return (
-        "/* core/nvimdata/tables.c: generated from data/nvim JSONs and\n"
-        "** huewire.lua by core/nvimdata/gen.py (P-001). "
+        "/* core/nvimdata/tables.c: generated from data/nvim JSONs and"
+        " huewire.lua\n** by core/nvimdata/gen/gen.py (P-001). "
         "core/nvimdata/CONTRACT.md */\n"
         '#include "nvimdata.h"\n\n'
         "static const t_nv_group\tGROUPS[] =\n{\n"

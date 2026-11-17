@@ -1,5 +1,5 @@
-/* core/nvimdata/tables.c: generated from data/nvim JSONs and
-** huewire.lua by core/nvimdata/gen.py (P-001). core/nvimdata/CONTRACT.md */
+/* core/nvimdata/tables.c: generated from data/nvim JSONs and huewire.lua
+** by core/nvimdata/gen/gen.py (P-001). core/nvimdata/CONTRACT.md */
 #include "nvimdata.h"
 
 static const t_nv_group	GROUPS[] =
