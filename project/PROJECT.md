@@ -105,13 +105,14 @@ Every file more than one folder depends on:
 
 | Check | Command |
 |---|---|
-| everything | `make check` (build with -Werror, all tests, sanitizer run, qmllint) and `team/bin/sizes` |
+| everything | `make check` (build with -Werror, all tests, sanitizer run, qmllint, columns) and `team/bin/sizes` |
 | build | `make build` |
 | build without Qt | `make build-nogui` |
 | all tests | `make test` |
 | one folder's tests | `ctest --test-dir build -R '^core/colour/'` |
 | sanitizers | `make asan` |
 | scope (CHECK-4) | `team/bin/scope <worktree> <base> <allowed paths>` |
+| columns (STYLE-8) | `make columns` |
 | sizes (TEAM-12) | `team/bin/sizes` |
 
 ## Content kept out of git (LAYOUT-6)

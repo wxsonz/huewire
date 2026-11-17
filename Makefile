@@ -1,10 +1,10 @@
 # Makefile: a thin wrapper over CMake (DESK-9). Manager's file.
 # make check = build with -Werror, every test, the sanitizer run, qmllint
-# (when the GUI is built), and the size check.
+# (when the GUI is built), the column check (STYLE-8) and the size check.
 JOBS ?= $(shell nproc)
 GUI ?= OFF
 
-.PHONY: build build-nogui test asan lint check clean
+.PHONY: build build-nogui test asan lint columns check clean
 
 build:
 	cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWITH_GUI=$(GUI)
@@ -27,7 +27,16 @@ lint:
 	@if [ -d gui/qml ] && [ "$(GUI)" = ON ]; then qmllint gui/qml/*.qml; \
 	else echo "lint: no GUI built, nothing to lint"; fi
 
-check: test asan lint
+# STYLE-8: every line of our C at most 80 columns, a tab counted as 4
+columns:
+	@bad=$$(git ls-files 'core/*.[ch]' 'sys/*.[ch]' 'cli/*.[ch]' \
+		'gui/bridge/*.cpp' 'gui/bridge/*.h' | while read -r f; do \
+		expand -t4 "$$f" | awk -v f="$$f" 'length > 80 \
+		{ print f ":" NR ": " length " columns" }'; done); \
+	if [ -n "$$bad" ]; then echo "$$bad"; echo "columns: FAIL (STYLE-8)"; \
+	exit 1; fi; echo "columns: pass"
+
+check: test asan lint columns
 	team/bin/sizes
 
 clean:
