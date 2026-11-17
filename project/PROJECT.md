@@ -159,3 +159,5 @@ its folder, then off this list. (Also QA's own "missing test" notes.)
   with a message (checked by hand by QA, untested; B4's bad() sets only strings)
 - core/nvimdata: nothing checks that tables.c's header names the real
   generator path (B2 compares gen output with the committed file only)
+- core/config: a single-bracket [hermes_skins] table is read as a skin
+  element (B2 says other table headers are ignored; gcs would fail)
