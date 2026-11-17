@@ -22,36 +22,8 @@ static const t_xdg	BASE_XDG[BASE_COUNT] = {
 /* nvim: init.lua is never edited; record a marker so B2 and B6 know it */
 static t_err	install_nvim(const t_app *app, t_ctx *ctx)
 {
-	t_record	rec;
-	t_err		e;
-
-	e = record_load("nvim", &rec);
-	if (e != ERR_OK)
-	{
-		install_fail(ctx, app->target, "cannot read record", "");
-		return (e);
-	}
-	if (rec.count > 0)
-	{
-		install_say(ctx, app->target, "already installed", "");
-		return (ERR_OK);
-	}
-	memset(&rec, 0, sizeof(rec));
-	rec.count = 1;
-	e = record_save("nvim", &rec);
-	if (e != ERR_OK)
-		install_fail(ctx, app->target, "cannot save record", "");
-	else
-		install_say(ctx, app->target,
-			"add colorscheme huewire to init.lua yourself", "");
-	return (e);
-}
-
-/* placeholder for the apps coming in task 029 */
-static t_err	install_stub(const t_app *app, t_ctx *ctx)
-{
-	install_say(ctx, app->target, "install not built yet", "");
-	return (ERR_OK);
+	return (install_marker(app, ctx,
+			"add colorscheme huewire to init.lua yourself"));
 }
 
 /* one row per app (FLOW-4), indexed by t_target */
@@ -70,24 +42,33 @@ static const t_app	APPS[TARGET_COUNT] = {
 	[TARGET_FUZZEL] = {TARGET_FUZZEL, install_includes, install_undo_includes,
 		{{BASE_CONFIG, "fuzzel/fuzzel.ini"}, {0, NULL}},
 		"fuzzel/huewire.ini", "include="},
-	[TARGET_YAZI] = {TARGET_YAZI, install_stub, NULL,
+	[TARGET_YAZI] = {TARGET_YAZI, install_yazi, install_undo_yazi,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
-	[TARGET_CLAUDE] = {TARGET_CLAUDE, install_stub, NULL,
+	[TARGET_CLAUDE] = {TARGET_CLAUDE, install_claude, install_undo_claude,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
 	[TARGET_NVIM] = {TARGET_NVIM, install_nvim, NULL,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
-	[TARGET_HERMES] = {TARGET_HERMES, install_stub, NULL,
+	[TARGET_HERMES] = {TARGET_HERMES, install_hermes, install_undo_hermes,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
-	[TARGET_SPICETIFY] = {TARGET_SPICETIFY, install_stub, NULL,
+	[TARGET_SPICETIFY] = {TARGET_SPICETIFY, install_spicetify,
+			install_undo_spicetify,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
-	[TARGET_KDE] = {TARGET_KDE, install_stub, NULL,
+	[TARGET_KDE] = {TARGET_KDE, install_kde, install_undo_kde,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
 };
+
+static void	ctx_close(t_ctx *ctx)
+{
+	free(ctx->buf[0]);
+	free(ctx->buf[1]);
+	free(ctx->buf[2]);
+}
 
 static t_err	ctx_open(t_ctx *ctx, t_apply_log *log)
 {
 	const char	*home;
 	t_base		b;
+	size_t		k;
 
 	ctx->log = log;
 	memset(ctx->dir, 0, sizeof(ctx->dir));
@@ -106,12 +87,11 @@ static t_err	ctx_open(t_ctx *ctx, t_apply_log *log)
 		if (e == ERR_NOT_FOUND)
 			ctx->dir[b][0] = '\0';
 	}
-	ctx->buf[0] = malloc(INSTALL_BUF_CAP);
-	ctx->buf[1] = malloc(INSTALL_BUF_CAP);
-	if (ctx->buf[0] != NULL && ctx->buf[1] != NULL)
+	for (k = 0; k < 3; k++)
+		ctx->buf[k] = malloc(INSTALL_BUF_CAP);
+	if (ctx->buf[0] != NULL && ctx->buf[1] != NULL && ctx->buf[2] != NULL)
 		return (ERR_OK);
-	free(ctx->buf[0]);
-	free(ctx->buf[1]);
+	ctx_close(ctx);
 	return (ERR_NO_SPACE);
 }
 
@@ -224,11 +204,12 @@ t_err	install_run(t_apply_log *log)
 	for (i = 0; i < n; i++)
 	{
 		e = APPS[order[i]].install(&APPS[order[i]], &ctx);
+		if (e == ERR_OK)
+			e = install_ensure_record(&APPS[order[i]], &ctx);
 		if (first == ERR_OK)
 			first = e;
 	}
-	free(ctx.buf[0]);
-	free(ctx.buf[1]);
+	ctx_close(&ctx);
 	return (first);
 }
 
@@ -247,10 +228,7 @@ t_err	uninstall_run(t_apply_log *log)
 	if (e != ERR_OK || pbuf == NULL)
 	{
 		if (e == ERR_OK)
-		{
-			free(ctx.buf[0]);
-			free(ctx.buf[1]);
-		}
+			ctx_close(&ctx);
 		text_put(&log->err, "huewire: uninstall: out of memory\n");
 		return (e != ERR_OK ? e : ERR_NO_SPACE);
 	}
@@ -275,9 +253,9 @@ t_err	uninstall_run(t_apply_log *log)
 			continue ;
 		}
 		app_err = app->undo != NULL ? app->undo(app, &ctx, &rec) : ERR_OK;
-		e = remove_generated(app->target, &ctx, pbuf, INSTALL_PATHS_CAP);
 		if (app_err == ERR_OK)
-			app_err = e;
+			app_err = remove_generated(app->target, &ctx, pbuf,
+					INSTALL_PATHS_CAP);
 		if (app_err == ERR_OK)
 		{
 			app_err = record_drop(name);
@@ -288,7 +266,6 @@ t_err	uninstall_run(t_apply_log *log)
 			first = app_err;
 	}
 	free(pbuf);
-	free(ctx.buf[0]);
-	free(ctx.buf[1]);
+	ctx_close(&ctx);
 	return (first);
 }

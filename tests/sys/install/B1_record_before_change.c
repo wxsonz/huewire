@@ -31,8 +31,8 @@ static void	test_record_and_selection(void)
 	/* 1. first install records original bytes and existence */
 	at_log_init(&tl);
 	HW_CHECK(install_run(&tl.log) == ERR_OK, "first install failed");
-	HW_CHECK(strstr(tl.out, "yazi: install not built yet\n") != NULL,
-		"stub row did not print install not built yet");
+	HW_CHECK(strstr(tl.out, "yazi: set flavor.dark in ") != NULL,
+		"yazi did not say it set the flavor");
 
 	HW_CHECK(record_load("tmux", &rec) == ERR_OK && rec.count == 1,
 		"tmux record missing");

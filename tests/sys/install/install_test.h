@@ -82,4 +82,49 @@ static inline int	it_lines(const char *s, const char *prefix)
 	return (n);
 }
 
+/* the lines sys/exec recorded so far (NULL: none yet); the caller frees */
+static inline char	*it_recorded(void)
+{
+	size_t	len;
+
+	return (at_read(getenv("HUEWIRE_RECORD"), &len));
+}
+
+/* 1 when haystack (may be NULL) holds needle */
+static inline int	it_has(const char *haystack, const char *needle)
+{
+	return (haystack != NULL && strstr(haystack, needle) != NULL);
+}
+
+/* an XDG_DATA_DIRS folder of the test's own with a spotify.desktop of text,
+** so no real /usr/share one is found */
+static inline void	it_system_desktop(const char *text)
+{
+	char	dir[PATH_MAX_LEN];
+	char	path[PATH_MAX_LEN + 64];
+
+	snprintf(dir, sizeof(dir), "%s/sysdata", g_hw_session);
+	snprintf(path, sizeof(path), "%s/applications/spotify.desktop", dir);
+	it_write(path, text, strlen(text));
+	setenv("XDG_DATA_DIRS", dir, 1);
+}
+
+/* $XDG_DATA_HOME/applications/spotify.desktop */
+static inline void	it_desktop_path(char *buf, size_t cap)
+{
+	snprintf(buf, cap, "%s/applications/spotify.desktop",
+		getenv("XDG_DATA_HOME"));
+}
+
+/* config.toml for the five apps of task 029 with hermes home $HOME/hh */
+static inline void	it_write_config5(void)
+{
+	char	text[PATH_MAX_LEN + 256];
+
+	snprintf(text, sizeof(text), "targets = [\"yazi\", \"claude\", "
+		"\"hermes\", \"spicetify\", \"kde\"]\nhermes_home = \"%s/hh\"\n"
+		"hermes_skin = \"mine\"\n", getenv("HOME"));
+	at_write_config(text);
+}
+
 #endif

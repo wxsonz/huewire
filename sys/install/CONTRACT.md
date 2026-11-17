@@ -5,7 +5,9 @@
 files, once, recorded; `uninstall`: every recorded app put back.
 
 ## Owns
-- `sys/install/`
+- `sys/install/`; its folders `files/`, `settings/` and `spicetify/` have
+  contracts of their own (the shared helpers; yazi, claude, hermes, kde;
+  spicetify)
 
 ## Publishes (`sys/install/install.h`)
 - `t_err install_run(t_apply_log *log)`: `config_load`; then each name in

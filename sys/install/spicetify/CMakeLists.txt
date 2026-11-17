@@ -1,0 +1,1 @@
+hw_library(install_spicetify hw_install_files hw_install_settings hw_settings hw_record hw_apply hw_text)
