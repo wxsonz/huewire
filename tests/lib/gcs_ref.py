@@ -17,13 +17,14 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
                        that, for every theme in $HW_THEMES, into
                        $HW_REF/render/<target>/<accent>/<theme>/ (for nvim,
                        $HW_REF/render/nvim/tier1-{0,1}/<accent>/<theme>/);
-                       not for the targets that read the config (claude)
+                       not for the targets that read the config (claude, hermes)
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
 HW_REF (where `schemes` and `renders` write), HW_THEMES (default
 /usr/share/ghostty/themes), HW_GCS_CONFIG (`render` only: a file that is
 gcs's config.toml in the session, instead of the accent-only one; for the
-targets that read the config), HW_GCS_TIER1 (nvim only: 0 or 1, default 1).
+targets that read the config), HW_GCS_TIER1 (nvim only: 0 or 1, default 1),
+HW_GCS_HERMES_HOME (sets HERMES_HOME in the session when non-empty).
 
 Only gcs's pure functions are called. Nothing is written outside the
 temporary session and $HW_REF.
@@ -53,12 +54,14 @@ TARGETS = (
     "yazi",
     "claude",
     "nvim",
+    "hermes",
 )
 
 # The targets above that read gcs's config.toml, so `renders` can't cache them
 # by accent and theme alone.
 CONFIG_TARGETS = (
     "claude",
+    "hermes",
 )
 
 
@@ -84,6 +87,11 @@ def hw_session(accent, home=None, config=None):
     os.environ["XDG_DATA_DIRS"] = "/usr/share"
     os.environ["HUEWIRE_RECORD"] = str(root / "record")
     os.environ.pop("DBUS_SESSION_BUS_ADDRESS", None)
+    hermes_home = os.environ.get("HW_GCS_HERMES_HOME")
+    if hermes_home:
+        os.environ["HERMES_HOME"] = hermes_home
+    else:
+        os.environ.pop("HERMES_HOME", None)
     for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
         Path(os.environ[name]).mkdir(parents=True)
     if home is None:
@@ -239,6 +247,9 @@ def target_render(target, scheme, use_tier1):
     fn = importlib.import_module(f"gcs.targets.{target}").render
     if target == "nvim":
         return lambda schemes: fn(schemes, scheme.digest(schemes), use_tier1)
+    if target == "hermes":
+        load_config = importlib.import_module("gcs.util").load_config
+        return lambda schemes: fn(schemes, load_config())
     return fn
 
 
