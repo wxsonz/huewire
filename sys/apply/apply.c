@@ -15,6 +15,7 @@
 #include "../../core/tmux/tmux.h"
 #include "../../core/yazi/yazi.h"
 #include "../config/sysconfig.h"
+#include "../devtools/devtools.h"
 #include "../exec/exec.h"
 #include "../files/files.h"
 #include "../library/library.h"
@@ -26,8 +27,9 @@
 #include <string.h>
 
 #define APPLY_RENDER_CAP ((size_t)4 * 1024 * 1024)
-/* a Hermes skin file over this is refused (B8) */
-#define APPLY_SKIN_CAP ((size_t)1024 * 1024)
+/* a Hermes skin or Spicetify config-xpui.ini over this is refused (B8, B9) */
+#define APPLY_PREV_CAP ((size_t)1024 * 1024)
+#define APPLY_LIVE_JS_CAP ((size_t)4096)
 
 static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_TMUX] = "tmux",
@@ -172,15 +174,19 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 	/* 3. a missing tool, a failure, or "ran" */
 	if (e == ERR_NOT_FOUND)
 	{
-		text_putf(&log->err, "huewire: %s not found; %s not reloaded\n",
-			argv[0], TARGET_NAMES[t]);
+		if (!log->reload_failed)
+			text_putf(&log->err, "huewire: %s not found; %s not reloaded\n",
+				argv[0], TARGET_NAMES[t]);
 		log->reload_failed = true;
 	}
 	else if (e != ERR_OK || status != 0)
 	{
-		text_putf(&log->err, "huewire: %s: ", TARGET_NAMES[t]);
-		exec_line(argv, &log->err);
-		text_putf(&log->err, " failed (exit %d)\n", status);
+		if (!log->reload_failed)
+		{
+			text_putf(&log->err, "huewire: %s: ", TARGET_NAMES[t]);
+			exec_line(argv, &log->err);
+			text_putf(&log->err, " failed (exit %d)\n", status);
+		}
 		log->reload_failed = true;
 	}
 	else
@@ -191,40 +197,51 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 	}
 }
 
-/* reads a skin file into a new NUL-terminated buffer (*out); NULL with
-** ERR_OK when there is no file. ERR_IO when it can't be read, ERR_BAD_INPUT
-** when it is over APPLY_SKIN_CAP */
-static t_err	skin_read(const char *path, char **out)
+/* reads an existing file (a Hermes skin or config-xpui.ini) into a new
+** NUL-terminated buffer (*out); NULL with ERR_OK when there is no file.
+** ERR_IO when it can't be read, ERR_BAD_INPUT when it is over APPLY_PREV_CAP;
+** a refusal is told in log->err (B8, B9) */
+static t_err	prev_read(t_target t, const char *path, char **out,
+					t_apply_log *log)
 {
 	FILE	*f;
 	char	*buf;
 	size_t	n;
 
-	/* 1. open it: a skin with no file yet is not an error */
+	/* 1. open it: a missing file is not an error */
 	*out = NULL;
 	f = fopen(path, "rb");
 	if (f == NULL && errno == ENOENT)
 		return (ERR_OK);
 	if (f == NULL)
+	{
+		text_putf(&log->err, "huewire: %s: cannot read %s\n",
+			TARGET_NAMES[t], path);
 		return (ERR_IO);
+	}
 	/* 2. read one byte past the cap, so a file over it shows */
-	buf = malloc(APPLY_SKIN_CAP + 1);
+	buf = malloc(APPLY_PREV_CAP + 1);
 	if (buf == NULL)
 	{
 		fclose(f);
+		text_putf(&log->err, "huewire: %s: out of memory\n", TARGET_NAMES[t]);
 		return (ERR_NO_SPACE);
 	}
-	n = fread(buf, 1, APPLY_SKIN_CAP + 1, f);
+	n = fread(buf, 1, APPLY_PREV_CAP + 1, f);
 	if (ferror(f))
 	{
 		fclose(f);
 		free(buf);
+		text_putf(&log->err, "huewire: %s: cannot read %s\n",
+			TARGET_NAMES[t], path);
 		return (ERR_IO);
 	}
 	fclose(f);
-	if (n > APPLY_SKIN_CAP)
+	if (n > APPLY_PREV_CAP)
 	{
 		free(buf);
+		text_putf(&log->err, "huewire: %s: %s is over 1 MiB\n",
+			TARGET_NAMES[t], path);
 		return (ERR_BAD_INPUT);
 	}
 	buf[n] = '\0';
@@ -300,20 +317,7 @@ static t_err	hermes_inputs(t_target_in *in, char *text[HERMES_SKINS_MAX],
 
 		snprintf(path, sizeof(path), "%s/skins/%s.yaml",
 			in->cfg->skin[i].home, in->cfg->skin[i].skin);
-		e = skin_read(path, &text[i]);
-		if (e == ERR_BAD_INPUT)
-		{
-			text_putf(&log->err, "huewire: hermes: %s is over 1 MiB\n",
-				path);
-		}
-		else if (e == ERR_IO)
-		{
-			text_putf(&log->err, "huewire: hermes: cannot read %s\n", path);
-		}
-		else if (e == ERR_NO_SPACE)
-		{
-			text_putf(&log->err, "huewire: hermes: out of memory\n");
-		}
+		e = prev_read(TARGET_HERMES, path, &text[i], log);
 		if (e != ERR_OK)
 			return (e);
 		in->prev[i] = text[i];
@@ -322,7 +326,25 @@ static t_err	hermes_inputs(t_target_in *in, char *text[HERMES_SKINS_MAX],
 	return (hermes_companion(in, comp, log));
 }
 
-/* frees every skin text; free(NULL) does nothing, so unread skins are fine */
+/* B9: recolour a running Spotify over DevTools; a failure or no listening
+** Spotify is not an error */
+static void	spicetify_live(const t_target_in *in, t_apply_log *log)
+{
+	char		expr[APPLY_LIVE_JS_CAP];
+	t_text		js;
+	uint32_t	n;
+
+	js = text_init(expr, sizeof(expr));
+	n = 0;
+	if (spicetify_live_js(in, &js) != ERR_OK)
+		return ;
+	(void)devtools_evaluate(SPICETIFY_DEVTOOLS_PORT, "xpui", expr, &n);
+	if (n > 0)
+		text_putf(&log->out, "recoloured %u Spotify page(s) live\n",
+			(unsigned)n);
+}
+
+/* frees every prev text; free(NULL) does nothing, so unread slots are fine */
 static void	skins_free(char *text[HERMES_SKINS_MAX])
 {
 	uint32_t	i;
@@ -369,11 +391,20 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 			TARGET_NAMES[t]);
 		return (e);
 	}
-	/* 3. hermes reads its skins and companion before any render, so a
-	** refusal here writes nothing */
+	/* 3. hermes and spicetify read their existing files (and hermes its
+	** companion) before any render, so a refusal here writes nothing */
+	char	ini[PATH_MAX_LEN + 32];
+
 	e = ERR_OK;
 	if (t == TARGET_HERMES)
 		e = hermes_inputs(&in, text, &comp, log);
+	else if (t == TARGET_SPICETIFY && in.dir[BASE_CONFIG] != NULL)
+	{
+		snprintf(ini, sizeof(ini), "%s/spicetify/config-xpui.ini",
+			in.dir[BASE_CONFIG]);
+		e = prev_read(t, ini, &text[0], log);
+		in.prev[0] = text[0];
+	}
 	if (e != ERR_OK)
 	{
 		skins_free(text);
@@ -404,6 +435,8 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	{
 		for (a = 0; a < r.nactions; a++)
 			action_run(&r, a, t, log);
+		if (t == TARGET_SPICETIFY && !log->reload_failed)
+			spicetify_live(&in, log);
 	}
 	free(buf);
 	skins_free(text);
