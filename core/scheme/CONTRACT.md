@@ -16,6 +16,8 @@ Derives the role table from a raw theme, and writes it as JSON.
 - `void scheme_json(const t_schemes *s, t_text *out)`: appends
   `json.dumps(schemes, sort_keys=True)` byte for byte, where `schemes` is
   gcs's dict `{"single": ...}` or `{"light": ..., "dark": ...}`.
+- `SCHEME_ACCENT_MIN` (3.0): gcs's `scheme.ACCENT_MIN`, which gcs's nvim
+  target imports for its contrast rule.
 - The digest the nvim target needs (gcs `scheme.digest`) is the first 16
   hex digits of `sha256_hex` over exactly that JSON; this folder doesn't
   compute it.
