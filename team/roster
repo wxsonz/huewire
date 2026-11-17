@@ -15,7 +15,7 @@
 manager     manager   claude   opus:high                claude-b  -         human
 worker-1    worker    agy      gemini-4-hydrogen-high   agy       reasoning manager
 worker-2    qa        agy      gemini-4-hydrogen-high   agy       -         manager
-worker-3    qa        claude   sonnet:high              claude-c  -         manager
+worker-3    worker    claude   sonnet:high              claude-c  reasoning manager
 worker-4    worker    claude   haiku:high               claude-c  routine   manager
 qa-1        qa        claude   opus:medium              claude-c  -         manager
 qa-2        qa        claude   opus:medium              claude-c  -         manager
