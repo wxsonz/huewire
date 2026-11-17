@@ -7,6 +7,16 @@
 #define RUNS 5
 #define LIMIT_MS 20.0
 
+/* The sanitizer build is several times slower; the 20 ms limit is for the
+** plain build only. */
+#if defined(__SANITIZE_ADDRESS__)
+# define HW_SANITIZED 1
+#elif defined(__has_feature)
+# if __has_feature(address_sanitizer)
+#  define HW_SANITIZED 1
+# endif
+#endif
+
 static double	now_ms(void)
 {
 	struct timespec	ts;
@@ -27,6 +37,9 @@ int	main(void)
 	double		took;
 	int			i;
 
+#ifdef HW_SANITIZED
+	hw_skip("timing limit is for the plain build, not the sanitizer build");
+#endif
 	lt_session();
 	for (i = 0; i < MANY; i++)
 	{
