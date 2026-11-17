@@ -32,6 +32,9 @@ Renders nvim's palette, its colorscheme loader and the reload stamp.
   off, the palette equals gcs's `render(schemes, digest, use_tier1)`
   with HOME=`<H>`, except its first line and the `version` value. Same
   for at least 100 pairs. Through `gcs_ref.py render nvim`.
+  One difference on purpose: gcs puts any scheme string that starts with
+  `#` into `roles`, so a theme named `#...` would add its name there; we
+  keep only colours (no theme in `$HW_THEMES` is named so).
 - **B2** Every one of the 19 tier-1 themes gets its port when tier1 is
   on and its palette matches gcs's checks (distance, median), and none
   when off.
