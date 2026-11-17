@@ -81,38 +81,37 @@ static t_err	read_file(const char *path, char **data, size_t *len,
 	return (ERR_OK);
 }
 
-/* a leading ~/ or a lone ~ in the account's dir becomes $HOME; any other
-** dir is kept as written */
-static t_err	expand_home(t_account *a, t_text *err)
+/* a leading ~/ or a lone ~ in path (cap bytes) becomes $HOME; any other
+** path is kept as written */
+static t_err	expand_home(char *path, size_t cap, t_text *err)
 {
-	char	dir[PATH_MAX_LEN];
-	t_text	t;
-
-	/* 1. only ~ and ~/... are expanded */
-	if (a->dir[0] != '~')
-		return (ERR_OK);
-	if (a->dir[1] != '/' && a->dir[1] != '\0')
-		return (ERR_OK);
-	/* 2. $HOME, then the rest of the dir after the ~ */
+	char		dir[PATH_MAX_LEN];
+	t_text		t;
 	const char	*home;
 
+	/* 1. only ~ and ~/... are expanded */
+	if (path[0] != '~')
+		return (ERR_OK);
+	if (path[1] != '/' && path[1] != '\0')
+		return (ERR_OK);
+	/* 2. $HOME, then the rest of the path after the ~ */
 	home = getenv("HOME");
 	if (home == NULL || home[0] == '\0')
 	{
-		text_putf(err, "%s: HOME is not set\n", a->dir);
+		text_putf(err, "%s: HOME is not set\n", path);
 		return (ERR_BAD_INPUT);
 	}
-	t = text_init(dir, sizeof(dir));
+	t = text_init(dir, cap);
 	text_put(&t, home);
-	text_put(&t, a->dir + 1);
-	/* 3. a dir too long for PATH_MAX_LEN is refused, never cut */
+	text_put(&t, path + 1);
+	/* 3. a path too long for cap is refused, never cut */
 	if (t.full)
 	{
-		text_putf(err, "%s: the folder is too long\n", a->dir);
+		text_putf(err, "%s: the folder is too long\n", path);
 		return (ERR_BAD_INPUT);
 	}
-	/* 4. the resolved dir replaces the one written */
-	strcpy(a->dir, dir);
+	/* 4. the resolved path replaces the one written */
+	strcpy(path, dir);
 	return (ERR_OK);
 }
 
@@ -126,7 +125,191 @@ static bool	is_folder(const char *dir)
 	return (S_ISDIR(st.st_mode));
 }
 
-/* every account: its dir with $HOME in place of ~, and whether it exists */
+static bool	is_yaml_ws(char c)
+{
+	return (c == ' ' || c == '\t' || c == '\n'
+		|| c == '\r' || c == '\f' || c == '\v');
+}
+
+static bool	is_skin_char(char c)
+{
+	if (c >= 'A' && c <= 'Z')
+		return (true);
+	if (c >= 'a' && c <= 'z')
+		return (true);
+	if (c >= '0' && c <= '9')
+		return (true);
+	return (c == '_' || c == '-');
+}
+
+/* first match of gcs's multi-line ^\s*skin:\s*([A-Za-z0-9_-]+) in data;
+** writes it into out (cap bytes) when it fits, returns whether found */
+static bool	yaml_skin_match(const char *data, size_t len, char *out,
+			size_t cap)
+{
+	size_t	i;
+	size_t	j;
+	size_t	k;
+	size_t	start;
+
+	i = 0;
+	while (i < len)
+	{
+		/* 1. ^\s*skin: at the start of a line */
+		j = i;
+		while (j < len && is_yaml_ws(data[j]))
+			j++;
+		if (j + 5 <= len && memcmp(data + j, "skin:", 5) == 0)
+		{
+			/* 2. \s*([A-Za-z0-9_-]+) after the colon */
+			k = j + 5;
+			while (k < len && is_yaml_ws(data[k]))
+				k++;
+			start = k;
+			while (k < len && is_skin_char(data[k]))
+				k++;
+			if (k > start)
+			{
+				if (k - start >= cap)
+					return (false);
+				memcpy(out, data + start, k - start);
+				out[k - start] = '\0';
+				return (true);
+			}
+		}
+		/* 3. advance to the next line start */
+		i = j;
+		while (i < len && data[i] != '\n')
+			i++;
+		if (i < len)
+			i++;
+	}
+	return (false);
+}
+
+/* reads skin[0]'s name from <home>/config.yaml (a file or a link to one,
+** up to CONFIG_MAX_BYTES) when present and matching; leaves skin empty
+** when none */
+static t_err	read_yaml_skin(const char *home, char *skin, size_t cap,
+			t_text *err)
+{
+	char		path[PATH_MAX_LEN];
+	t_text		t;
+	struct stat	st;
+	FILE		*f;
+	char		*buf;
+	size_t		n;
+
+	/* 1. build <home>/config.yaml and check it is a regular file */
+	t = text_init(path, sizeof(path));
+	text_put(&t, home);
+	text_put(&t, "/config.yaml");
+	if (t.full)
+		return (ERR_OK);
+	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+		return (ERR_OK);
+	/* 2. read up to CONFIG_MAX_BYTES */
+	f = fopen(path, "rb");
+	if (f == NULL)
+		return (ERR_OK);
+	buf = malloc(CONFIG_MAX_BYTES);
+	if (buf == NULL)
+	{
+		fclose(f);
+		text_putf(err, "%s: out of memory\n", path);
+		return (ERR_NO_SPACE);
+	}
+	n = fread(buf, 1, CONFIG_MAX_BYTES, f);
+	if (!ferror(f))
+		yaml_skin_match(buf, n, skin, cap);
+	fclose(f);
+	free(buf);
+	return (ERR_OK);
+}
+
+/* drop skin[0] and move the remaining skins down in order */
+static void	drop_skin0(t_config *c)
+{
+	uint32_t	i;
+
+	for (i = 1; i < c->nskins; i++)
+		c->skin[i - 1] = c->skin[i];
+	c->nskins--;
+}
+
+/* skin[0]'s empty home: non-empty $HERMES_HOME, else ~/.hermes;
+** sets *dropped = true when default ~/.hermes needs an unset HOME */
+static t_err	set_skin0_home(t_config *c, bool *dropped, t_text *err)
+{
+	const char	*env;
+	t_text		t;
+
+	*dropped = false;
+	if (c->skin[0].home[0] != '\0')
+		return (ERR_OK);
+	/* 1. non-empty $HERMES_HOME wins over ~/.hermes */
+	env = getenv("HERMES_HOME");
+	if (env != NULL && env[0] != '\0')
+	{
+		t = text_init(c->skin[0].home, sizeof(c->skin[0].home));
+		text_put(&t, env);
+		if (t.full)
+		{
+			text_putf(err, "%s: the folder is too long\n", env);
+			return (ERR_BAD_INPUT);
+		}
+		return (ERR_OK);
+	}
+	/* 2. default ~/.hermes is dropped when HOME is unset */
+	env = getenv("HOME");
+	if (env == NULL || env[0] == '\0')
+	{
+		drop_skin0(c);
+		*dropped = true;
+		return (ERR_OK);
+	}
+	strcpy(c->skin[0].home, "~/.hermes");
+	return (ERR_OK);
+}
+
+/* skin[0]'s home and ~ rule for every skin; config.yaml for skin[0]'s
+** empty skin, dropping skin[0] when no name is found (or its default
+** ~/.hermes needs an unset HOME) */
+static t_err	resolve_skins(t_config *c, t_text *err)
+{
+	uint32_t	i;
+	t_err		r;
+	bool		dropped;
+
+	if (c->nskins == 0)
+		return (ERR_OK);
+	/* 1. skin[0]'s empty home: $HERMES_HOME, else ~/.hermes (or drop) */
+	r = set_skin0_home(c, &dropped, err);
+	if (r != ERR_OK)
+		return (r);
+	/* 2. the ~ rule on every skin's home */
+	for (i = 0; i < c->nskins; i++)
+	{
+		r = expand_home(c->skin[i].home, sizeof(c->skin[i].home), err);
+		if (r != ERR_OK)
+			return (r);
+	}
+	if (dropped)
+		return (ERR_OK);
+	/* 3. skin[0]'s empty skin: config.yaml, or drop skin[0] */
+	if (c->skin[0].skin[0] == '\0')
+	{
+		r = read_yaml_skin(c->skin[0].home, c->skin[0].skin,
+				sizeof(c->skin[0].skin), err);
+		if (r != ERR_OK)
+			return (r);
+	}
+	if (c->skin[0].skin[0] == '\0')
+		drop_skin0(c);
+	return (ERR_OK);
+}
+
+/* every account and hermes skin: folders and skin[0] resolved */
 static t_err	resolve_all(t_config *c, t_text *err)
 {
 	uint32_t	i;
@@ -134,12 +317,13 @@ static t_err	resolve_all(t_config *c, t_text *err)
 
 	for (i = 0; i < c->naccounts; i++)
 	{
-		r = expand_home(&c->account[i], err);
+		r = expand_home(c->account[i].dir, sizeof(c->account[i].dir),
+				err);
 		if (r != ERR_OK)
 			return (r);
 		c->account[i].exists = is_folder(c->account[i].dir);
 	}
-	return (ERR_OK);
+	return (resolve_skins(c, err));
 }
 
 t_err	config_load(t_config *out, t_text *err)
