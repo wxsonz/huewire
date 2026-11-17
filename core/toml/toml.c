@@ -34,6 +34,7 @@ typedef struct s_toml
 	size_t			len;
 	size_t			pos;
 	uint32_t		line;
+	uint32_t		header;
 	const t_toml_cb	*cb;
 	t_text			*err;
 	t_keys			keys[NEST_MAX + 1];
@@ -88,14 +89,9 @@ static bool	is_bare(char c)
 
 static void	skip_ws(t_toml *t)
 {
-	char	c;
-
-	c = peek(t);
-	while (c == ' ' || c == '\t' || c == '\r')
-	{
+	while (t->pos < t->len && (t->text[t->pos] == ' '
+			|| t->text[t->pos] == '\t' || t->text[t->pos] == '\r'))
 		t->pos++;
-		c = peek(t);
-	}
 }
 
 /* a # comment runs to the end of the line; the newline stays */
@@ -178,10 +174,8 @@ static bool	sbuf_put_utf8(t_sbuf *sb, uint32_t cp)
 	if (cp < 0x80)
 		return (sbuf_put(sb, (char)cp));
 	if (cp < 0x800)
-	{
 		return (sbuf_put(sb, (char)(0xc0 | (cp >> 6)))
 			&& sbuf_put(sb, (char)(0x80 | (cp & 0x3f))));
-	}
 	return (sbuf_put(sb, (char)(0xe0 | (cp >> 12)))
 		&& sbuf_put(sb, (char)(0x80 | ((cp >> 6) & 0x3f)))
 		&& sbuf_put(sb, (char)(0x80 | (cp & 0x3f))));
@@ -619,7 +613,7 @@ static t_err	read_value(t_toml *t, const char *key, const char *parent,
 
 	/* 1. what every kind of value shares */
 	item = (t_toml_item){.table = t->table, .key = key, .parent = parent,
-		.kind = TOML_STRING, .str = "", .line = t->line};
+		.kind = TOML_STRING, .str = "", .line = t->line, .header = t->header};
 	/* 2. a string, decoded into t->str, or a true, false or integer */
 	t_sbuf	sb;
 
@@ -678,6 +672,7 @@ static t_err	read_header(t_toml *t)
 		return (fail(t, "expected ]] to close the table header"));
 	if (is_array)
 		t->pos++;
+	t->header = t->line;
 	e = end_of_line(t);
 	if (e != ERR_OK)
 		return (e);
@@ -736,6 +731,7 @@ t_err	toml_read(const char *text, size_t len, const t_toml_cb *cb,
 	t.len = len;
 	t.pos = 0;
 	t.line = 1;
+	t.header = 0;
 	t.cb = cb;
 	t.err = err;
 	t.table[0] = '\0';
