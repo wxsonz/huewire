@@ -4,6 +4,7 @@
 #include "../../core/text/text.h"
 #include "../../core/theme/theme.h"
 #include "../paths/paths.h"
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,33 +35,28 @@ static bool	is_regular(const char *file)
 	return (S_ISREG(st.st_mode));
 }
 
-/* appends base, sub, "/", name to path if that is a regular file (B1).
-** ERR_OK if it was appended, ERR_NOT_FOUND if not, ERR_NO_SPACE if the
-** file's path does not fit */
-static t_err	match_at(const char *base, const char *sub, const char *name,
-	t_text *path)
+/* a theme folder's check: ERR_NOT_FOUND means "nothing here, go on to the
+** next folder", anything else ends the walk (each_folder) */
+typedef t_err	(*t_folder_fn)(const char *folder, void *ctx);
+
+/* calls fn on base + sub, if that fits; ERR_NO_SPACE if it does not */
+static t_err	folder_call(const char *base, const char *sub, t_folder_fn fn,
+	void *ctx)
 {
-	char	file[PATH_MAX_LEN];
+	char	folder[PATH_MAX_LEN];
 	t_text	t;
 
-	t = text_init(file, sizeof(file));
+	t = text_init(folder, sizeof(folder));
 	text_put(&t, base);
 	text_put(&t, sub);
-	text_put(&t, "/");
-	text_put(&t, name);
 	if (t.full)
 		return (ERR_NO_SPACE);
-	if (!is_regular(file))
-		return (ERR_NOT_FOUND);
-	text_put(path, file);
-	if (path->full)
-		return (ERR_NO_SPACE);
-	return (ERR_OK);
+	return (fn(folder, ctx));
 }
 
-/* match_at under the XDG dir of kind (paths_dir gives the dir) */
-static t_err	match_xdg(t_xdg kind, const char *sub, const char *name,
-	t_text *path)
+/* folder_call under the XDG dir of kind (paths_dir gives the dir) */
+static t_err	folder_xdg(t_xdg kind, const char *sub, t_folder_fn fn,
+	void *ctx)
 {
 	char	base[PATH_MAX_LEN];
 	t_text	dir;
@@ -72,11 +68,11 @@ static t_err	match_xdg(t_xdg kind, const char *sub, const char *name,
 		return (err);
 	if (dir.full)
 		return (ERR_NO_SPACE);
-	return (match_at(dir.data, sub, name, path));
+	return (folder_call(dir.data, sub, fn, ctx));
 }
 
 /* each dir of XDG_DATA_DIRS, in the order given, as dir/ghostty/themes */
-static t_err	match_data_dirs(const char *name, t_text *path)
+static t_err	folder_data_dirs(t_folder_fn fn, void *ctx)
 {
 	char	list[PATH_MAX_LEN];
 	t_text	dirs;
@@ -109,7 +105,7 @@ static t_err	match_data_dirs(const char *name, t_text *path)
 		}
 		if (seg[0] != '\0')
 		{
-			found = match_at(seg, "/ghostty/themes", name, path);
+			found = folder_call(seg, "/ghostty/themes", fn, ctx);
 			if (found != ERR_NOT_FOUND)
 				return (found);
 		}
@@ -118,8 +114,57 @@ static t_err	match_data_dirs(const char *name, t_text *path)
 	return (ERR_NOT_FOUND);
 }
 
+/* fn on each theme folder in the B1 order, until one gives something other
+** than ERR_NOT_FOUND; that is the result. ERR_NOT_FOUND if none did. The
+** one folder list that library_find and library_list share */
+static t_err	each_folder(t_folder_fn fn, void *ctx)
+{
+	t_err	err;
+
+	err = folder_xdg(XDG_CONFIG, "/ghostty/themes", fn, ctx);
+	if (err != ERR_NOT_FOUND)
+		return (err);
+	err = folder_xdg(XDG_DATA, "/huewire/themes", fn, ctx);
+	if (err != ERR_NOT_FOUND)
+		return (err);
+	return (folder_data_dirs(fn, ctx));
+}
+
+/* what library_find asks of each folder */
+typedef struct s_find
+{
+	const char	*name;
+	t_text		*path;
+}	t_find;
+
+/* appends folder, "/", name to the path if that is a regular file (B1).
+** ERR_OK if it was appended, ERR_NOT_FOUND if not, ERR_NO_SPACE if the
+** file's path does not fit */
+static t_err	find_in(const char *folder, void *ctx)
+{
+	const t_find	*find;
+	char			file[PATH_MAX_LEN];
+	t_text			t;
+
+	find = ctx;
+	t = text_init(file, sizeof(file));
+	text_put(&t, folder);
+	text_put(&t, "/");
+	text_put(&t, find->name);
+	if (t.full)
+		return (ERR_NO_SPACE);
+	if (!is_regular(file))
+		return (ERR_NOT_FOUND);
+	text_put(find->path, file);
+	if (find->path->full)
+		return (ERR_NO_SPACE);
+	return (ERR_OK);
+}
+
 t_err	library_find(const char *name, t_text *path)
 {
+	t_find	find;
+
 	/* 1. a name that can't name a theme file */
 	if (name_is_bad(name))
 		return (ERR_BAD_INPUT);
@@ -134,15 +179,9 @@ t_err	library_find(const char *name, t_text *path)
 		return (ERR_OK);
 	}
 	/* 3. the search order (B1): config, then data, then XDG_DATA_DIRS */
-	t_err	err;
-
-	err = match_xdg(XDG_CONFIG, "/ghostty/themes", name, path);
-	if (err != ERR_NOT_FOUND)
-		return (err);
-	err = match_xdg(XDG_DATA, "/huewire/themes", name, path);
-	if (err != ERR_NOT_FOUND)
-		return (err);
-	return (match_data_dirs(name, path));
+	find.name = name;
+	find.path = path;
+	return (each_folder(find_in, &find));
 }
 
 /* reads file into buf (THEME_FILE_MAX + 1 bytes); len is its size. ERR_IO
@@ -222,10 +261,115 @@ t_err	library_load(const char *name, t_raw *out)
 	return (ERR_OK);
 }
 
-/* not built yet: the task that adds B6 replaces this */
+/* the names library_list has found so far, one NAME_MAX_LEN record each */
+typedef struct s_names
+{
+	char	(*rec)[NAME_MAX_LEN];
+	size_t	count;
+	size_t	cap;
+}	t_names;
+
+/* B6: a name B3 accepts that does not start with a dot */
+static bool	name_is_listed(const char *name)
+{
+	if (name[0] == '.' || strlen(name) >= NAME_MAX_LEN)
+		return (false);
+	return (!name_is_bad(name));
+}
+
+/* keeps name in names, growing the records; ERR_NO_SPACE if malloc fails */
+static t_err	names_add(t_names *names, const char *name)
+{
+	char	(*grown)[NAME_MAX_LEN];
+	size_t	cap;
+
+	if (names->count == names->cap)
+	{
+		cap = names->cap * 2;
+		if (cap == 0)
+			cap = 64;
+		grown = realloc(names->rec, cap * NAME_MAX_LEN);
+		if (grown == NULL)
+			return (ERR_NO_SPACE);
+		names->rec = grown;
+		names->cap = cap;
+	}
+	snprintf(names->rec[names->count], NAME_MAX_LEN, "%s", name);
+	names->count++;
+	return (ERR_OK);
+}
+
+/* what library_list asks of each folder: keeps every listed theme in it.
+** ERR_NOT_FOUND (go on) if the folder was read or is missing */
+static t_err	list_in(const char *folder, void *ctx)
+{
+	DIR				*dir;
+	struct dirent	*e;
+	char			file[PATH_MAX_LEN];
+	t_text			t;
+	t_err			err;
+
+	dir = opendir(folder);
+	if (dir == NULL)
+		return (ERR_NOT_FOUND);
+	err = ERR_NOT_FOUND;
+	e = readdir(dir);
+	while (e != NULL && err == ERR_NOT_FOUND)
+	{
+		t = text_init(file, sizeof(file));
+		text_put(&t, folder);
+		text_put(&t, "/");
+		text_put(&t, e->d_name);
+		if (name_is_listed(e->d_name) && !t.full && is_regular(file))
+		{
+			err = names_add(ctx, e->d_name);
+			if (err == ERR_OK)
+				err = ERR_NOT_FOUND;
+		}
+		e = readdir(dir);
+	}
+	closedir(dir);
+	return (err);
+}
+
+/* qsort order of two records: strcmp */
+static int	rec_cmp(const void *a, const void *b)
+{
+	return (strcmp(a, b));
+}
+
 t_err	library_list(t_text *names, uint32_t *count)
 {
-	(void)names;
+	t_names	found;
+	t_err	err;
+	size_t	i;
+
+	/* 1. every listed name of every folder */
 	*count = 0;
-	return (ERR_NOT_BUILT);
+	found.rec = NULL;
+	found.count = 0;
+	found.cap = 0;
+	err = each_folder(list_in, &found);
+	if (err != ERR_NOT_FOUND)
+	{
+		free(found.rec);
+		return (err);
+	}
+	/* 2. sorted by strcmp, so a name found in two folders sits twice in a
+	** row (qsort is not called on NULL: no names, no records) */
+	if (found.count > 0)
+		qsort(found.rec, found.count, NAME_MAX_LEN, rec_cmp);
+	/* 3. each name once, with its NUL */
+	for (i = 0; i < found.count; i++)
+	{
+		if (i > 0 && strcmp(found.rec[i], found.rec[i - 1]) == 0)
+			continue ;
+		text_putn(names, found.rec[i], strlen(found.rec[i]) + 1);
+		if (!names->full)
+			(*count)++;
+	}
+	free(found.rec);
+	if (names->full)
+		return (ERR_NO_SPACE);
+	return (ERR_OK);
 }

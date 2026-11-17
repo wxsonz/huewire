@@ -6,6 +6,7 @@
 # define LIBRARY_TEST_H
 
 # include "../../lib/hwtest.h"
+# include "../../../core/text/text.h"
 # include "../../../sys/library/library.h"
 # include <errno.h>
 
@@ -226,6 +227,55 @@ static inline void	lt_load_fails(const char *what, const char *name,
 	snprintf(msg, sizeof(msg), "%s: library_load(\"%s\") changed out on "
 		"error", what, name);
 	HW_CHECK(memcmp(&out, &before, sizeof(out)) == 0, msg);
+}
+
+/* library_list appends to a text holding LT_PREFIX: ERR_OK, and then the
+** names in want (comma separated, "" for none), each with its NUL, and
+** count names */
+static inline void	lt_lists(const char *what, const char *want)
+{
+	static char	buf[1 << 18];
+	static char	expect[1 << 18];
+	char		msg[512];
+	t_text		t;
+	uint32_t	n;
+	uint32_t	want_n;
+	size_t		len;
+	size_t		i;
+	t_err		err;
+
+	len = sizeof(LT_PREFIX) - 1;
+	memcpy(expect, LT_PREFIX, len);
+	want_n = 0;
+	for (i = 0; want[i] != '\0'; i++)
+	{
+		if (i == 0 || want[i - 1] == ',')
+			want_n++;
+		expect[len++] = (want[i] == ',') ? '\0' : want[i];
+	}
+	if (want_n > 0)
+		expect[len++] = '\0';
+	t = lt_text(buf, sizeof(buf));
+	n = 0xdeadu;
+	err = library_list(&t, &n);
+	snprintf(msg, sizeof(msg), "%s: library_list got %s, want ERR_OK", what,
+		lt_err(err));
+	HW_CHECK(err == ERR_OK, msg);
+	snprintf(msg, sizeof(msg), "%s: count %u, want %u", what, n, want_n);
+	HW_CHECK(n == want_n, msg);
+	snprintf(msg, sizeof(msg), "%s: names differ from \"%.100s\" (len "
+		"%zu, want %zu)", what, want, t.len, len);
+	HW_CHECK(t.len == len && memcmp(t.data, expect, len) == 0 && !t.full,
+		msg);
+}
+
+/* the file kinds of a folder: a regular file with the name */
+static inline void	lt_file(int kind, const char *name)
+{
+	char	path[LT_PATH];
+
+	lt_in(path, sizeof(path), kind, name);
+	lt_theme(path, 0x10);
 }
 
 #endif
