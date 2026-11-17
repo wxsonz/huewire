@@ -1,8 +1,9 @@
 # Makefile: a thin wrapper over CMake (DESK-9). Manager's file.
 # make check = build with -Werror, every test, the sanitizer run, qmllint
-# (when the GUI is built), the column and style checks and the size check.
+# (when the GUI is built: GUI=ON, the default; GUI=OFF without Qt), the
+# column and style checks and the size check.
 JOBS ?= $(shell tests/lib/cpus)
-GUI ?= OFF
+GUI ?= ON
 
 .PHONY: build build-nogui test asan lint columns style check clean
 

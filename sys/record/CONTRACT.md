@@ -15,7 +15,8 @@ install wrote, and old values of settings.
   bytes), `wrote` (sha256 hex of the bytes install left, "" none),
   `nvalue` and `value[RECORD_VALUES_MAX]` (`key`, `old`, `had`: whether
   there was an old value).
-- `t_record`: `count`, `entry[RECORD_ENTRIES_MAX]`.
+- `t_record`: `count`, `entry[RECORD_ENTRIES_MAX]`, `ndir`,
+  `dir[RECORD_DIRS_MAX]` (folders install found missing).
 - `t_err record_load(const char *app, t_record *out)`: no record: count 0,
   ERR_OK.
 - `t_err record_save(const char *app, const t_record *r)`: the manifest
@@ -28,7 +29,8 @@ install wrote, and old values of settings.
 - The manifest (FLOW-7, plain text): per entry `file <path>` (or `file`
   alone), `existed yes|no`, `orig yes|no`, `wrote <hex>` (when set), then
   `value <key> <old>` or `value <key>` (no old value) lines. The rest of
-  a line after the key is the value as given (spaces kept).
+  a line after the key is the value as given (spaces kept). `dir <path>`
+  lines come before the first `file` line.
 
 ## Uses
 - `core/types.h`, `core/text/`; `sys/paths/` (XDG_STATE_HOME),
@@ -44,6 +46,8 @@ install wrote, and old values of settings.
 - **B4** An app name with `/`, empty or `..`; a manifest not in the
   format, a line too long, too many entries
   or values: ERR_BAD_INPUT, `out` count 0.
+- **B5** dirs: save then load gives `ndir` and every `dir` back (none,
+  one, RECORD_DIRS_MAX); more, or a `dir` after a `file`: ERR_BAD_INPUT.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13).

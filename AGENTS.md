@@ -19,7 +19,8 @@ Differences from the book:
 - Python 3.11+ only in `tests/lib/` and `core/nvimdata/gen/`.
 
 ## Run and check
-- build: `make build` (`make build-nogui` without Qt); the command: `build/cli/huewire`
+- build: `make build` (`make build-nogui` or `GUI=OFF` without Qt); the command:
+  `build/cli/huewire`, the window: `build/gui/huewire-window`
 - check everything: `make check` (build with -Werror, every test, ASan/UBSan, qmllint,
   columns, style, sizes). The `sclaude team` and `sclaude swarm` gates run it.
 - one folder's tests: `ctest --test-dir build -R '^core/colour/'`
@@ -43,12 +44,15 @@ Differences from the book:
   Runtime.evaluate on 127.0.0.1, or its record), de_kde (Plasma's state, Breeze's panels,
   wallpapers), state (the chosen theme or pair), recolour (every configured target, by tier),
   browse (every theme built and in browse order, a theme's neighbour), record (what
-  install changed), install (install and uninstall, per app)
+  install changed), install (install and uninstall, per app), session (one browse in
+  the window: preview, keep, go back)
 - `cli/`: the command; every user action, `--json` output, exit codes in its contract;
   command folders `cli/choose/` (set, preview, revert, current, next, prev), `cli/list/`,
   `cli/install/` (install, uninstall)
 - `tests/lib/`: test helpers, the gcs reference, `style_check.py`, `sizes`
-- planned: `gui/bridge` + `gui/qml` (g-14), `sys/de_gnome` (g-15)
+- `gui/`: the window, `huewire-window` (g-14): `gui/bridge/` (C++17: Session, ThemeModel,
+  main), `gui/qml/` (the QML); a layer-shell drawer, else a plain window
+- planned: `sys/de_gnome` (g-15)
 
 ## The top (change first, on purpose)
 Every `CONTRACT.md`; the published headers `core/<f>/<f>.h` and `sys/<f>/<f>.h`;
@@ -60,7 +64,7 @@ exit codes); every `CMakeLists.txt`, the `Makefile`, `tests/lib/`.
   nvim and hermes targets (g-08's check: `docs/project/g-08-check.md`).
 - g-09 kde, g-10 spicetify, g-11 state and the commands, g-12 install/uninstall: done
   (g-12's check: `docs/project/g-12-check.md`).
-- g-13 the cutover from gcs: next, on the real desktop, each step the human's to approve.
-  g-14 and g-15: ideas.
+- g-13 the cutover from gcs: doing, on the real desktop, each step the human's
+  (`docs/project/g-13-cutover.md`). g-14 the window: doing (the swarm). g-15: idea.
 - Goals in full: `docs/project/GOALS.md`. History: `docs/project/JOURNAL.md`. Known problems
   and test gaps from v1: `docs/project/PROJECT.md`.

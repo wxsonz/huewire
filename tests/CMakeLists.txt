@@ -33,13 +33,18 @@ set(env
 	"HW_GCS=${HW_GCS}"
 	"HW_REF=${HW_REF_DIR}"
 	"HW_THEMES=${HW_THEMES}"
-	"PYTHON3=${PYTHON3}")
+	"PYTHON3=${PYTHON3}"
+	"QT_QPA_PLATFORM=offscreen")
+if(WITH_GUI)
+	list(APPEND env "HUEWIRE_WINDOW=$<TARGET_FILE:huewire-window>")
+endif()
 
 # hw_tests(folder lib...): every test in tests/<folder>/, linked with libs
+# (a .cpp test: gui folders only, built with WITH_GUI)
 function(hw_tests folder)
 	set(lib ${ARGN})
 	set(dir ${CMAKE_CURRENT_SOURCE_DIR}/${folder})
-	file(GLOB cs CONFIGURE_DEPENDS ${dir}/*.c)
+	file(GLOB cs CONFIGURE_DEPENDS ${dir}/*.c ${dir}/*.cpp)
 	file(GLOB shs CONFIGURE_DEPENDS ${dir}/*.sh)
 	file(GLOB pys CONFIGURE_DEPENDS ${dir}/*.py)
 	string(REPLACE "/" "_" tag ${folder})
@@ -106,5 +111,10 @@ hw_tests(core/includes hw_includes)
 hw_tests(core/settings hw_settings)
 hw_tests(sys/record hw_record)
 hw_tests(sys/install hw_install)
+hw_tests(sys/session hw_session)
+if(WITH_GUI)
+	hw_tests(gui/bridge hw_gui Qt6::Test)
+	hw_tests(gui/qml hw_gui Qt6::Test)
+endif()
 hw_tests(cli)
 hw_tests(smoke)

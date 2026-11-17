@@ -112,18 +112,21 @@ LIMITS      tested on copies only
 BRING BACK  nothing expected
 
 ## g-13 the cutover from gcs
-Status: proposed
+Status: doing (steps: docs/project/g-13-cutover.md)
 WHY         done looks like: huewire runs the human's desktop
 DONE WHEN   the human ran it and approved
 LIMITS      every step on the real desktop is the human's to approve
 BRING BACK  all of it (MISSION: You decide)
 
 ## g-14 the window
-Status: proposed
+Status: doing (2026-11-18: a layer-shell drawer from the right edge, else a
+            plain window; the human chose it)
+            First the window (033-036); then favourites, recent and hide,
+            each a command first (DESK-4).
 WHY         priority 3: scroll through themes, the desktop repaints live
 DONE WHEN   qmllint and offscreen window tests pass; the human scrolls
             through themes live; layer-shell and plain window both work
-LIMITS      gui/ only; no feature that isn't a command (DESK-4)
+LIMITS      gui/ and sys/session/ only; no feature that isn't a command (DESK-4)
 BRING BACK  where the window lives and how it looks (open question 5)
 
 ## g-15 a second desktop

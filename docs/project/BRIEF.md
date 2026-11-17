@@ -220,5 +220,5 @@ dark theme the light side is derived.
    neutrals, all themes with favourites first.
 4. Bundle a theme library of huewire's own (licences per theme, upstream
    `--redistributable`), or read Ghostty's installed folder only?
-5. Where the window lives: a drawer from a screen edge, a centred popup,
-   or a panel widget (a Plasma widget would be a KDE-only extra, DESK-6)?
+5. Decided 2026-11-18: a layer-shell drawer from the right edge where
+   layer-shell exists, a plain window elsewhere.

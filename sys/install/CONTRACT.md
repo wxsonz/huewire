@@ -5,9 +5,8 @@
 files, once, recorded; `uninstall`: every recorded app put back.
 
 ## Owns
-- `sys/install/`; its folders `files/`, `settings/` and `spicetify/` have
-  contracts of their own (the shared helpers; yazi, claude, hermes, kde;
-  spicetify)
+- `sys/install/`; `files/` (shared helpers), `settings/` (yazi, claude,
+  hermes, kde) and `spicetify/` have contracts of their own
 
 ## Publishes (`sys/install/install.h`)
 - `t_err install_run(t_apply_log *log)`: `config_load`; then each name in
@@ -45,14 +44,17 @@ files, once, recorded; `uninstall`: every recorded app put back.
   existed); a second install keeps that first record (never overwrites).
 - **B2** install twice = once: the second prints `already installed` per
   app, every file's bytes unchanged.
-- **B3** install then uninstall = before, byte for byte, every app: files
-  that didn't exist are gone again; no final newline, CRLF kept.
-- **B4** edit a file after install, then uninstall: the edit stays, only
-  huewire's line/value goes. uninstall twice = once, no record: ERR_OK.
+- **B3** install then uninstall = before, byte for byte, every app (files
+  that didn't exist gone, no final newline and CRLF kept).
+- **B4** an edit after install stays at uninstall, only huewire's lines
+  go. uninstall twice = once, no record: ERR_OK.
 - **B5** Outside tools only through sys/exec (spicetify, plasma-apply-*);
   a missing tool: an `err` line, the other apps still done.
 - **B6** uninstall deletes what sys/apply writes for the app (single and
   pair names; kde both slots) and then-empty folders named `huewire*`.
+- **B7** install records (`dir`) each folder above a path `apply_paths`
+  gives that is missing, up to an XDG base or HOME (not them); uninstall
+  removes each that is then empty, deepest first; a full one stays.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/install/'` and `make check` pass

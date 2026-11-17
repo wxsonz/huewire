@@ -10,6 +10,7 @@
 # define RECORD_KEY_LEN 32
 # define RECORD_VALUE_LEN 1024
 # define RECORD_ORIG_MAX 1048576
+# define RECORD_DIRS_MAX 8
 
 /* one old setting: its key, and its value before install (had: it had one) */
 typedef struct s_record_value
@@ -30,10 +31,14 @@ typedef struct s_record_entry
 	t_record_value	value[RECORD_VALUES_MAX];
 }	t_record_entry;
 
+/* dir: folders install found missing, which huewire's files will make;
+** uninstall removes each one that is then empty */
 typedef struct s_record
 {
 	uint32_t		count;
 	t_record_entry	entry[RECORD_ENTRIES_MAX];
+	uint32_t		ndir;
+	char			dir[RECORD_DIRS_MAX][PATH_MAX_LEN];
 }	t_record;
 
 t_err	record_load(const char *app, t_record *out);
