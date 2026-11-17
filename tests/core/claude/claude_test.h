@@ -9,6 +9,7 @@
 # include <dirent.h>
 # include <errno.h>
 # include <sys/wait.h>
+# include <unistd.h>
 # include "../../../core/claude/claude.h"
 # include "../../../core/render/render.h"
 # include "../../../core/scheme/scheme.h"
@@ -336,15 +337,60 @@ static inline int	ct_same(const char *what, const char *got, size_t glen,
 	return (0);
 }
 
-/* our render of (s, cfg) against gcs's for theme (gcs's spelling): every
-** account that exists has its file, in config order, equal to gcs's with
-** our file name and name; 1 when all is the same */
-static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
-		const char *theme, const char *label)
+/* gcs_ref.py renders claude <accent> $HOME, with HW_GCS_CONFIG=conf: the
+** folder holding gcs's render of every theme, into dir; its exit status
+** (77: skip) */
+static inline int	ct_gcs_renders(const t_config *cfg, const char *conf,
+		char *dir, size_t cap)
 {
-	static int	run;
-	char		outdir[600];
-	char		gpath[CT_PATH];
+	char		script[CT_PATH];
+	const char	*py;
+	pid_t		pid;
+	ssize_t		got;
+	size_t		len;
+	int			fd[2];
+	int			st;
+
+	snprintf(script, sizeof(script), "%s/gcs_ref.py",
+		ct_env("HW_TESTLIB", "tests/lib"));
+	py = ct_env("PYTHON3", "python3");
+	dir[0] = '\0';
+	if (pipe(fd) != 0)
+		return (2);
+	fflush(NULL);
+	pid = fork();
+	if (pid < 0)
+		return (2);
+	if (pid == 0)
+	{
+		setenv("HW_GCS_CONFIG", conf, 1);
+		dup2(fd[1], STDOUT_FILENO);
+		close(fd[0]);
+		close(fd[1]);
+		execlp(py, py, "-I", script, "renders", "claude",
+			g_ct_accents[cfg->accent], getenv("HOME"), (char *)NULL);
+		_exit(127);
+	}
+	close(fd[1]);
+	len = 0;
+	while (len + 1 < cap && (got = read(fd[0], dir + len, cap - 1 - len)) > 0)
+		len += (size_t)got;
+	close(fd[0]);
+	dir[len] = '\0';
+	dir[strcspn(dir, "\n")] = '\0';
+	if (waitpid(pid, &st, 0) < 0 || !WIFEXITED(st))
+		return (2);
+	return (WEXITSTATUS(st));
+}
+
+/* our render of (s, cfg) against gcs's files under gdir (laid out as
+** gcs_ref.py lays them): every account that exists has its file, in config
+** order, equal to gcs's with our file name and name; with clean, each file
+** and folder of gcs's is removed once read; 1 when all is the same */
+static inline int	ct_compare(const t_schemes *s, const t_config *cfg,
+		const char *gdir, const char *label, int clean)
+{
+	char		gpath[3 * CT_PATH];
 	char		want_path[CT_PATH];
 	char		rel[64];
 	char		what[2 * CT_PATH];
@@ -353,22 +399,12 @@ static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
 	t_err		e;
 	uint32_t	k;
 	uint32_t	nf;
-	int			rc;
 	int			ok;
 	char		*gcs;
 	char		*want;
 	size_t		glen;
 	size_t		wlen;
 
-	snprintf(outdir, sizeof(outdir), "%s/gcs_out_%d", g_hw_session, run++);
-	rc = ct_gcs_render(cfg, theme, outdir);
-	if (rc == 77)
-		hw_skip("gcs_ref.py: no gcs");
-	if (rc != 0)
-	{
-		fprintf(stderr, "%s: gcs_ref.py render claude exits %d\n", label, rc);
-		return (0);
-	}
 	in = ct_in(s, cfg);
 	out = render_init(g_ct_buf, sizeof(g_ct_buf));
 	e = claude_render(&in, &out);
@@ -390,7 +426,7 @@ static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
 		if (!cfg->account[k].exists)
 			continue ;
 		ct_account_rel((int)k, rel, sizeof(rel));
-		snprintf(gpath, sizeof(gpath), "%s/%s/themes/ghostty.json", outdir, rel);
+		snprintf(gpath, sizeof(gpath), "%s/%s/themes/ghostty.json", gdir, rel);
 		snprintf(want_path, sizeof(want_path), "%s/themes/huewire.json",
 			cfg->account[k].dir);
 		gcs = ct_slurp(gpath, &glen);
@@ -402,7 +438,8 @@ static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
 		}
 		want = ct_as_ours(gcs, &wlen);
 		free(gcs);
-		unlink(gpath);
+		if (clean)
+			unlink(gpath);
 		if (want == NULL)
 		{
 			fprintf(stderr, "%s: gcs's %s has no name line\n", label, rel);
@@ -430,12 +467,13 @@ static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
 			ok = 0;
 		free(want);
 		nf++;
-		snprintf(gpath, sizeof(gpath), "%s/%s/themes", outdir, rel);
+		if (!clean)
+			continue ;
+		snprintf(gpath, sizeof(gpath), "%s/%s/themes", gdir, rel);
 		rmdir(gpath);
-		snprintf(gpath, sizeof(gpath), "%s/%s", outdir, rel);
+		snprintf(gpath, sizeof(gpath), "%s/%s", gdir, rel);
 		rmdir(gpath);
 	}
-	rmdir(outdir);
 	if (out.nfiles != nf)
 	{
 		fprintf(stderr, "%s: %u files, want %u\n", label, out.nfiles, nf);
@@ -444,37 +482,125 @@ static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
 	return (ok);
 }
 
+/* our render of (s, cfg) against gcs's for theme (gcs's spelling), as
+** ct_compare, from a render made for this one theme; 1 when all is the same */
+static inline int	ct_against_gcs(const t_schemes *s, const t_config *cfg,
+		const char *theme, const char *label)
+{
+	static int	run;
+	char		outdir[600];
+	int			rc;
+	int			ok;
+
+	snprintf(outdir, sizeof(outdir), "%s/gcs_out_%d", g_hw_session, run++);
+	rc = ct_gcs_render(cfg, theme, outdir);
+	if (rc == 77)
+		hw_skip("gcs_ref.py: no gcs");
+	if (rc != 0)
+	{
+		fprintf(stderr, "%s: gcs_ref.py render claude exits %d\n", label, rc);
+		return (0);
+	}
+	ok = ct_compare(s, cfg, outdir, label, 1);
+	rmdir(outdir);
+	return (ok);
+}
+
+/* mkdir -p path; 1 when the folder is there */
+static inline int	ct_mkdirs(const char *path)
+{
+	char		part[CT_PATH];
+	struct stat	st;
+	size_t		i;
+
+	snprintf(part, sizeof(part), "%s", path);
+	for (i = 1; part[i] != '\0'; i++)
+	{
+		if (part[i] != '/')
+			continue ;
+		part[i] = '\0';
+		mkdir(part, 0755);
+		part[i] = '/';
+	}
+	mkdir(part, 0755);
+	return (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
+}
+
+/* B1's account colours for rotation r: account k wears colour (k + r) */
+static inline void	ct_rotation(int r, t_accent *colour, bool *made)
+{
+	int	k;
+
+	for (k = 0; k < ACCENT_COUNT; k++)
+	{
+		colour[k] = (t_accent)((k + r) % ACCENT_COUNT);
+		made[k] = true;
+	}
+}
+
 /* B1 for one accent: every theme, six accounts of every colour, in an order
-** that turns with the theme */
+** that turns with the theme (6 configs, one gcs_ref.py renders each; theme i
+** is checked against the config of rotation i % 6). HOME is a fixed folder
+** of $HW_REF for the accent, because renders' cache is kept for one home and
+** keyed by the config, which names the accounts' folders. */
 static inline int	ct_every_theme(t_accent accent)
 {
 	t_schemes	*s;
 	t_config	*cfg;
 	t_accent	colour[ACCENT_COUNT];
 	bool		made[ACCENT_COUNT];
+	char		home[CT_PATH];
+	char		conf[CT_PATH];
+	char		dir[ACCENT_COUNT][CT_PATH];
+	char		gdir[2 * CT_PATH];
 	char		label[512];
 	int			i;
-	int			k;
+	int			r;
+	int			rc;
 	int			fails;
 
 	hw_session_begin();
 	ct_need_gcs();
 	ct_load_themes();
+	if (ct_env("HW_REF", NULL) == NULL)
+	{
+		fprintf(stderr, "claude_test: HW_REF is not set\n");
+		return (2);
+	}
+	snprintf(home, sizeof(home), "%s/claude-home/%s", getenv("HW_REF"),
+		g_ct_accents[accent]);
+	if (!ct_mkdirs(home) || setenv("HOME", home, 1) != 0)
+		return (2);
 	s = malloc(sizeof(*s));
 	cfg = malloc(sizeof(*cfg));
+	for (r = 0; r < ACCENT_COUNT; r++)
+	{
+		ct_rotation(r, colour, made);
+		ct_config(cfg, accent, SIDE_DARK, ACCENT_COUNT, colour, made);
+		snprintf(conf, sizeof(conf), "%s/gcs_config_%d.toml", g_hw_session, r);
+		if (!ct_gcs_config(cfg, conf))
+			return (2);
+		rc = ct_gcs_renders(cfg, conf, dir[r], sizeof(dir[r]));
+		if (rc == 77)
+			hw_skip("gcs_ref.py: no gcs");
+		if (rc != 0 || dir[r][0] == '\0')
+		{
+			fprintf(stderr, "gcs_ref.py renders claude %s exits %d\n",
+				g_ct_accents[accent], rc);
+			return (1);
+		}
+	}
 	fails = 0;
 	for (i = 0; i < g_ct_nthemes && fails < CT_MAX_FAILS; i++)
 	{
-		for (k = 0; k < ACCENT_COUNT; k++)
-		{
-			colour[k] = (t_accent)((k + i) % ACCENT_COUNT);
-			made[k] = true;
-		}
+		ct_rotation(i % ACCENT_COUNT, colour, made);
 		ct_config(cfg, accent, SIDE_DARK, ACCENT_COUNT, colour, made);
 		snprintf(label, sizeof(label), "%s, accent %s", g_ct_theme[i],
 			g_ct_accents[accent]);
+		snprintf(gdir, sizeof(gdir), "%s/%s", dir[i % ACCENT_COUNT],
+			g_ct_theme[i]);
 		if (!ct_single(g_ct_theme[i], accent, s)
-			|| !ct_against_gcs(s, cfg, g_ct_theme[i], label))
+			|| !ct_compare(s, cfg, gdir, label, 0))
 		{
 			HW_CHECK(0, label);
 			fails++;

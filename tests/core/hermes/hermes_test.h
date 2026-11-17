@@ -10,6 +10,7 @@
 # include <dirent.h>
 # include <errno.h>
 # include <sys/wait.h>
+# include <unistd.h>
 # include "../../../core/hermes/hermes.h"
 # include "../../../core/render/render.h"
 # include "../../../core/scheme/scheme.h"
@@ -188,24 +189,34 @@ static inline char	*ht_slurp(const char *path, size_t *len)
 	return (s);
 }
 
+/* text into path, by a temporary file and a rename: a test running at once
+** on the same path never reads half a file */
 static inline int	ht_write(const char *path, const char *text)
 {
+	char	tmp[HT_PATH + 16];
 	FILE	*f;
 	size_t	n;
 
-	f = fopen(path, "wb");
+	snprintf(tmp, sizeof(tmp), "%s.%d.tmp", path, (int)getpid());
+	f = fopen(tmp, "wb");
 	if (f == NULL)
 	{
-		fprintf(stderr, "hermes_test: cannot write %s\n", path);
+		fprintf(stderr, "hermes_test: cannot write %s\n", tmp);
 		return (0);
 	}
 	n = strlen(text);
 	if (fwrite(text, 1, n, f) != n)
 	{
 		fclose(f);
+		unlink(tmp);
 		return (0);
 	}
-	return (fclose(f) == 0);
+	if (fclose(f) != 0 || rename(tmp, path) != 0)
+	{
+		unlink(tmp);
+		return (0);
+	}
+	return (1);
 }
 
 static inline int	ht_is_file(const struct dirent *d)
@@ -594,46 +605,31 @@ static inline int	ht_gcs_render(const t_config *cfg, const char *side,
 	return (WEXITSTATUS(st));
 }
 
-/* in's render against gcs's for theme (gcs's spelling, may be
-** light:A,dark:B), gcs's config naming the companion (side, file name in
-** $HW_THEMES) or none: every skin's file, in cfg order, equals gcs's with
-** huewire's names; 1 when all is the same (skips when gcs is missing) */
-static inline int	ht_against_gcs(const t_target_in *in, const char *side,
-		const char *companion, const char *theme, const char *label)
+/* in's render against gcs's files under gdir (laid out as gcs_ref.py lays
+** them, as under $HOME): every skin's file, in cfg order, equals gcs's with
+** huewire's names; 1 when all is the same */
+static inline int	ht_compare(const t_target_in *in, const char *gdir,
+		const char *label)
 {
-	static int	run;
-	char		outdir[600];
-	char		gpath[HT_PATH];
+	char		gpath[3 * HT_PATH];
 	char		rel[HT_PATH];
 	char		what[2 * HT_PATH];
-	char		cmd[700];
 	t_render	out;
 	uint32_t	k;
-	int			rc;
 	int			ok;
 	char		*gcs;
 	char		*want;
 	size_t		glen;
 	size_t		wlen;
 
-	snprintf(outdir, sizeof(outdir), "%s/gcs_out_%d", g_hw_session, run++);
-	rc = ht_gcs_render(in->cfg, side, companion, theme, outdir);
-	if (rc == 77)
-		hw_skip("gcs_ref.py: no gcs");
 	ok = 1;
-	if (rc != 0)
-	{
-		fprintf(stderr, "%s: gcs_ref.py render hermes exits %d\n", label, rc);
-		ok = 0;
-	}
-	if (ht_render(in, &out, label) != ERR_OK)
-		ok = 0;
-	if (!ok || !ht_layout(&out, in->cfg, label))
-		ok = 0;
-	for (k = 0; ok && k < in->cfg->nskins; k++)
+	if (ht_render(in, &out, label) != ERR_OK
+		|| !ht_layout(&out, in->cfg, label))
+		return (0);
+	for (k = 0; k < in->cfg->nskins; k++)
 	{
 		ht_want_path(in->cfg, k, rel, sizeof(rel));
-		snprintf(gpath, sizeof(gpath), "%s/%s", outdir,
+		snprintf(gpath, sizeof(gpath), "%s/%s", gdir,
 			rel + strlen(getenv("HOME")) + 1);
 		gcs = ht_slurp(gpath, &glen);
 		if (gcs == NULL)
@@ -650,29 +646,152 @@ static inline int	ht_against_gcs(const t_target_in *in, const char *side,
 			ok = 0;
 		free(want);
 	}
+	return (ok);
+}
+
+/* in's render against gcs's for theme (gcs's spelling, may be
+** light:A,dark:B), gcs's config naming the companion (side, file name in
+** $HW_THEMES) or none, from a render made for this one theme: as
+** ht_compare; 1 when all is the same (skips when gcs is missing) */
+static inline int	ht_against_gcs(const t_target_in *in, const char *side,
+		const char *companion, const char *theme, const char *label)
+{
+	static int	run;
+	char		outdir[600];
+	char		cmd[700];
+	int			rc;
+	int			ok;
+
+	snprintf(outdir, sizeof(outdir), "%s/gcs_out_%d", g_hw_session, run++);
+	rc = ht_gcs_render(in->cfg, side, companion, theme, outdir);
+	if (rc == 77)
+		hw_skip("gcs_ref.py: no gcs");
+	ok = 1;
+	if (rc != 0)
+	{
+		fprintf(stderr, "%s: gcs_ref.py render hermes exits %d\n", label, rc);
+		ok = 0;
+	}
+	if (ok)
+		ok = ht_compare(in, outdir, label);
 	snprintf(cmd, sizeof(cmd), "rm -rf '%s'", outdir);
 	if (system(cmd) != 0)
 		fprintf(stderr, "hermes_test: could not remove %s\n", outdir);
 	return (ok);
 }
 
+/* $PYTHON3 -I $HW_TESTLIB/gcs_ref.py renders hermes <accent> $HOME, with
+** HW_GCS_CONFIG: the folder holding gcs's render of every theme, into dir;
+** its exit status (77: skip) */
+static inline int	ht_gcs_renders(const t_config *cfg, const char *conf,
+		char *dir, size_t cap)
+{
+	char		script[HT_PATH];
+	const char	*py;
+	pid_t		pid;
+	ssize_t		got;
+	size_t		len;
+	int			fd[2];
+	int			st;
+
+	snprintf(script, sizeof(script), "%s/gcs_ref.py",
+		ht_env("HW_TESTLIB", "tests/lib"));
+	py = ht_env("PYTHON3", "python3");
+	dir[0] = '\0';
+	if (pipe(fd) != 0)
+		return (2);
+	fflush(NULL);
+	pid = fork();
+	if (pid < 0)
+		return (2);
+	if (pid == 0)
+	{
+		setenv("HW_GCS_CONFIG", conf, 1);
+		dup2(fd[1], STDOUT_FILENO);
+		close(fd[0]);
+		close(fd[1]);
+		execlp(py, py, "-I", script, "renders", "hermes",
+			g_ht_accents[cfg->accent], getenv("HOME"), (char *)NULL);
+		_exit(127);
+	}
+	close(fd[1]);
+	len = 0;
+	while (len + 1 < cap && (got = read(fd[0], dir + len, cap - 1 - len)) > 0)
+		len += (size_t)got;
+	close(fd[0]);
+	dir[len] = '\0';
+	dir[strcspn(dir, "\n")] = '\0';
+	if (waitpid(pid, &st, 0) < 0 || !WIFEXITED(st))
+		return (2);
+	return (WEXITSTATUS(st));
+}
+
+/* mkdir -p path; 1 when the folder is there */
+static inline int	ht_mkdirs(const char *path)
+{
+	char		part[HT_PATH];
+	struct stat	st;
+	size_t		i;
+
+	snprintf(part, sizeof(part), "%s", path);
+	for (i = 1; part[i] != '\0'; i++)
+	{
+		if (part[i] != '/')
+			continue ;
+		part[i] = '\0';
+		mkdir(part, 0755);
+		part[i] = '/';
+	}
+	mkdir(part, 0755);
+	return (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
+}
+
 /* B1 for one accent: every theme, the four prior skins of g_ht_b1, against
-** gcs's render */
+** gcs's render (one gcs_ref.py renders call, cached). HOME is a fixed folder
+** of $HW_REF for the accent, because renders' cache is kept for one home and
+** keyed by the config, which names the skins' homes; the prior skins are
+** written there, the same every run. */
 static inline int	ht_every_theme(t_accent accent)
 {
 	static t_schemes	s;
 	static t_config		cfg;
 	const char			*prev[HERMES_SKINS_MAX];
 	t_target_in			in;
+	char				home[HT_PATH];
+	char				conf[HT_PATH];
+	char				dir[HT_PATH];
+	char				gdir[2 * HT_PATH];
 	char				label[512];
 	int					i;
+	int					rc;
 	int					fails;
 
 	hw_session_begin();
 	ht_need_gcs();
 	ht_load_themes();
+	if (ht_env("HW_REF", NULL) == NULL)
+	{
+		fprintf(stderr, "hermes_test: HW_REF is not set\n");
+		return (2);
+	}
+	snprintf(home, sizeof(home), "%s/hermes-home/%s", getenv("HW_REF"),
+		g_ht_accents[accent]);
+	if (!ht_mkdirs(home) || setenv("HOME", home, 1) != 0)
+		return (2);
 	if (!ht_config(&cfg, accent, g_ht_b1, 4, prev))
 		return (2);
+	snprintf(conf, sizeof(conf), "%s/gcs_config.toml", g_hw_session);
+	if (!ht_gcs_config(&cfg, NULL, NULL, conf))
+		return (2);
+	rc = ht_gcs_renders(&cfg, conf, dir, sizeof(dir));
+	if (rc == 77)
+		hw_skip("gcs_ref.py: no gcs");
+	if (rc != 0 || dir[0] == '\0')
+	{
+		fprintf(stderr, "gcs_ref.py renders hermes %s exits %d\n",
+			g_ht_accents[accent], rc);
+		return (1);
+	}
 	fails = 0;
 	for (i = 0; i < g_ht_nthemes && fails < HT_MAX_FAILS; i++)
 	{
@@ -685,7 +804,8 @@ static inline int	ht_every_theme(t_accent accent)
 			continue ;
 		}
 		in = ht_in(&s, &cfg, prev, NULL);
-		if (!ht_against_gcs(&in, NULL, NULL, g_ht_theme[i], label))
+		snprintf(gdir, sizeof(gdir), "%s/%s", dir, g_ht_theme[i]);
+		if (!ht_compare(&in, gdir, label))
 		{
 			HW_CHECK(0, label);
 			fails++;

@@ -18,8 +18,11 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
   renders <target> <accent> <home>
                        that, for every theme in $HW_THEMES, into
                        $HW_REF/render/<target>/<accent>/<theme>/ (for nvim,
-                       $HW_REF/render/nvim/tier1-{0,1}/<accent>/<theme>/);
-                       not for the targets that read the config (claude, hermes)
+                       $HW_REF/render/nvim/tier1-{0,1}/<accent>/<theme>/); for
+                       the targets that read the config (claude, hermes) in
+                       $HW_REF/render/<target>/<config key>/<accent>/<theme>/,
+                       the key being 16 hex of the sha256 of HW_GCS_CONFIG's
+                       bytes (of no bytes when it is not set)
 
   spicetify-js <accent> <theme>
                        gcs's spicetify.live_js(kde.pick(schemes, cfg)) and a
@@ -35,9 +38,9 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
 HW_REF (where `schemes` and `renders` write), HW_THEMES (default
-/usr/share/ghostty/themes), HW_GCS_CONFIG (`render` only: a file that is
-gcs's config.toml in the session, instead of the accent-only one; for the
-targets that read the config), HW_GCS_TIER1 (nvim only: 0 or 1, default 1),
+/usr/share/ghostty/themes), HW_GCS_CONFIG (`render`, and `renders` of claude
+and hermes: a file that is gcs's config.toml in the session, instead of the
+accent-only one; for the targets that read the config), HW_GCS_TIER1 (nvim only: 0 or 1, default 1),
 HW_GCS_HERMES_HOME (sets HERMES_HOME in the session when non-empty),
 HW_GCS_KDE_ACTIVE (kde only: the active scheme gcs's render is given,
 default "", so it renders GhosttyA; "GhosttyA" makes it render GhosttyB).
@@ -46,6 +49,7 @@ Only gcs's pure functions are called. Nothing is written outside the
 temporary session and $HW_REF.
 """
 import atexit
+import hashlib
 import importlib
 import json
 import os
@@ -75,8 +79,8 @@ TARGETS = (
     "kde",
 )
 
-# The targets above that read gcs's config.toml, so `renders` can't cache them
-# by accent and theme alone.
+# The targets above that read gcs's config.toml, so `renders` keys their cache
+# by the config's bytes too.
 CONFIG_TARGETS = (
     "claude",
     "hermes",
@@ -326,12 +330,20 @@ def render_mode(extract, scheme, target, accent, home, out_dir, theme, use_tier1
     write_files(rendered_files(render, schemes, home), Path(out_dir))
 
 
-def renders_mode(extract, scheme, target, accent, home, use_tier1):
+def config_key(config):
+    """16 hex of the sha256 of the config's bytes (of no bytes: no config)."""
+    data = Path(config).read_bytes() if config else b""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def renders_mode(extract, scheme, target, accent, home, use_tier1, config=None):
     check_accent(scheme, accent)
     render = target_render(target, scheme, use_tier1)
     themes_dir = themes_path()
     if target == "nvim":
         accent_dir = ref_dir() / "render" / target / f"tier1-{int(use_tier1)}" / accent
+    elif target in CONFIG_TARGETS:
+        accent_dir = ref_dir() / "render" / target / config_key(config) / accent
     else:
         accent_dir = ref_dir() / "render" / target / accent
     accent_dir.mkdir(parents=True, exist_ok=True)
@@ -443,11 +455,10 @@ def main(argv):
     if mode in ("render", "renders") and args[0] not in TARGETS:
         print(f"gcs_ref: target '{args[0]}' is not one of {' '.join(TARGETS)}", file=sys.stderr)
         sys.exit(EXIT_USAGE)
-    if mode == "renders" and args[0] in CONFIG_TARGETS:
-        print(f"gcs_ref: target '{args[0]}' reads the config, so `renders` can't cache it; use `render`",
-              file=sys.stderr)
-        sys.exit(EXIT_USAGE)
-    config = os.environ.get("HW_GCS_CONFIG") if mode in ("render", "spicetify-js", "kde-wallpaper-js") else None
+    # `renders` of a target that ignores the config is keyed without it
+    reads_config = mode in ("render", "spicetify-js", "kde-wallpaper-js") \
+        or (mode == "renders" and args[0] in CONFIG_TARGETS)
+    config = os.environ.get("HW_GCS_CONFIG") if reads_config else None
     if config and not os.path.isfile(config):
         print(f"gcs_ref: HW_GCS_CONFIG '{config}' is not a file", file=sys.stderr)
         sys.exit(EXIT_USAGE)
@@ -488,7 +499,7 @@ def main(argv):
     elif mode == "strip-shadow":
         strip_shadow_mode(args[0])
     else:
-        renders_mode(extract, scheme, args[0], args[1], home, use_tier1)
+        renders_mode(extract, scheme, args[0], args[1], home, use_tier1, config or None)
 
 
 if __name__ == "__main__":

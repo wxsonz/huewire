@@ -18,8 +18,7 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
   - `colour`: reads lines `<fn> <args...>` on stdin and prints one answer
     line each, for every function of gcs `colour.py` and `extract._norm`
     (`norm`). Colours as `#rrggbb`; a float as its 16 IEEE-754 hex digits
-    (`struct.pack(">d", x).hex()`); tuples space-separated; `None` as
-    `none`.
+    (`struct.pack(">d", x).hex()`); tuples space-separated; `None`: `none`.
   - `parse <file>`, `raw <theme>`: `parse_lines` of the file, or
     `extract(theme_override=theme)["single"]`, as sorted JSON.
   - `render <target> <accent> <home> <outdir> <theme>`: gcs's
@@ -28,13 +27,14 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
     folder as under `<home>/.config`, `.local/share` or `.cache`);
     `<theme>` may be `light:A,dark:B`. `HW_GCS_CONFIG=<file>`: gcs's
     config.toml. nvim: `HW_GCS_TIER1` (0/1, default 1). `HERMES_HOME`
-    unset unless `HW_GCS_HERMES_HOME` sets it.
-    kde: active scheme `HW_GCS_KDE_ACTIVE` (default "": slot A).
+    unset unless `HW_GCS_HERMES_HOME` sets it. kde: active scheme
+    `HW_GCS_KDE_ACTIVE` (default "": slot A).
   - `spicetify-js`, `kde-wallpaper-js <accent> <theme>`: gcs's scripts;
     `spicetify-js-all <accent>`: all themes, cached; `strip-shadow <file>`.
-  - `renders <target> <accent> <home>`: the same for every theme, cached
-    in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
-    another home exits 1); prints that folder.
+  - `renders <target> <accent> <home>`: every theme, cached in
+    `$HW_REF/render/<target>/<accent>/<theme>/` (another home: exit 1);
+    prints it. claude, hermes: `HW_GCS_CONFIG` allowed, `<accent>` under
+    `<sha256 of the config, 16 hex>/` (no config: that of no bytes).
 
 ## Behaviours
 - **B1** A session: a new folder under `$TMPDIR` (or `/tmp`); `HOME`,
