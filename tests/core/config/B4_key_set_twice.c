@@ -14,7 +14,8 @@ int	main(void)
 	CFG_BAD("claude_accounts = { \"~/a\" = \"red\" }\nclaude_accounts = "
 		"{ \"~/b\" = \"red\" }\n", 2, "claude_accounts");
 	CFG_BAD("accent = \"red\"\n\"accent\" = \"red\"\n", 2, "accent");
-	CFG_BAD("targets = 1\ntargets = 2\n", 2, "targets");
+	CFG_BAD("other_key = 1\nother_key = 2\n", 2, "other_key");
+	CFG_BAD("targets = [\"tmux\"]\ntargets = [\"yazi\"]\n", 2, "targets");
 	CFG_BAD("[t]\nx = 1\nx = 2\n", 3, "x");
 	CFG_BAD("[[aot]]\nname = 'a'\nname = 'b'\n", 3, "name");
 	CFG_BAD("t = { a = 1, a = 2 }\n", 1, "a");

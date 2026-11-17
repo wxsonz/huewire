@@ -8,7 +8,7 @@ int	main(void)
 	t_config	c;
 
 	hw_session_begin();
-	HW_CHECK(cfg_ok("targets = [\"tmux\", \"ghostty\"]\n"
+	HW_CHECK(cfg_ok("other_list = [\"tmux\", \"ghostty\"]\n"
 			"hermes_theme = \"x\"\nhermes_on = true\nhermes_n = 3\n"
 			"Accent = \"purple\"\naccents = 1\n", &c, "unknown keys")
 		&& cfg_is_defaults(&c), "unknown top-level keys change nothing");

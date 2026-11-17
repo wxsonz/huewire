@@ -13,14 +13,15 @@ static const char	SIDE_WHAT[] = "must be \"light\" or \"dark\"";
 static const char	BOOL_WHAT[] = "must be true or false";
 static const char	STR_WHAT[] = "must be a string";
 static const char	LONG_WHAT[] = "is too long";
-static const char	KEEP_WHAT[] = "must be an array of strings";
+static const char	ARRAY_WHAT[] = "must be an array of strings";
 static const char	ACCOUNTS_WHAT[] = "must be a { \"dir\" = \"accent\" } "
 	"table";
 
 /* what the callback keeps between values. in_accounts: the value being
 ** read is the top-level claude_accounts table; in_keep: the array being
-** read is hermes_keep or [[hermes_skins]].keep; skin_header: header
-** line of the open [[hermes_skins]] element (0 if none). */
+** read is hermes_keep or [[hermes_skins]].keep; in_targets: the array
+** being read is targets; skin_header: header line of the open
+** [[hermes_skins]] element (0 if none). */
 typedef struct s_ctx
 {
 	t_config	*out;
@@ -28,6 +29,7 @@ typedef struct s_ctx
 	bool		in_accounts;
 	bool		accounts_set;
 	bool		in_keep;
+	bool		in_targets;
 	uint32_t	skin_header;
 	bool		skin_has_home;
 	bool		skin_has_skin;
@@ -41,6 +43,11 @@ void	config_defaults(t_config *out)
 	out->claude_side = SIDE_DARK;
 	out->nvim_tier1 = true;
 	out->kde_panel_shadow = true;
+	out->ntargets = 4;
+	strcpy(out->target[0], "ghostty");
+	strcpy(out->target[1], "tmux");
+	strcpy(out->target[2], "yazi");
+	strcpy(out->target[3], "nvim");
 	out->naccounts = 1;
 	strcpy(out->account[0].dir, "~/.claude");
 	out->account[0].colour = ACCENT_BLUE;
@@ -145,12 +152,12 @@ static t_err	read_keep(t_ctx *c, const t_toml_item *item,
 	if (!c->in_keep)
 	{
 		if (item->kind != TOML_ARRAY)
-			return (fail_key(c, item->line, item->key, KEEP_WHAT));
+			return (fail_key(c, item->line, item->key, ARRAY_WHAT));
 		c->in_keep = true;
 		return (ERR_OK);
 	}
 	if (item->kind != TOML_STRING)
-		return (fail_key(c, item->line, item->key, KEEP_WHAT));
+		return (fail_key(c, item->line, item->key, ARRAY_WHAT));
 	if (skin->nkeep >= HERMES_KEEP_MAX)
 	{
 		text_putf(c->err, "config.toml:%u: ", item->line);
@@ -161,6 +168,37 @@ static t_err	read_keep(t_ctx *c, const t_toml_item *item,
 	if (copy_str(c, item, skin->keep[skin->nkeep], HERMES_KEY_LEN) != ERR_OK)
 		return (ERR_BAD_INPUT);
 	skin->nkeep++;
+	return (ERR_OK);
+}
+
+/* targets: an array of up to TARGETS_MAX strings of at most
+** TARGET_NAME_LEN - 1 bytes each, replacing the defaults */
+static t_err	read_targets(t_ctx *c, const t_toml_item *item)
+{
+	t_config	*cfg;
+
+	cfg = c->out;
+	if (!c->in_targets)
+	{
+		if (item->kind != TOML_ARRAY)
+			return (fail_key(c, item->line, item->key, ARRAY_WHAT));
+		memset(cfg->target, 0, sizeof(cfg->target));
+		cfg->ntargets = 0;
+		c->in_targets = true;
+		return (ERR_OK);
+	}
+	if (item->kind != TOML_STRING)
+		return (fail_key(c, item->line, item->key, ARRAY_WHAT));
+	if (cfg->ntargets >= TARGETS_MAX)
+	{
+		text_putf(c->err, "config.toml:%u: \"targets\" has more than "
+			"%d targets", item->line, TARGETS_MAX);
+		return (ERR_BAD_INPUT);
+	}
+	if (copy_str(c, item, cfg->target[cfg->ntargets],
+			TARGET_NAME_LEN) != ERR_OK)
+		return (ERR_BAD_INPUT);
+	cfg->ntargets++;
 	return (ERR_OK);
 }
 
@@ -251,6 +289,9 @@ static t_err	read_top(t_ctx *c, const t_toml_item *item)
 	if (c->in_keep && strcmp(item->key, "hermes_keep") == 0)
 		return (read_keep(c, item, &c->out->skin[0]));
 	c->in_keep = false;
+	if (c->in_targets && strcmp(item->key, "targets") == 0)
+		return (read_targets(c, item));
+	c->in_targets = false;
 	if (strcmp(item->key, "accent") == 0)
 		return (read_accent(c, item, item->key, &c->out->accent));
 	if (strcmp(item->key, "kde_side") == 0)
@@ -263,6 +304,8 @@ static t_err	read_top(t_ctx *c, const t_toml_item *item)
 		return (read_bool(c, item, &c->out->kde_panel_shadow));
 	if (strcmp(item->key, "kde_wallpaper") == 0)
 		return (read_bool(c, item, &c->out->kde_wallpaper));
+	if (strcmp(item->key, "targets") == 0)
+		return (read_targets(c, item));
 	if (strcmp(item->key, "claude_accounts") == 0)
 		return (start_accounts(c, item));
 	if (strcmp(item->key, "hermes_home") == 0)
@@ -290,6 +333,7 @@ static t_err	on_item(void *ctx, const t_toml_item *item)
 	if (strcmp(item->table, "hermes_skins") == 0)
 	{
 		c->in_accounts = false;
+		c->in_targets = false;
 		return (read_skin(c, item));
 	}
 	/* 2. nothing under any other table header counts */
@@ -297,6 +341,7 @@ static t_err	on_item(void *ctx, const t_toml_item *item)
 	{
 		c->in_accounts = false;
 		c->in_keep = false;
+		c->in_targets = false;
 		return (finish_skin(c));
 	}
 	/* 3. a top-level statement */

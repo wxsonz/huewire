@@ -29,7 +29,7 @@ static inline int	cfg_byte(const bool *b)
 }
 
 /* 1 when out holds gcs's defaults: blue, dark, dark, one "~/.claude" in blue,
-** kde_panel_shadow true, kde_wallpaper false */
+** kde_panel_shadow true, kde_wallpaper false, default targets */
 static inline int	cfg_is_defaults(const t_config *c)
 {
 	return (c->accent == ACCENT_BLUE && c->kde_side == SIDE_DARK
@@ -37,7 +37,12 @@ static inline int	cfg_is_defaults(const t_config *c)
 		&& strcmp(c->account[0].dir, "~/.claude") == 0
 		&& c->account[0].colour == ACCENT_BLUE
 		&& cfg_byte(&c->kde_panel_shadow) == 1
-		&& cfg_byte(&c->kde_wallpaper) == 0);
+		&& cfg_byte(&c->kde_wallpaper) == 0
+		&& c->ntargets == 4
+		&& strcmp(c->target[0], "ghostty") == 0
+		&& strcmp(c->target[1], "tmux") == 0
+		&& strcmp(c->target[2], "yazi") == 0
+		&& strcmp(c->target[3], "nvim") == 0);
 }
 
 /* parses s, wants ERR_OK; prints what came back otherwise */
