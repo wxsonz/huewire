@@ -17,6 +17,8 @@ Loads the user's config file and resolves its folders.
   first match of gcs's multi-line `^\s*skin:\s*([A-Za-z0-9_-]+)` (`\s`
   spans newlines) in `<home>/config.yaml` (a file or a link to one, read
   up to 1 MiB); with none, skin[0] is dropped and the others move down.
+  So is skin[0] when its home would be the default `~/.hermes` and HOME
+  is unset (not an error: a `~` home the user wrote is, B5).
 
 ## Uses
 - `core/types.h`; `core/text/`; `core/config/`; `sys/paths/`
