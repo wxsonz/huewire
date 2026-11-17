@@ -250,6 +250,7 @@ typedef enum e_target
 	TARGET_YAZI,
 	TARGET_CLAUDE,
 	TARGET_NVIM,
+	TARGET_HERMES,
 	TARGET_COUNT
 }	t_target;
 
