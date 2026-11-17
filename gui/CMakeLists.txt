@@ -2,8 +2,9 @@
 # hw_gui: every gui/bridge/*.cpp but main.cpp, plus gui/qml/*.qml as
 # resources under qrc:/huewire/; huewire-window: main.cpp on hw_gui.
 # Tests link hw_gui too. Manager's file.
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Test)
-find_package(LayerShellQt QUIET)
+# GLOBAL: tests/ links Qt6::Test and hw_gui's Qt targets too
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Test GLOBAL)
+find_package(LayerShellQt QUIET GLOBAL)
 set(CMAKE_AUTOMOC ON)
 
 file(GLOB bridge CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/bridge/*.cpp)
