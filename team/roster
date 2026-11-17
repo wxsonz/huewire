@@ -13,7 +13,7 @@
 #            file names as "under" (a worker: the manager)
 # name      role      harness  model                    command   good_at   boss
 manager     manager   claude   opus:high                claude-b  -         human
-worker-1    worker    agy      gemini-4-hydrogen-high   agy       reasoning manager
+worker-1    qa        agy      gemini-4-hydrogen-high   agy       -         manager
 worker-2    worker    agy      gemini-4-hydrogen-high   agy       reasoning manager
 worker-3    worker    claude   sonnet:high              claude-c  reasoning manager
 worker-4    worker    claude   haiku:high               claude-c  routine   manager
