@@ -10,6 +10,7 @@
 static const char	ACCENT_WHAT[] = "needs an accent name: red, green, "
 	"yellow, blue, magenta or cyan";
 static const char	SIDE_WHAT[] = "must be \"light\" or \"dark\"";
+static const char	BOOL_WHAT[] = "must be true or false";
 static const char	ACCOUNTS_WHAT[] = "must be a { \"dir\" = \"accent\" } "
 	"table";
 
@@ -30,6 +31,7 @@ void	config_defaults(t_config *out)
 	out->accent = ACCENT_BLUE;
 	out->kde_side = SIDE_DARK;
 	out->claude_side = SIDE_DARK;
+	out->nvim_tier1 = true;
 	out->naccounts = 1;
 	strcpy(out->account[0].dir, "~/.claude");
 	out->account[0].colour = ACCENT_BLUE;
@@ -64,6 +66,16 @@ static t_err	read_side(const t_ctx *c, const t_toml_item *item,
 		*out = SIDE_DARK;
 	else
 		return (fail_key(c, item->line, item->key, SIDE_WHAT));
+	return (ERR_OK);
+}
+
+/* nvim_tier1: true or false */
+static t_err	read_bool(const t_ctx *c, const t_toml_item *item,
+			bool *out)
+{
+	if (item->kind != TOML_BOOL)
+		return (fail_key(c, item->line, item->key, BOOL_WHAT));
+	*out = item->boolean;
 	return (ERR_OK);
 }
 
@@ -110,6 +122,8 @@ static t_err	read_top(t_ctx *c, const t_toml_item *item)
 		return (read_side(c, item, &c->out->kde_side));
 	if (strcmp(item->key, "claude_side") == 0)
 		return (read_side(c, item, &c->out->claude_side));
+	if (strcmp(item->key, "nvim_tier1") == 0)
+		return (read_bool(c, item, &c->out->nvim_tier1));
 	if (strcmp(item->key, "claude_accounts") == 0)
 		return (start_accounts(c, item));
 	return (ERR_OK);
