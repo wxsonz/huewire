@@ -61,7 +61,7 @@ LIMITS      one folder each
 BRING BACK  nothing expected
 
 ## g-07 target: nvim
-Status: doing
+Status: done
 WHY         priority 1; the measured mapping and the official ports
 DONE WHEN   byte-for-byte gcs for all 819 themes; mapping.json,
             overrides.json, tier1.json become C data at build time;

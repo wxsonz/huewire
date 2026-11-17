@@ -232,3 +232,31 @@
   QA then worker for nvimdata-01 (gen.py, tables.c, huewire.lua;
   reasoning), nvim-01 (reasoning), config-03 (nvim_tier1; routine),
   apply-05 (routine). Inside LIMITS: approved by the manager.
+
+## 2026-11-17 10:10  g-07 target: nvim
+- result: met. core/nvim equals gcs byte for byte (819 themes x 6 accents,
+  tier1 on/off, 100 pairs); data/nvim/*.json are committed generated C
+  (core/nvimdata, written by core/nvimdata/gen/gen.py, drift test); the
+  version covers nvimdata_digest (gcs bug 2); `apply --target nvim`
+  writes palette, loader and stamp, no action. Check card qa-1: 5/5.
+- built: tests/lib nvim (Hydrogen), core/nvimdata (Hydrogen, 3 QA
+  rounds), core/nvim (Sonnet, 2 rounds), core/config nvim_tier1 (Haiku),
+  sys/apply nvim (Haiku); toml timing test fixed (Hydrogen as QA); one
+  fixer card. Top: SCHEME_ACCENT_MIN published; core/nvimdata/gen/ split
+  out (no-macro tables 559 lines + gen.py 232 > 800); `make columns`
+  (STYLE-8) joined make check; core/nvim B1 says a "#..." theme name
+  differs from gcs on purpose.
+- team: by quota (design usage-nov17). agy's Opus quota lasted one QA
+  card (100% of its 5 h), so qa-1 moved to claude-c; Hydrogen did 2
+  worker and 3 QA cards and finished each without a nudge.
+- slowed: a card quota-stopped before it was read blocked its re-send
+  (marked read by hand); the postman sent no limit letter for agy's
+  "Individual quota reached"; a worker's `sizes` doesn't count files it
+  hasn't committed (passed at 835 lines); two QA fixtures were wrong
+  (theme name never set; a non-tier-1 theme for the tier-1 test), both
+  caught by workers; my card suggested macros STYLE-1 forbids (one extra
+  round). I stacked dependent branches (nvim on nvimdata, apply on nvim)
+  so workers could start before merges; rebase --onto at the end.
+- process proposals (LOOP-8, the human's): the postman's limit words
+  could include "quota reached"; `sizes` could count untracked files.
+- next: g-08 hermes.
