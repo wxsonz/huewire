@@ -1,10 +1,10 @@
 # Makefile: a thin wrapper over CMake (DESK-9). Manager's file.
 # make check = build with -Werror, every test, the sanitizer run, qmllint
 # (when the GUI is built), the column and style checks and the size check.
-JOBS ?= $(shell nproc)
+JOBS ?= $(shell tests/lib/cpus)
 # ctest starts no new test while the load average is above LOAD, so checks
 # in several worktrees at once (the swarm) share the cores, not swamp them
-LOAD ?= $(shell nproc)
+LOAD ?= $(shell tests/lib/cpus)
 GUI ?= OFF
 
 .PHONY: build build-nogui test asan lint columns style check clean

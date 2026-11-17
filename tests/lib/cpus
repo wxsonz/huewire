@@ -1,0 +1,19 @@
+#!/bin/sh
+# tests/lib/cpus: the cores this process may use: nproc, or fewer when a
+# cgroup's cpu.max caps it (the swarm runs capped). `make` sizes -j by it.
+n=$(nproc)
+cg=$(sed -n 's/^0:://p' /proc/self/cgroup 2>/dev/null)
+while [ -n "$cg" ]; do
+	f=/sys/fs/cgroup$cg/cpu.max
+	if [ -r "$f" ]; then
+		read -r quota period < "$f"
+		if [ "$quota" != max ] && [ "$period" -gt 0 ]; then
+			c=$(( (quota + period - 1) / period ))
+			[ "$c" -lt "$n" ] && n=$c
+		fi
+	fi
+	[ "$cg" = / ] && break
+	cg=$(dirname "$cg")
+done
+[ "$n" -lt 1 ] && n=1
+echo "$n"

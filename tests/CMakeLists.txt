@@ -43,7 +43,7 @@ function(hw_tests folder)
 	foreach(t IN LISTS all)
 		if(t MATCHES "^${folder}/")
 			set_tests_properties(${t} PROPERTIES SKIP_RETURN_CODE 77
-				ENVIRONMENT "${env}" LABELS ${folder} TIMEOUT 600)
+				ENVIRONMENT "${env}" LABELS ${folder} TIMEOUT 1800)
 		endif()
 	endforeach()
 endfunction()

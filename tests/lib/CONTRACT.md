@@ -12,7 +12,8 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
   `hw_session_end()` (below); `hw_golden(path, data, len)` (compares
   bytes with a file, prints the first differing line); `hw_skip(msg)`
   (prints it, exits 77); `hw_done()` (0 when nothing failed, else 1).
-- `session.sh` (sourced): `hw_session`, `hw_skip`, `hw_need_gcs`.
+- `session.sh` (sourced): `hw_session`, `hw_skip`, `hw_need_gcs`. `cpus`:
+  the cores we may use (nproc, or a cgroup's cpu.max); make sizes -j by it.
 - `gcs_ref.py` (run with `python3 -I`): gcs's answers, printed on stdout:
   - `colour`: reads lines `<fn> <args...>` on stdin and prints one answer
     line each, for every function of gcs `colour.py` and `extract._norm`
@@ -46,8 +47,7 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
   `config.toml` there, imports gcs from `$HW_GCS`, and only ever calls
   gcs's pure functions: never `write`, `reload`, `install`, `extract`
   without a theme, or anything that starts a process.
-- **B3** When `$HW_GCS/gcs/` is missing, every mode exits 77 with a line
-  saying so.
+- **B3** When `$HW_GCS/gcs/` is missing, every mode exits 77, saying so.
 - **B4** `schemes` reuses files in `$HW_REF` and writes each new one
   atomically, so tests can run at once; 819 themes take under 30 s.
 - **B5** Nothing outside its temporary session and `$HW_REF` changes.
