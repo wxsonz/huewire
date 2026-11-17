@@ -35,8 +35,8 @@ the six) else the config's accent (`dump`, `apply`: blue).
 | 6 | files written, but a reload failed or its tool is missing |
 
 ## Uses
-- `core/scheme/`, `core/text/`, `core/catalog/`; `sys/library/`,
-  `sys/apply/`, `sys/recolour/`, `sys/state/`, `sys/config/`
+- `core/scheme/`, `core/text/`; `sys/library/`, `sys/apply/`,
+  `sys/recolour/`, `sys/state/`, `sys/config/`, `sys/browse/` (list order)
 
 ## Behaviours (QA tests each one, scripts running `$HUEWIRE` in a session)
 - **B1** `--version` exits 0. **B4** No command: usage on stderr, exit 2.

@@ -1,10 +1,10 @@
 /* cli/set.c: `set`, `preview` and `revert`: one choice onto every configured
 ** target. set and revert then keep it as the saved choice; preview never
 ** does. cli/CONTRACT.md */
-#include "cli.h"
-#include "../core/text/text.h"
-#include "../sys/recolour/recolour.h"
-#include "../sys/state/state.h"
+#include "../cli.h"
+#include "../../core/text/text.h"
+#include "../../sys/recolour/recolour.h"
+#include "../../sys/state/state.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -208,4 +208,10 @@ t_code	cli_revert(int argc, char *const *argv)
 		pick.dark = saved.name[1];
 	}
 	return (set_run(&pick, TIER_ALL, true));
+}
+
+/* `set` for a choice already made: next and prev use it (B10) */
+t_code	cli_set_pick(const t_pick *pick)
+{
+	return (set_run(pick, TIER_ALL, true));
 }

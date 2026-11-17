@@ -1,4 +1,7 @@
-file(GLOB srcs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.c)
+# the command: cli/ (the entry, shared helpers, dump, apply) and its
+# command folders cli/choose/ and cli/list/, one executable
+file(GLOB srcs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.c
+	${CMAKE_CURRENT_SOURCE_DIR}/choose/*.c ${CMAKE_CURRENT_SOURCE_DIR}/list/*.c)
 add_executable(huewire ${srcs})
 target_link_libraries(huewire PRIVATE hw_scheme hw_text hw_library hw_apply
-	hw_catalog hw_state hw_recolour hw_sysconfig)
+	hw_catalog hw_state hw_recolour hw_sysconfig hw_browse)

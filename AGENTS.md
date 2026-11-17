@@ -40,8 +40,10 @@ Differences from the book:
   config file), files (atomic writes, only when bytes change), exec (every outside process,
   or its record), apply (render, write, reload one target), devtools (DevTools
   Runtime.evaluate on 127.0.0.1, or its record), de_kde (Plasma's state, Breeze's panels,
-  wallpapers), state (the chosen theme or pair), recolour (every configured target, by tier)
-- `cli/`: the command; every user action, `--json` output, exit codes in its contract
+  wallpapers), state (the chosen theme or pair), recolour (every configured target, by tier),
+  browse (every theme built and in browse order, a theme's neighbour)
+- `cli/`: the command; every user action, `--json` output, exit codes in its contract;
+  command folders `cli/choose/` (set, preview, revert, current, next, prev), `cli/list/`
 - `tests/lib/`: test helpers, the gcs reference, `style_check.py`, `sizes`
 - planned: `gui/bridge` + `gui/qml` (g-14), `sys/de_gnome` (g-15)
 

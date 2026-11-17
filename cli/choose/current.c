@@ -1,8 +1,8 @@
 /* cli/current.c: `huewire current [--json]`: the saved choice, as a theme
 ** name or Ghostty's `light:A,dark:B`, or as JSON. cli/CONTRACT.md */
-#include "cli.h"
-#include "../core/text/text.h"
-#include "../sys/state/state.h"
+#include "../cli.h"
+#include "../../core/text/text.h"
+#include "../../sys/state/state.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>

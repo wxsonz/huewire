@@ -1,5 +1,6 @@
 /* cli/main.c: the huewire command: the usage and the choice of command. Each
-** command is a file of its own; every decision is in core or sys.
+** command is a file of its own (here, cli/choose/, cli/list/); every
+** decision is in core or sys.
 ** cli/CONTRACT.md */
 #include "cli.h"
 #include <stdio.h>
@@ -18,7 +19,10 @@ static const t_command	COMMANDS[] = {
 	{"set", cli_set},
 	{"preview", cli_preview},
 	{"revert", cli_revert},
-	{"current", cli_current}
+	{"current", cli_current},
+	{"list", cli_list},
+	{"next", cli_next},
+	{"prev", cli_prev}
 };
 
 /* B4: the usage text; it depends on nothing in the session */
@@ -34,6 +38,9 @@ static t_code	usage(void)
 		" [--accent NAME] [--tier live|settled|all]\n");
 	fprintf(stderr, "       huewire revert\n");
 	fprintf(stderr, "       huewire current [--json]\n");
+	fprintf(stderr, "       huewire list [--json]\n");
+	fprintf(stderr, "       huewire next\n");
+	fprintf(stderr, "       huewire prev\n");
 	return (CODE_USAGE);
 }
 

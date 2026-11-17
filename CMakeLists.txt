@@ -60,6 +60,7 @@ add_subdirectory(sys/config)
 add_subdirectory(sys/apply)
 add_subdirectory(sys/state)
 add_subdirectory(sys/recolour)
+add_subdirectory(sys/browse)
 add_subdirectory(cli)
 
 enable_testing()
