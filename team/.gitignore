@@ -1,3 +1,0 @@
-# runtime only: the mail and the pane bookkeeping stay out of git
-mail/
-run/

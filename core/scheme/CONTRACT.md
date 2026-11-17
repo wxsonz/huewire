@@ -47,4 +47,4 @@ Derives the role table from a raw theme, and writes it as JSON.
 
 ## Done when
 - `ctest --test-dir build -R '^core/scheme/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/scheme/`
+- only core/scheme/ changes (in a swarm: the task's OWN line)

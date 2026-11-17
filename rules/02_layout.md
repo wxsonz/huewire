@@ -1,1 +1,0 @@
-../.sclaude/rules/02_layout.md

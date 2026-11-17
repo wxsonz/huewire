@@ -40,4 +40,4 @@ Renders tmux's colour files and its reload from the schemes.
 
 ## Done when
 - `ctest --test-dir build -R '^core/tmux/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/tmux/`
+- only core/tmux/ changes (in a swarm: the task's OWN line)

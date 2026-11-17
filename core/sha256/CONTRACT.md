@@ -28,4 +28,4 @@ SHA-256 of bytes (FIPS 180-4).
 
 ## Done when
 - `ctest --test-dir build -R '^core/sha256/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/sha256/`
+- only core/sha256/ changes (in a swarm: the task's OWN line)

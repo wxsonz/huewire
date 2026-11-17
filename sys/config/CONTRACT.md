@@ -39,8 +39,8 @@ Loads the user's config file and resolves its folders.
   PATH_MAX_LEN: ERR_BAD_INPUT, `err` names it.
 
 ## Rules here
-- sys: kinds/desktop/worker.md. Reads only; frees on every path.
+- sys: the Code Book (14.10, 14.13). Reads only; frees on every path.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/config/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> sys/config/`
+- only sys/config/ changes (in a swarm: the task's OWN line)

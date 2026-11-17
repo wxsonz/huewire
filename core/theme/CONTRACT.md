@@ -37,4 +37,4 @@ Parses a Ghostty theme file's text into its raw colours.
 
 ## Done when
 - `ctest --test-dir build -R '^core/theme/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/theme/`
+- only core/theme/ changes (in a swarm: the task's OWN line)

@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-005-any-kind-of-project.md

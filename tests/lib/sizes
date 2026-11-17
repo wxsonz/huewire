@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# tests/lib/sizes: the size check (from sclaude v1; the Code Book's CODE-2
+# review flags). Prints every CONTRACT.md over 60 lines and every folder over 800 lines of code, and fails if there is
+# one. A folder is one with a CONTRACT.md; its code is every file git
+# tracks in it, but not its .md files, not its tests (a path with "test" in
+# it), and not a folder inside it that has a contract of its own.
+#   tests/lib/sizes [--contract N] [--folder N] [repo]
+# Text in, text out, like scope. Run it with the project's other checks
+# (make check).
+set -eu
+
+contract=60
+folder=800
+while [ $# -gt 0 ]; do
+	case $1 in
+		--contract) contract=${2:?--contract needs a number}; shift 2 ;;
+		--folder) folder=${2:?--folder needs a number}; shift 2 ;;
+		*) break ;;
+	esac
+done
+case "$contract$folder" in
+	*[!0-9]*) echo "sizes: the limits are numbers" >&2; exit 2 ;;
+esac
+repo=${1:-.}
+cd "$repo"
+git rev-parse --git-dir >/dev/null 2>&1 || { echo "sizes: $repo is not a git repo" >&2; exit 2; }
+
+bad=0
+# every tracked CONTRACT.md, one per line (NUL-safe names are overkill here:
+# a folder name with a newline would break the layout rules first)
+contracts=$(git ls-files -- '*CONTRACT.md' | grep -E '(^|/)CONTRACT\.md$' || true)
+dirs=$(printf '%s\n' "$contracts" | sed -n 's|/CONTRACT\.md$||p')
+while IFS= read -r c; do
+	[ -n "$c" ] || continue
+	n=$(wc -l < "$c")
+	if [ "$n" -gt "$contract" ]; then
+		echo "CONTRACT $c: $n lines (max $contract)"
+		bad=1
+	fi
+done <<< "$contracts"
+while IFS= read -r d; do
+	[ -n "$d" ] || continue
+	n=$(git ls-files -z -- "$d/" | tr '\0' '\n' | awk -v d="$d" -v others="$dirs" '
+		BEGIN { k = split(others, o, "\n") }
+		/\.md$/ || /[Tt]est/ { next }
+		{
+			# not inside a deeper folder with a contract of its own
+			for (i = 1; i <= k; i++)
+				if (o[i] != d && length(o[i]) > length(d) && index($0, o[i] "/") == 1) next
+			print
+		}' | while IFS= read -r f; do cat -- "$f"; done | wc -l)
+	if [ "$n" -gt "$folder" ]; then
+		echo "FOLDER   $d/: $n lines of code (max $folder): two jobs? split it"
+		bad=1
+	fi
+done <<< "$dirs"
+if [ "$bad" = 1 ]; then
+	echo "sizes: FAIL (CODE-2)"
+	exit 1
+fi
+echo "sizes: pass ($(printf '%s\n' "$contracts" | grep -c . || true) contracts)"

@@ -39,4 +39,4 @@ Renders yazi's flavors (UI colours and code-preview theme) from the schemes.
 
 ## Done when
 - `ctest --test-dir build -R '^core/yazi/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/yazi/`
+- only core/yazi/ changes (in a swarm: the task's OWN line)

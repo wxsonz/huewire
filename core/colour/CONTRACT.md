@@ -47,4 +47,4 @@ Each function is the gcs function named, in `gcs/colour.py`
 
 ## Done when
 - `ctest --test-dir build -R '^core/colour/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/colour/`
+- only core/colour/ changes (in a swarm: the task's OWN line)

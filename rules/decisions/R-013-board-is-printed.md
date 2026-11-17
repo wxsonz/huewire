@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-013-board-is-printed.md

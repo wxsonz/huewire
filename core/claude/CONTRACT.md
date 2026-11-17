@@ -40,4 +40,4 @@ Renders one Claude Code theme per account from the schemes and config.
 
 ## Done when
 - `ctest --test-dir build -R '^core/claude/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/claude/`
+- only core/claude/ changes (in a swarm: the task's OWN line)

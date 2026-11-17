@@ -50,4 +50,4 @@ Renders Ghostty's colour include file and its reload from the schemes.
 
 ## Done when
 - `ctest --test-dir build -R '^core/ghostty/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/ghostty/`
+- only core/ghostty/ changes (in a swarm: the task's OWN line)

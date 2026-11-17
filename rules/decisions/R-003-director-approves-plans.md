@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-003-director-approves-plans.md

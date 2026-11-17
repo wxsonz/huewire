@@ -41,7 +41,7 @@ style:
 	@python3 -I tests/lib/style_check.py
 
 check: test asan lint columns style
-	team/bin/sizes
+	tests/lib/sizes
 
 clean:
 	rm -rf build build-asan

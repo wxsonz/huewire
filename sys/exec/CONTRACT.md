@@ -10,7 +10,7 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
 - `t_err exec_run(const char *const *argv, int *status)`: runs `argv`
   (NULL-terminated, `argv[0]` looked up in PATH), waits for it, and sets
   `*status` to its exit code. The project's one way to start a process
-  (DESK-8): nobody else calls `fork`, `system` or `popen`.
+  (APP-8): nobody else calls `fork`, `system` or `popen`.
 - `t_err exec_line(const char *const *argv, t_text *out)`: appends the
   line B1 records for `argv` (no newline), for anyone who prints it.
 
@@ -27,7 +27,7 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
   its stdout and stderr to /dev/null; `*status` is its exit code (128 + N
   when killed by signal N).
 - **B3** `argv[0]` not found in PATH: ERR_NOT_FOUND (the caller names the
-  missing tool in one line, DESK-6).
+  missing tool in one line, APP-6).
 - **B4** A process still running after 10 s is killed: `*status` is 128
   + 9 and the result ERR_IO.
 - **B6** `exec_line` gives exactly B1's line; ERR_NO_SPACE when `out`
@@ -36,8 +36,8 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
   ERR_BAD_INPUT or ERR_IO, nothing run.
 
 ## Rules here
-- sys: kinds/desktop/worker.md; no zombie is left behind.
+- sys: the Code Book (14.10, 14.13); no zombie is left behind.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/exec/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> sys/exec/`
+- only sys/exec/ changes (in a swarm: the task's OWN line)

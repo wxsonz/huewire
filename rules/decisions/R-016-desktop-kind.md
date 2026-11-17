@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-016-desktop-kind.md

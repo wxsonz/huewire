@@ -48,4 +48,4 @@ Reads TOML-subset text and calls back once for every value in it.
 
 ## Done when
 - `ctest --test-dir build -R '^core/toml/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/toml/`
+- only core/toml/ changes (in a swarm: the task's OWN line)

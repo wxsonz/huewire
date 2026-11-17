@@ -1,1 +1,0 @@
-../.sclaude/rules/06_loop.md

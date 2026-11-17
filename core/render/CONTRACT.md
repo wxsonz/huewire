@@ -42,4 +42,4 @@ Collects a target's files and reloads into one buffer the caller owns.
 
 ## Done when
 - `ctest --test-dir build -R '^core/render/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/render/`
+- only core/render/ changes (in a swarm: the task's OWN line)

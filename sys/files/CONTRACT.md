@@ -29,8 +29,8 @@ Writes a generated file atomically, and only when its bytes change.
   temporary file left behind, `path` as it was, `*changed` false.
 
 ## Rules here
-- sys: kinds/desktop/worker.md; frees what it allocates on every path.
+- sys: the Code Book (14.10, 14.13); frees what it allocates on every path.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/files/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> sys/files/`
+- only sys/files/ changes (in a swarm: the task's OWN line)

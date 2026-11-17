@@ -38,4 +38,4 @@ Renders fuzzel's colour include from the schemes.
 
 ## Done when
 - `ctest --test-dir build -R '^core/fuzzel/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/fuzzel/`
+- only core/fuzzel/ changes (in a swarm: the task's OWN line)

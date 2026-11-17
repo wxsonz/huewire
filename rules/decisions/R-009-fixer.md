@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-009-fixer.md

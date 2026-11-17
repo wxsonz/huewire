@@ -1,1 +1,0 @@
-../../.sclaude/rules/templates/CONTRACT.md

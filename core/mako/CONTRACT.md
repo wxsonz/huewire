@@ -39,4 +39,4 @@ Renders mako's colour include and its reload from the schemes.
 
 ## Done when
 - `ctest --test-dir build -R '^core/mako/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/mako/`
+- only core/mako/ changes (in a swarm: the task's OWN line)

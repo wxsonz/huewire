@@ -1,7 +1,7 @@
 # CONTRACT: cli/
 
 ## Job
-The command: every user action, with `--json` output (DESK-4).
+The command: every user action, with `--json` output (APP-4).
 
 ## Owns
 - `cli/`, the executable `huewire`
@@ -52,8 +52,8 @@ The command: every user action, with `--json` output (DESK-4).
 
 ## Rules here
 - `cli/` parses arguments and prints; every decision is in core or sys.
-- Every test sets the session from `tests/lib/` (DESK-8).
+- Every test sets the session from `tests/lib/` (APP-8).
 
 ## Done when
 - `ctest --test-dir build -R '^cli/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> cli/`
+- only cli/ changes (in a swarm: the task's OWN line)

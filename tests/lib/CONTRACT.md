@@ -1,7 +1,7 @@
 # CONTRACT: tests/lib/
 
 ## Job
-Test helpers: the temporary session, and gcs as the reference (DESK-8).
+Test helpers: the temporary session, and gcs as the reference (APP-8).
 
 ## Owns
 - `tests/lib/`; at run time `$HW_REF/` (in the build folder, not git)
@@ -57,4 +57,4 @@ Test helpers: the temporary session, and gcs as the reference (DESK-8).
 ## Done when
 - `python3 -I tests/lib/gcs_ref.py scheme "Catppuccin Mocha" blue` prints
   gcs's JSON; `make check` passes
-- `team/bin/scope <worktree> <base> tests/lib/`
+- only tests/lib/ changes (in a swarm: the task's OWN line)

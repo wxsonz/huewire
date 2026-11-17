@@ -1,1 +1,0 @@
-../../.sclaude/kinds/desktop/README.md

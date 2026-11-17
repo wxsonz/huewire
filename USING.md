@@ -1,1 +1,0 @@
-.sclaude/USING.md

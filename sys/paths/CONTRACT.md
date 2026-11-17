@@ -30,9 +30,9 @@ The XDG base directories, with the spec's defaults.
 - **B5** When `out` fills up: ERR_NO_SPACE.
 
 ## Rules here
-- sys: kinds/desktop/worker.md. Reads the environment only; never
+- sys: the Code Book (14.10, 14.13). Reads the environment only; never
   creates a directory (sys/files will).
 
 ## Done when
 - `ctest --test-dir build -R '^sys/paths/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> sys/paths/`
+- only sys/paths/ changes (in a swarm: the task's OWN line)

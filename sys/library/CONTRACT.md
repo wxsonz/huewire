@@ -33,9 +33,9 @@ Finds a theme by name in the theme folders and loads it.
   gives for `extract(theme_override=name)["single"]`, `source` included.
 
 ## Rules here
-- sys: kinds/desktop/worker.md. Reads files only; frees what it
+- sys: the Code Book (14.10, 14.13). Reads files only; frees what it
   allocates on every path.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/library/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> sys/library/`
+- only sys/library/ changes (in a swarm: the task's OWN line)

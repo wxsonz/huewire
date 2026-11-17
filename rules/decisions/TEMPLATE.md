@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/TEMPLATE.md

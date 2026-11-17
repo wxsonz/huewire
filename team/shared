@@ -1,3 +1,0 @@
-# team/shared: folders kept out of git (LAYOUT-6) that every task worktree
-# needs: one path per line, from the repo root. Each is linked, not copied.
-# assets

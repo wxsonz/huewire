@@ -1,1 +1,1 @@
-.sclaude/CLAUDE.md
+@AGENTS.md

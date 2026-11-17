@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-014-hooks.md

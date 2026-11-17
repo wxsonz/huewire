@@ -44,4 +44,4 @@ Holds gcs's nvim mapping, its official ports and huewire's loader as C.
 
 ## Done when
 - `ctest --test-dir build -R '^core/nvimdata/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/nvimdata/`
+- only core/nvimdata/ changes (in a swarm: the task's OWN line)

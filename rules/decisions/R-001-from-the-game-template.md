@@ -1,1 +1,0 @@
-../../.sclaude/rules/decisions/R-001-from-the-game-template.md

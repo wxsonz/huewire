@@ -51,9 +51,9 @@ Applies schemes to one target: render, write the changed files, reload.
   `err`, nothing rendered, written or run.
 
 ## Rules here
-- sys: kinds/desktop/worker.md. Mallocs its render buffer (4 MiB) and
+- sys: the Code Book (14.10, 14.13). Mallocs its render buffer (4 MiB) and
   frees it on every path.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/apply/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> sys/apply/`
+- only sys/apply/ changes (in a swarm: the task's OWN line)

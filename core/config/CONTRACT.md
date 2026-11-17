@@ -57,4 +57,4 @@ Turns huewire's config text into a t_config (core/toml reads it).
 
 ## Done when
 - `ctest --test-dir build -R '^core/config/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/config/`
+- only core/config/ changes (in a swarm: the task's OWN line)

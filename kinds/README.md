@@ -1,1 +1,0 @@
-../.sclaude/kinds/README.md

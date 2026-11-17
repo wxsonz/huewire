@@ -53,4 +53,4 @@ Renders the colour blocks of each Hermes skin, keeping the rest of it.
 
 ## Done when
 - `ctest --test-dir build -R '^core/hermes/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/hermes/`
+- only core/hermes/ changes (in a swarm: the task's OWN line)

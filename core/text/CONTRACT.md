@@ -38,8 +38,8 @@ Builds text into a caller's fixed buffer: plain, formatted, JSON strings.
 - **B5** `text_putf(t, "%s=%d", "a", 3)` appends `a=3`.
 
 ## Rules here
-- core: no I/O, no malloc, no globals (kinds/desktop/worker.md)
+- core: no I/O, no malloc, no globals (Code Book 14.10, 14.13)
 
 ## Done when
 - `ctest --test-dir build -R '^core/text/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/text/`
+- only core/text/ changes (in a swarm: the task's OWN line)

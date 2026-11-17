@@ -56,4 +56,4 @@ Renders nvim's palette, its colorscheme loader and the reload stamp.
 
 ## Done when
 - `ctest --test-dir build -R '^core/nvim/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/nvim/`
+- only core/nvim/ changes (in a swarm: the task's OWN line)

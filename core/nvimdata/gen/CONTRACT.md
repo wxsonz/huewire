@@ -14,7 +14,7 @@ Writes `core/nvimdata/tables.c` from gcs's nvim data and huewire's loader
   (`data/nvim/{mapping,overrides,tier1}.json`, `core/nvimdata/huewire.lua`,
   `core/types.h`) and writes `core/nvimdata/tables.c`, the tables that
   `core/nvimdata/CONTRACT.md` describes, with no macros and every line at
-  most 80 columns (STYLE-1, STYLE-8).
+  most 80 columns (CODE-1, C-4).
 
 ## Uses
 - nothing at run time
@@ -28,4 +28,4 @@ Writes `core/nvimdata/tables.c` from gcs's nvim data and huewire's loader
 
 ## Done when
 - `ctest --test-dir build -R '^core/nvimdata/'` passes; `make check` passes
-- `team/bin/scope <worktree> <base> core/nvimdata/`
+- only core/nvimdata/ changes (in a swarm: the task's OWN line)
