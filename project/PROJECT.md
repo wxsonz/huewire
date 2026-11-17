@@ -156,3 +156,5 @@ its folder, then off this list. (Also QA's own "missing test" notes.)
 - sys/apply: kde_side light from config.toml picks a pair's light side for mako/fuzzel (untested); a non-default accent in config.toml for a non-claude target (untested)
 - core/nvimdata/gen: a non-object override or group entry stops gen.py
   with a message (checked by hand by QA, untested; B4's bad() sets only strings)
+- core/nvimdata: nothing checks that tables.c's header names the real
+  generator path (B2 compares gen output with the committed file only)
