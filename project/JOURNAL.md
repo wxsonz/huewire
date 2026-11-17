@@ -278,3 +278,32 @@
   comment with huewire's names; hermes_<side>_theme keeps gcs's
   behaviour (built with cfg's accent; not found is an error) — the BRING
   BACK answer, unless the human says otherwise.
+
+## 2026-11-17 11:25  handover: manager to claude-c (the human)
+- the human: claude-c takes over as manager (claude-b's 5 h window at 78%);
+  a second manager maybe later. Roster: manager claude-c; qa-1 and
+  fixer-1 to claude-b (design usage-nov17). P-002 in force: up to three
+  goals at once, research cards, make style, stacked branches.
+- g-08 hermes, doing. Merged: ref-05, config-04, sysconfig-02, nvim-02,
+  toml-03 (header line), top. Open: hermes-01 (worker-3 fixing STYLE-6 and
+  B5 limits; qa-2's limits test committed); apply-06 PASSED QA, stacked
+  on hermes-01: after hermes-01 PASS, merge it, then `git rebase --onto
+  main <hermes-01 tip before merge> apply-06` (the TARGET_HERMES commit,
+  2 test commits, worker commit), make check, merge. Then the g-08 check
+  card (in the handover letter). BRING BACK: hermes_<side>_theme keeps
+  gcs's behaviour (decided).
+- g-09 kde, doing: research-kde report is unread in the manager's mail.
+  Plan its top from it (core/kde render; sys/de_kde Plasma calls; zlib).
+- g-10 spicetify, doing: research report read (manager cur/, worker-2).
+  Design sketch, not written yet: core/spicetify renders
+  spicetify/Themes/huewire/color.ini ([huewire], gcs's 18 keys) and
+  user.css, actions `spicetify -q -n config current_theme huewire
+  color_scheme huewire` then `refresh` (config-xpui.ini has [Backup]
+  version, given as prev[0] by apply) or `backup apply`; publishes
+  spicetify_live_js; new sys/devtools: GET 127.0.0.1:9223/json/list, a
+  WebSocket Runtime.evaluate per xpui page, recorded (not sent) under
+  HUEWIRE_RECORD, unreachable = not an error; gcs_ref: render spicetify
+  and a live-js mode. The desktop-file patch is g-12's (install).
+- template issues for the human: no limit letter for agy's "Individual
+  quota reached"; a quota-stopped unread card blocks its re-send; sizes
+  ignores uncommitted files.
