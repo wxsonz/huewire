@@ -12,11 +12,11 @@ Loads the user's config file and resolves its folders.
   then for each account turns a leading `~/` (or a lone `~`) into
   `$HOME`, and sets `exists` when the folder is a directory (a link to
   one counts). Then the hermes skins (gcs's `skin_path`): skin[0]'s
-  empty home becomes `$HERMES_HOME`, else `~/.hermes`; every skin's home
-  gets the same `~` rule; skin[0]'s empty skin becomes the first
-  `^\s*skin:\s*([A-Za-z0-9_-]+)` line of `<home>/config.yaml` (a
-  regular file, read up to 1 MiB); with none, skin[0] is dropped and the
-  others move down.
+  empty home becomes a non-empty `$HERMES_HOME`, else `~/.hermes`; every
+  skin's home gets the same `~` rule; skin[0]'s empty skin becomes the
+  first match of gcs's multi-line `^\s*skin:\s*([A-Za-z0-9_-]+)` (`\s`
+  spans newlines) in `<home>/config.yaml` (a file or a link to one, read
+  up to 1 MiB); with none, skin[0] is dropped and the others move down.
 
 ## Uses
 - `core/types.h`; `core/text/`; `core/config/`; `sys/paths/`
