@@ -26,6 +26,8 @@ Ghostty becomes one more app it recolours.
 | The engine is C, the window is QML, with a thin C++ bridge. | the human writes C; Python starts in ~100 ms per command, too slow for a preview on every scroll step |
 | It runs on any Linux desktop, not just KDE. | the human plans more apps like it; hence the `desktop` kind (R-016) |
 | Live preview while scrolling through themes. | "so I can just scroll through them all easily" |
+| Browse order (2026-11-17): dark/light, then tint **buckets** with hue order inside each; the neutral bucket split **warm / cool**. | neighbours look alike while scrolling, and the groups still have names |
+| Browse **all** themes, favourites and recent on top (seeded from Ghostty's commented-out themes), with a hide action. | nothing to curate up front |
 
 ## Where the themes come from
 
@@ -214,10 +216,8 @@ dark theme the light side is derived.
 
 ## Open: for the human
 
-1. Tint as **buckets** (neutral, blue, purple...) or a **continuous hue
-   gradient** (neighbours look alike while scrolling)?
-2. Split the big neutral group by **warm/cool** or **vivid/muted**?
-3. Browse **all** themes, or a **curated** set with "all" one key away?
+1-3. Decided 2026-11-17 (above): buckets with hue inside, warm/cool
+   neutrals, all themes with favourites first.
 4. Bundle a theme library of huewire's own (licences per theme, upstream
    `--redistributable`), or read Ghostty's installed folder only?
 5. Where the window lives: a drawer from a screen edge, a centred popup,

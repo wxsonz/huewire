@@ -143,3 +143,14 @@ t_err	files_write(const char *path, const char *data, size_t len,
 	unlink(tmp);
 	return (ERR_IO);
 }
+
+/* not built yet: the task that adds B6 replaces this */
+t_err	files_same(const char *path, const char *data, size_t len,
+			bool *same)
+{
+	(void)path;
+	(void)data;
+	(void)len;
+	*same = false;
+	return (ERR_NOT_BUILT);
+}

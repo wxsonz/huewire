@@ -12,8 +12,7 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
   `hw_session_end()` (below); `hw_golden(path, data, len)` (compares
   bytes with a file, prints the first differing line); `hw_skip(msg)`
   (prints it, exits 77); `hw_done()` (0 when nothing failed, else 1).
-- `session.sh` (sourced by test scripts): `hw_session`, `hw_skip`,
-  `hw_need_gcs` (skips unless `$HW_GCS/gcs/` exists).
+- `session.sh` (sourced): `hw_session`, `hw_skip`, `hw_need_gcs`.
 - `gcs_ref.py` (run with `python3 -I`): gcs's answers, printed on stdout:
   - `colour`: reads lines `<fn> <args...>` on stdin and prints one answer
     line each, for every function of gcs `colour.py` and `extract._norm`
@@ -29,8 +28,9 @@ Test helpers: the temporary session, and gcs as the reference (APP-8).
     `<theme>` may be `light:A,dark:B`. `HW_GCS_CONFIG=<file>`: gcs's
     config.toml. nvim: `HW_GCS_TIER1` (0/1, default 1). `HERMES_HOME`
     unset unless `HW_GCS_HERMES_HOME` sets it.
-  - `spicetify-js <accent> <theme>`: gcs's `spicetify.live_js` of the
-    side `kde.pick` takes (`HW_GCS_CONFIG` as for `render`).
+    kde: active scheme `HW_GCS_KDE_ACTIVE` (default "": slot A).
+  - `spicetify-js`, `kde-wallpaper-js <accent> <theme>`: gcs's DevTools
+    and wallpaper scripts for `kde.pick`'s side; `strip-shadow <file>`.
   - `renders <target> <accent> <home>`: the same for every theme, cached
     in `$HW_REF/render/<target>/<accent>/<theme>/` (a cache made for
     another home exits 1); prints that folder.

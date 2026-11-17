@@ -7,5 +7,7 @@
 
 t_err	files_write(const char *path, const char *data, size_t len,
 			bool *changed);
+t_err	files_same(const char *path, const char *data, size_t len,
+			bool *same);
 
 #endif

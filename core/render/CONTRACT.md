@@ -7,7 +7,8 @@ Collects a target's files and reloads into one buffer the caller owns.
 - `core/render/`
 
 ## Publishes (`core/render/render.h`)
-- `t_render render_init(char *buf, size_t cap)`: empty, err ERR_OK
+- `t_render render_init(char *buf, size_t cap)`: empty, `must_act`
+  false (a target sets it itself), err ERR_OK
   (ERR_NO_SPACE when `cap` is 0).
 - `void render_file_begin(t_render *r, const char *path)`: starts a file
   at the absolute `path`; its bytes are what the target then appends to

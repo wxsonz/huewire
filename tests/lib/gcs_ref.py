@@ -24,13 +24,19 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
   spicetify-js <accent> <theme>
                        gcs's spicetify.live_js(kde.pick(schemes, cfg)) and a
                        newline: the DevTools expression; <theme> as render's
+  kde-wallpaper-js <accent> <theme>
+                       gcs's kde.WALLPAPER_JS for the picked side's bg, as
+                       kde.wallpaper fills it in, and a newline
+  strip-shadow <file>  gcs's kde.strip_shadow of the file's bytes, on stdout
 
 Environment: HW_GCS (gcs checkout, default ~/_dot/ghostty_colour_sync),
 HW_REF (where `schemes` and `renders` write), HW_THEMES (default
 /usr/share/ghostty/themes), HW_GCS_CONFIG (`render` only: a file that is
 gcs's config.toml in the session, instead of the accent-only one; for the
 targets that read the config), HW_GCS_TIER1 (nvim only: 0 or 1, default 1),
-HW_GCS_HERMES_HOME (sets HERMES_HOME in the session when non-empty).
+HW_GCS_HERMES_HOME (sets HERMES_HOME in the session when non-empty),
+HW_GCS_KDE_ACTIVE (kde only: the active scheme gcs's render is given,
+default "", so it renders GhosttyA; "GhosttyA" makes it render GhosttyB).
 
 Only gcs's pure functions are called. Nothing is written outside the
 temporary session and $HW_REF.
@@ -62,6 +68,7 @@ TARGETS = (
     "nvim",
     "hermes",
     "spicetify",
+    "kde",
 )
 
 # The targets above that read gcs's config.toml, so `renders` can't cache them
@@ -257,6 +264,10 @@ def target_render(target, scheme, use_tier1):
     if target == "hermes":
         load_config = importlib.import_module("gcs.util").load_config
         return lambda schemes: fn(schemes, load_config())
+    if target == "kde":
+        load_config = importlib.import_module("gcs.util").load_config
+        active = os.environ.get("HW_GCS_KDE_ACTIVE", "")
+        return lambda schemes: fn(schemes, load_config(), active=active)
     return fn
 
 
@@ -300,7 +311,8 @@ def write_files(files, out_dir):
     for rel, text in files.items():
         dest = out_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(text.encode())  # exactly gcs's text: no newline translation
+        # exactly gcs's text (no newline translation), or its bytes (kde's svgz)
+        dest.write_bytes(text if isinstance(text, bytes) else text.encode())
 
 
 def render_mode(extract, scheme, target, accent, home, out_dir, theme, use_tier1):
@@ -370,12 +382,26 @@ def spicetify_js_mode(extract, scheme, accent, theme):
     print(spicetify.live_js(kde.pick(schemes, load_config())))
 
 
+def kde_wallpaper_js_mode(extract, scheme, accent, theme):
+    check_accent(scheme, accent)
+    schemes = build_schemes(extract, scheme, theme, accent)
+    kde = importlib.import_module("gcs.targets.kde")
+    load_config = importlib.import_module("gcs.util").load_config
+    rgb = kde._rgb(kde.pick(schemes, load_config())["bg"])
+    print(kde.WALLPAPER_JS % (rgb, rgb))
+
+
+def strip_shadow_mode(path):
+    kde = importlib.import_module("gcs.targets.kde")
+    sys.stdout.buffer.write(kde.strip_shadow(Path(path).read_bytes()))
+
+
 def main(argv):
     if not argv:
         usage()
     mode, args = argv[0], argv[1:]
     arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1, "render": 5, "renders": 3,
-             "spicetify-js": 2}
+             "spicetify-js": 2, "kde-wallpaper-js": 2, "strip-shadow": 1}
     if mode not in arity or len(args) != arity[mode]:
         usage()
     if mode in ("render", "renders") and args[0] not in TARGETS:
@@ -385,7 +411,7 @@ def main(argv):
         print(f"gcs_ref: target '{args[0]}' reads the config, so `renders` can't cache it; use `render`",
               file=sys.stderr)
         sys.exit(EXIT_USAGE)
-    config = os.environ.get("HW_GCS_CONFIG") if mode in ("render", "spicetify-js") else None
+    config = os.environ.get("HW_GCS_CONFIG") if mode in ("render", "spicetify-js", "kde-wallpaper-js") else None
     if config and not os.path.isfile(config):
         print(f"gcs_ref: HW_GCS_CONFIG '{config}' is not a file", file=sys.stderr)
         sys.exit(EXIT_USAGE)
@@ -397,7 +423,7 @@ def main(argv):
         print(f"skipped: no gcs at '{gcs_dir}' (HW_GCS)")
         sys.exit(EXIT_SKIP)
 
-    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0}.get(mode)
+    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0, "kde-wallpaper-js": 0}.get(mode)
     accent = "blue" if accent is None else args[accent]
     # gcs computes the paths it renders at import, from HOME
     home = os.path.abspath(args[2]) if mode in ("render", "renders") else None
@@ -419,6 +445,10 @@ def main(argv):
         render_mode(extract, scheme, args[0], args[1], home, args[3], args[4], use_tier1)
     elif mode == "spicetify-js":
         spicetify_js_mode(extract, scheme, args[0], args[1])
+    elif mode == "kde-wallpaper-js":
+        kde_wallpaper_js_mode(extract, scheme, args[0], args[1])
+    elif mode == "strip-shadow":
+        strip_shadow_mode(args[0])
     else:
         renders_mode(extract, scheme, args[0], args[1], home, use_tier1)
 

@@ -9,6 +9,8 @@ Writes a generated file atomically, and only when its bytes change.
 ## Publishes (`sys/files/files.h`)
 - `t_err files_write(const char *path, const char *data, size_t len,
   bool *changed)`: makes `path` hold exactly those bytes.
+- `t_err files_same(const char *path, const char *data, size_t len,
+  bool *same)`: whether `path` holds exactly those bytes (B6).
 
 ## Uses
 - `core/types.h`; POSIX (`open`, `write`, `fsync`, `rename`, `mkdir`)
@@ -27,10 +29,13 @@ Writes a generated file atomically, and only when its bytes change.
 - **B5** A path that is not absolute, a parent that can't be made, or a
   failed write or rename: ERR_BAD_INPUT (not absolute) or ERR_IO, no
   temporary file left behind, `path` as it was, `*changed` false.
+- **B6** `files_same`: true only for a regular file (or a link to one)
+  of exactly those bytes; a missing file, a folder or other bytes: false,
+  ERR_OK; not absolute: ERR_BAD_INPUT; unreadable: ERR_IO. Nothing changes.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13); frees what it allocates on every path.
 
 ## Done when
-- `ctest --test-dir build -R '^sys/files/'` passes; `make check` passes
-- only sys/files/ changes (in a swarm: the task's OWN line)
+- `ctest --test-dir build -R '^sys/files/'` and `make check` pass; only
+  sys/files/ and tests/sys/files/ change

@@ -203,3 +203,12 @@ t_err	exec_run(const char *const *argv, int *status)
 		return (err);
 	return (wait_limit(pid, status));
 }
+
+/* not built yet: the task that adds B7 replaces this */
+t_err	exec_read(const char *const *argv, t_text *out, int *status)
+{
+	(void)argv;
+	(void)out;
+	*status = 0;
+	return (ERR_NOT_BUILT);
+}

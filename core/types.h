@@ -181,6 +181,8 @@ typedef struct s_config
 	t_side		kde_side;
 	t_side		claude_side;
 	bool			nvim_tier1;
+	bool			kde_panel_shadow;
+	bool			kde_wallpaper;
 	uint32_t		naccounts;
 	t_account		account[ACCOUNTS_MAX];
 	uint32_t		nskins;
@@ -189,13 +191,30 @@ typedef struct s_config
 	char			hermes_dark_theme[NAME_MAX_LEN];
 }	t_config;
 
+# define KDE_PANELS 4
+
+/* Plasma now, for kde (sys/de_kde reads it, sys/apply fills it): the
+** active colour scheme and Plasma style ("" when unset), the slot to
+** render (KDE_SLOT_A or B, core/kde), and Breeze's panel SVGs already
+** stripped of their shadows (NULL, 0: not installed), one per
+** kde_panel_dir(i); only read when kde_panel_shadow is false */
+typedef struct s_kde_in
+{
+	char		scheme[NAME_MAX_LEN];
+	char		style[NAME_MAX_LEN];
+	uint32_t	slot;
+	const char	*panel[KDE_PANELS];
+	size_t		panel_len[KDE_PANELS];
+}	t_kde_in;
+
 /* what every target renders from (core/<target>/CONTRACT.md).
 ** pair_side: for an app with no light/dark of its own, the side of a pair
 ** it uses (gcs's kde_side): SIDE_LIGHT, else SIDE_DARK (so 0 means dark).
 ** prev[i]: for hermes, the text of cfg->skin[i]'s file now (NULL: no
 ** file); for spicetify, prev[0] is spicetify's config-xpui.ini (NULL: no
 ** file). companion: the other side's scheme from hermes_<side>_theme
-** (NULL: derive it); only hermes reads it. sys/apply fills them. */
+** (NULL: derive it); only hermes reads it. kde: Plasma now (NULL for
+** every other target). sys/apply fills them. */
 typedef struct s_target_in
 {
 	const t_schemes	*schemes;
@@ -204,6 +223,7 @@ typedef struct s_target_in
 	const t_config	*cfg;
 	const char		*prev[HERMES_SKINS_MAX];
 	const t_scheme	*companion;
+	const t_kde_in	*kde;
 }	t_target_in;
 
 # define RENDER_FILES_MAX 32
@@ -229,7 +249,8 @@ typedef struct s_action
 
 /* what a target renders: its files, then its reloads, in one buffer the
 ** caller owns (core/render builds it). err is ERR_NO_SPACE once anything
-** didn't fit. */
+** didn't fit. must_act: run the actions even when no file changed (kde:
+** the slot to show isn't the one shown); render_init clears it. */
 typedef struct s_render
 {
 	t_text		text;
@@ -238,6 +259,7 @@ typedef struct s_render
 	uint32_t	nactions;
 	t_action	action[RENDER_ACTIONS_MAX];
 	bool		open;
+	bool		must_act;
 	t_err		err;
 }	t_render;
 
@@ -253,6 +275,7 @@ typedef enum e_target
 	TARGET_NVIM,
 	TARGET_HERMES,
 	TARGET_SPICETIFY,
+	TARGET_KDE,
 	TARGET_COUNT
 }	t_target;
 

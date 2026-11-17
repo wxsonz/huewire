@@ -11,6 +11,8 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
   (NULL-terminated, `argv[0]` looked up in PATH), waits for it, and sets
   `*status` to its exit code. The project's one way to start a process
   (APP-8): nobody else calls `fork`, `system` or `popen`.
+- `t_err exec_read(const char *const *argv, t_text *out, int *status)`:
+  `exec_run`, with the process's stdout appended to `out` (B7).
 - `t_err exec_line(const char *const *argv, t_text *out)`: appends the
   line B1 records for `argv` (no newline), for anyone who prints it.
 
@@ -34,6 +36,10 @@ Runs every outside process, or records it when HUEWIRE_RECORD is set.
   fills, ERR_BAD_INPUT for an empty `argv`.
 - **B5** An empty `argv`, or a record file that can't be appended to:
   ERR_BAD_INPUT or ERR_IO, nothing run.
+- **B7** `exec_read`: B1-B5 hold (recorded: nothing appended). Its stdout
+  (stderr still to /dev/null) is appended to `out`; past `out`'s room the
+  rest is read and dropped, `out->full` set, the result still ERR_OK.
+  A process that never closes stdout is killed at 10 s, as B4.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13); no zombie is left behind.

@@ -8,52 +8,52 @@ Applies schemes to one target: render, write the changed files, reload.
 
 ## Publishes (`sys/apply/apply.h`)
 - `bool apply_target_named(const char *name, t_target *out)`: each
-  t_target's lower-case name (`tmux` ... `hermes`, `spicetify`); else false.
+  t_target's lower-case name (`tmux` ... `spicetify`, `kde`); else false.
 - `t_err apply_run(t_target t, const t_schemes *s, t_apply_log *log)`:
   loads the config (`config_load`), resolves `dir[]` (sys/paths; HOME),
   renders the target (`<target>_render`, `cfg`, `pair_side` = kde_side),
-  writes each file (`files_write`); if one changed, runs each action.
-- `t_apply_log` (apply.h): `out` (stdout lines), `err` (one stderr
-  line), `t_text`s over the caller's buffers; `reload_failed` (bool).
+  writes each file (`files_write`); if one changed (or `must_act`), runs
+  each action.
+- `t_apply_log`: `out` (stdout lines), `err` (one stderr line) over the
+  caller's buffers; `reload_failed`.
 
 ## Uses
 - `core/types.h`, `text/`, `render/`, `<target>/`, `scheme/`; `sys/config/`,
-  `paths/`, `files/`, `exec/`, `library/`, `devtools/`
+  `paths/`, `files/`, `exec/`, `library/`, `devtools/`, `de_kde/`
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
-- **B1** First run: every rendered file is written; `out` gets `wrote
-  <path>` per file, in render order, then `ran <args>` per action (args
-  as sys/exec records them); the record file holds the actions.
+- **B1** First run: every file written; `out` gets `wrote <path>` per
+  file, in order, then `ran <args>` per action (as sys/exec records it).
 - **B2** A second run with the same schemes (or a target that renders no
   file): `out` is `up to date`, nothing written, run or recorded.
-- **B3** Only some files changed (a pair, then the same dark side with a
-  new light side): `wrote` lines for those only; the actions run.
+- **B3** Only some files changed: `wrote` lines for those only; actions run.
 - **B4** An action that fails (exit not 0): the next ones still run;
   `err` names it (`huewire: tmux: <args> failed (exit N)`),
-  `reload_failed` is true, the result ERR_OK. A missing tool:
-  `huewire: <tool> not found; <target> not reloaded`, `reload_failed`
-  true. (Tested with HUEWIRE_RECORD unset and PATH holding only a fake
-  `tmux` script, never the real one.)
+  `reload_failed` true, ERR_OK. A missing tool: `huewire: <tool> not
+  found; <target> not reloaded`, `reload_failed` true. (Tested with
+  HUEWIRE_RECORD unset, PATH holding only a fake `tmux`.)
 - **B5** A render or a write that fails: that error returned, `err`
   names the target (and, for a write, the path), no action run.
-- **B6** Every target works the same way: B1-B5 hold for each (a target
-  with no action, such as yazi or hermes, prints no `ran` line).
+- **B6** B1-B5 hold for every target (one with no action prints no `ran`).
 - **B8** hermes: each cfg skin's file is read into `prev[i]` first (none:
   NULL; over 1 MiB: ERR_BAD_INPUT, unreadable: ERR_IO; `err` names it).
-  One scheme and `hermes_<other side>_theme` set: that theme (sys/library), built with
+  One scheme and `hermes_<other side>_theme` set: that theme, built with
   cfg's accent, is `companion`; not found: ERR_NOT_FOUND, `err`
-  `hermes_<side>_theme '<name>' not found`. On any of these, nothing is written.
-- **B9** spicetify: `<dir[BASE_CONFIG]>/spicetify/config-xpui.ini` is
-  read into `prev[0]` first, as B8 reads a skin. After the actions, when
-  a file changed and none failed: `spicetify_live_js`, then
-  `devtools_evaluate(SPICETIFY_DEVTOOLS_PORT, "xpui", js, &n)`; n > 0
-  adds `recoloured <n> Spotify page(s) live`; its error is not one.
-- **B7** A config `config_load` refuses: its error returned, its line in
-  `err`, nothing rendered, written or run.
+  `hermes_<side>_theme '<name>' not found`. Any of these: nothing written.
+- **B9** spicetify: `<config>/spicetify/config-xpui.ini` is read into
+  `prev[0]` as B8 reads a skin. After the actions, when a file changed
+  and none failed: `devtools_evaluate(SPICETIFY_DEVTOOLS_PORT, "xpui",
+  spicetify_live_js, &n)`; n > 0 adds `recoloured <n> Spotify page(s)
+  live`; its error is not one.
+- **B10** kde: `de_kde_read(<config>)`, and `de_kde_panels` when
+  `!kde_panel_shadow` (an error: nothing written). Slot: the active one
+  if it is a slot whose every file under `<data>` is `files_same`, else
+  the other; A when no slot is active. When `kde_wallpaper`, after the
+  actions: `de_kde_wallpaper`; n > 0 adds `wallpaper <hex> on <n> desktop(s)`.
+- **B7** A config `config_load` refuses: its error, its line; nothing done.
 
 ## Rules here
-- sys: the Code Book (14.10, 14.13). Mallocs its 4 MiB render buffer and
-  frees it on every path.
+- sys: the Code Book (14.10, 14.13). Mallocs its buffers; frees them always.
 
 ## Done when
 - `ctest --test-dir build -R '^sys/apply/'` and `make check` pass; only
