@@ -24,6 +24,10 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
   spicetify-js <accent> <theme>
                        gcs's spicetify.live_js(kde.pick(schemes, cfg)) and a
                        newline: the DevTools expression; <theme> as render's
+  spicetify-js-all <accent>
+                       that, for every theme in $HW_THEMES (no config), into
+                       $HW_REF/spicetify-js/<accent>/<theme>, each file the
+                       text `spicetify-js` prints; prints that folder
   kde-wallpaper-js <accent> <theme>
                        gcs's kde.WALLPAPER_JS for the picked side's bg, as
                        kde.wallpaper fills it in, and a newline
@@ -382,6 +386,38 @@ def spicetify_js_mode(extract, scheme, accent, theme):
     print(spicetify.live_js(kde.pick(schemes, load_config())))
 
 
+def spicetify_js_all_mode(extract, scheme, accent):
+    check_accent(scheme, accent)
+    spicetify = importlib.import_module("gcs.targets.spicetify")
+    kde = importlib.import_module("gcs.targets.kde")
+    load_config = importlib.import_module("gcs.util").load_config
+    themes_dir = themes_path()
+    out_dir = ref_dir() / "spicetify-js" / accent
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    for path in sorted(p for p in themes_dir.iterdir() if p.is_file()):
+        dest = out_dir / path.name
+        if dest.exists():
+            continue
+        schemes = build_schemes(extract, scheme, path.name, accent)
+        # gcs looks themes up through XDG_DATA_DIRS: it must find this very file
+        if f'"source": {json.dumps(str(path))}' not in as_json(schemes):
+            print(f"gcs_ref: gcs read '{path.name}' from elsewhere than {themes_dir}", file=sys.stderr)
+            sys.exit(1)
+        text = spicetify.live_js(kde.pick(schemes, load_config())) + "\n"
+        # a temporary file, then a rename: a test running at once never sees half a file
+        fd, tmp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=out_dir)
+        try:
+            with os.fdopen(fd, "w") as fh:
+                fh.write(text)
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, dest)
+        except BaseException:
+            os.unlink(tmp)
+            raise
+    print(out_dir)
+
+
 def kde_wallpaper_js_mode(extract, scheme, accent, theme):
     check_accent(scheme, accent)
     schemes = build_schemes(extract, scheme, theme, accent)
@@ -401,7 +437,7 @@ def main(argv):
         usage()
     mode, args = argv[0], argv[1:]
     arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1, "render": 5, "renders": 3,
-             "spicetify-js": 2, "kde-wallpaper-js": 2, "strip-shadow": 1}
+             "spicetify-js": 2, "spicetify-js-all": 1, "kde-wallpaper-js": 2, "strip-shadow": 1}
     if mode not in arity or len(args) != arity[mode]:
         usage()
     if mode in ("render", "renders") and args[0] not in TARGETS:
@@ -423,7 +459,7 @@ def main(argv):
         print(f"skipped: no gcs at '{gcs_dir}' (HW_GCS)")
         sys.exit(EXIT_SKIP)
 
-    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0, "kde-wallpaper-js": 0}.get(mode)
+    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0, "spicetify-js-all": 0, "kde-wallpaper-js": 0}.get(mode)
     accent = "blue" if accent is None else args[accent]
     # gcs computes the paths it renders at import, from HOME
     home = os.path.abspath(args[2]) if mode in ("render", "renders") else None
@@ -445,6 +481,8 @@ def main(argv):
         render_mode(extract, scheme, args[0], args[1], home, args[3], args[4], use_tier1)
     elif mode == "spicetify-js":
         spicetify_js_mode(extract, scheme, args[0], args[1])
+    elif mode == "spicetify-js-all":
+        spicetify_js_all_mode(extract, scheme, args[0])
     elif mode == "kde-wallpaper-js":
         kde_wallpaper_js_mode(extract, scheme, args[0], args[1])
     elif mode == "strip-shadow":

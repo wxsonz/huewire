@@ -1,21 +1,25 @@
 /* B2: spicetify_live_js equals gcs_ref.py spicetify-js (without its
 ** newline) for every theme and accent, and for 100 pairs on each side.
+** The single themes read spicetify-js-all's cached files, one call per
+** accent; the pairs call spicetify-js, in at most NWORKERS children.
 ** core/spicetify/CONTRACT.md */
 #include "pairs.h"
 
-static int	check_match(const t_schemes *s, t_side side, const char *args,
-	char *buf, size_t cap, const char *what)
+#define NWORKERS 4
+
+/* our live_js for s and side equals gcs (glen bytes, ending in a newline) */
+static int	check_text(const t_schemes *s, t_side side, const char *gcs,
+	size_t glen, const char *what)
 {
+	static char	buf[TT_BUF];
 	t_target_in	in;
 	t_text		t;
 	t_err		err;
-	char		*gcs;
-	size_t		glen;
 	int			ok;
 
 	in = tt_in(s, TT_CONFIG, NULL);
 	in.pair_side = side;
-	t = text_init(buf, cap);
+	t = text_init(buf, sizeof(buf));
 	err = spicetify_live_js(&in, &t);
 	tt_not_built(err);
 	if (err != ERR_OK || t.full)
@@ -23,58 +27,68 @@ static int	check_match(const t_schemes *s, t_side side, const char *args,
 		fprintf(stderr, "%s: err %d, full %d\n", what, err, t.full);
 		return (0);
 	}
-	gcs = tt_gcs_all(args, &glen);
 	ok = (glen == t.len + 1 && memcmp(gcs, t.data, t.len) == 0
 			&& gcs[t.len] == '\n');
 	if (!ok)
 		fprintf(stderr, "%s: differs from gcs (ours %zu bytes, gcs %zu)\n",
 			what, t.len, glen);
+	return (ok);
+}
+
+/* check_text against gcs_ref.py args' stdout */
+static int	check_match(const t_schemes *s, t_side side, const char *args,
+	const char *what)
+{
+	char	*gcs;
+	size_t	glen;
+	int		ok;
+
+	gcs = tt_gcs_all(args, &glen);
+	ok = check_text(s, side, gcs, glen, what);
 	free(gcs);
 	return (ok);
 }
 
-static int	worker_single(int w, int n_workers, int n_themes, char *buf,
-	size_t cap)
+/* every theme for accent a, against spicetify-js-all's cached files */
+static int	accent_singles(t_accent a, int n_themes)
 {
 	t_schemes	s;
-	char		args[4 * PATH_MAX_LEN];
+	char		args[64];
+	char		dir[PATH_MAX_LEN];
+	char		path[PATH_MAX_LEN + NAME_MAX_LEN];
 	char		what[2 * NAME_MAX_LEN + 32];
-	char		qt[2 * NAME_MAX_LEN + 16];
-	int			n_single;
-	int			idx;
+	char		*gcs;
+	size_t		glen;
+	int			ok;
 
-	n_single = n_themes * ACCENT_COUNT;
-	for (idx = 0; idx < n_single; idx++)
+	snprintf(args, sizeof(args), "spicetify-js-all %s", g_tt_accents[a]);
+	tt_gcs_ref(args, dir, sizeof(dir));
+	ok = 1;
+	for (int i = 0; i < n_themes && ok; i++)
 	{
-		int			theme_idx;
-		t_accent	a;
-		const char	*theme;
-
-		if (idx % n_workers != w)
-			continue ;
-		theme_idx = idx % n_themes;
-		a = (t_accent)(idx / n_themes);
-		theme = g_names[theme_idx];
+		snprintf(path, sizeof(path), "%.4000s/%.255s", dir, g_names[i]);
+		snprintf(what, sizeof(what), "%.16s/%.255s", g_tt_accents[a],
+			g_names[i]);
+		gcs = tt_read(path, &glen);
 		memset(&s, 0, sizeof(s));
 		s.count = 1;
 		s.side[0] = SIDE_SINGLE;
-		if (!tt_scheme(theme, a, &s.scheme[0]))
-			return (0);
-		tt_quote(qt, sizeof(qt), theme);
-		snprintf(args, sizeof(args), "spicetify-js %s %s", g_tt_accents[a], qt);
-		snprintf(what, sizeof(what), "%s/%s", g_tt_accents[a], theme);
-		if (!check_match(&s, SIDE_SINGLE, args, buf, cap, what))
-			return (0);
-		snprintf(what, sizeof(what), "%s/%s (pair_side light)",
-			g_tt_accents[a], theme);
-		if (!check_match(&s, SIDE_LIGHT, args, buf, cap, what))
-			return (0);
+		if (gcs == NULL || !tt_scheme(g_names[i], a, &s.scheme[0]))
+			ok = 0;
+		else
+			ok = check_text(&s, SIDE_SINGLE, gcs, glen, what);
+		if (ok)
+		{
+			snprintf(what, sizeof(what), "%.16s/%.255s (pair_side light)",
+				g_tt_accents[a], g_names[i]);
+			ok = check_text(&s, SIDE_LIGHT, gcs, glen, what);
+		}
+		free(gcs);
 	}
-	return (1);
+	return (ok);
 }
 
-static int	worker_pairs(int w, int n_workers, int n_themes, char *buf,
-	size_t cap)
+static int	worker_pairs(int w, int n_workers, int n_themes)
 {
 	t_schemes	s;
 	char		args[4 * PATH_MAX_LEN];
@@ -82,10 +96,8 @@ static int	worker_pairs(int w, int n_workers, int n_themes, char *buf,
 	char		pair[3 * NAME_MAX_LEN];
 	char		qp[4 * NAME_MAX_LEN + 16];
 	char		ql[2 * NAME_MAX_LEN + 16];
-	int			n_single;
 	int			k;
 
-	n_single = n_themes * ACCENT_COUNT;
 	for (k = 0; k < NPAIRS; k++)
 	{
 		const char	*light;
@@ -94,8 +106,8 @@ static int	worker_pairs(int w, int n_workers, int n_themes, char *buf,
 		int			idx_dark;
 		int			idx_light;
 
-		idx_dark = n_single + k * 2;
-		idx_light = n_single + k * 2 + 1;
+		idx_dark = k * 2;
+		idx_light = k * 2 + 1;
 		if (idx_dark % n_workers != w && idx_light % n_workers != w)
 			continue ;
 		a = (t_accent)(k % ACCENT_COUNT);
@@ -115,11 +127,11 @@ static int	worker_pairs(int w, int n_workers, int n_themes, char *buf,
 				g_tt_accents[a], qp);
 			snprintf(what, sizeof(what), "%s/%s (pair_side dark)",
 				g_tt_accents[a], pair);
-			if (!check_match(&s, SIDE_DARK, args, buf, cap, what))
+			if (!check_match(&s, SIDE_DARK, args, what))
 				return (0);
 			snprintf(what, sizeof(what), "%s/%s (pair_side 0 is dark)",
 				g_tt_accents[a], pair);
-			if (!check_match(&s, SIDE_SINGLE, args, buf, cap, what))
+			if (!check_match(&s, SIDE_SINGLE, args, what))
 				return (0);
 		}
 		if (idx_light % n_workers == w)
@@ -129,29 +141,16 @@ static int	worker_pairs(int w, int n_workers, int n_themes, char *buf,
 				g_tt_accents[a], ql);
 			snprintf(what, sizeof(what), "%s/light:%s,dark:%s (pair_side light)",
 				g_tt_accents[a], light, dark);
-			if (!check_match(&s, SIDE_LIGHT, args, buf, cap, what))
+			if (!check_match(&s, SIDE_LIGHT, args, what))
 				return (0);
 		}
 	}
 	return (1);
 }
 
-static int	run_worker(int w, int n_workers, int n_themes)
-{
-	char	buf[TT_BUF];
-
-	if (!worker_single(w, n_workers, n_themes, buf, sizeof(buf)))
-		return (0);
-	if (!worker_pairs(w, n_workers, n_themes, buf, sizeof(buf)))
-		return (0);
-	return (1);
-}
-
 int	main(void)
 {
-	pid_t	pids[32];
-	long	nproc;
-	int		n_workers;
+	pid_t	pids[NWORKERS];
 	int		n_themes;
 	int		bad;
 
@@ -161,34 +160,24 @@ int	main(void)
 	HW_CHECK(n_themes >= 2, "at least two themes in $HW_THEMES");
 	if (n_themes < 2)
 		return (hw_done());
-	nproc = sysconf(_SC_NPROCESSORS_ONLN);
-	if (nproc < 1)
-		nproc = 4;
-	if (nproc > 32)
-		nproc = 32;
-	n_workers = (int)nproc;
-	printf("running live_js checks across %d parallel workers...\n", n_workers);
-	for (int w = 0; w < n_workers; w++)
+	bad = 0;
+	for (int a = 0; a < ACCENT_COUNT; a++)
+		bad += !accent_singles((t_accent)a, n_themes);
+	HW_CHECK(bad == 0, "every theme and accent matches gcs");
+	printf("running pair checks across %d parallel workers...\n", NWORKERS);
+	for (int w = 0; w < NWORKERS; w++)
 	{
-		pid_t	pid;
-
-		pid = fork();
-		if (pid < 0)
+		pids[w] = fork();
+		if (pids[w] < 0)
 		{
 			perror("fork");
 			exit(1);
 		}
-		if (pid == 0)
-		{
-			int	ok;
-
-			ok = run_worker(w, n_workers, n_themes);
-			_exit(ok ? 0 : 1);
-		}
-		pids[w] = pid;
+		if (pids[w] == 0)
+			_exit(worker_pairs(w, NWORKERS, n_themes) ? 0 : 1);
 	}
 	bad = 0;
-	for (int w = 0; w < n_workers; w++)
+	for (int w = 0; w < NWORKERS; w++)
 	{
 		int	status;
 
@@ -196,7 +185,7 @@ int	main(void)
 		if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
 			bad++;
 	}
-	HW_CHECK(bad == 0, "every theme and accent, and pairs, match gcs");
-	printf("%d workers finished, %d reported errors\n", n_workers, bad);
+	HW_CHECK(bad == 0, "pairs match gcs");
+	printf("%d workers finished, %d reported errors\n", NWORKERS, bad);
 	return (hw_done());
 }
