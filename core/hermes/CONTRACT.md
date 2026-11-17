@@ -43,8 +43,9 @@ Renders the colour blocks of each Hermes skin, keeping the rest of it.
 - **B4** Several skins: one file each, in cfg order; `nskins` 0: no
   file, ERR_OK.
 - **B5** `out` too small: ERR_NO_SPACE, nothing open. NULL `schemes` or
-  `cfg`, a count other than 1 or 2, or a path too long: ERR_BAD_INPUT,
-  `out` unchanged.
+  `cfg`, a count other than 1 or 2, `nskins` over HERMES_SKINS_MAX or a
+  `nkeep` over HERMES_KEEP_MAX, or a path too long: ERR_BAD_INPUT, `out`
+  unchanged.
 
 ## Rules here
 - core: no I/O, no malloc, no globals. gcs's regexes by hand, exactly
