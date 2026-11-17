@@ -4,7 +4,7 @@
 Test helpers: the temporary session, and gcs as the reference (APP-8).
 
 ## Owns
-- `tests/lib/`; at run time `$HW_REF/` (in the build folder, not git)
+- `tests/lib/`; at run time `$HW_REF/` (.git/hw-ref/<key>: shared, not git)
 
 ## Publishes
 - `hwtest.h` (C, header only): `HW_CHECK(cond, msg)` (prints file:line

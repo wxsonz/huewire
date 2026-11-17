@@ -5,11 +5,33 @@ set(HW_GCS "$ENV{HOME}/_dot/ghostty_colour_sync" CACHE PATH "gcs checkout")
 set(HW_THEMES "/usr/share/ghostty/themes" CACHE PATH "Ghostty's themes")
 find_program(PYTHON3 python3)
 
+# gcs's answers depend on gcs, gcs_ref.py and the themes, never on our code:
+# one cache for every build folder and every swarm worktree, keyed by those,
+# so a new worktree doesn't render 819 themes x 6 accents again. Outside the
+# work tree (in git's common folder); gcs_ref.py writes it atomically.
+execute_process(COMMAND git rev-parse --path-format=absolute --git-common-dir
+	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE hw_git
+	OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE hw_git_rc ERROR_QUIET)
+execute_process(COMMAND git rev-parse HEAD:./ WORKING_DIRECTORY ${HW_GCS}
+	OUTPUT_VARIABLE hw_gcs_tree ERROR_QUIET)
+execute_process(COMMAND git diff HEAD -- . WORKING_DIRECTORY ${HW_GCS}
+	OUTPUT_VARIABLE hw_gcs_diff ERROR_QUIET)
+file(SHA256 ${CMAKE_CURRENT_SOURCE_DIR}/lib/gcs_ref.py hw_ref_py)
+file(TIMESTAMP ${HW_THEMES} hw_themes_time "%s")
+string(SHA256 hw_ref_key
+	"${hw_ref_py}${hw_gcs_tree}${hw_gcs_diff}${HW_THEMES}${hw_themes_time}")
+string(SUBSTRING ${hw_ref_key} 0 16 hw_ref_key)
+if(hw_git_rc EQUAL 0 AND hw_gcs_tree)
+	set(HW_REF_DIR ${hw_git}/hw-ref/${hw_ref_key})
+else()
+	set(HW_REF_DIR ${CMAKE_BINARY_DIR}/ref)
+endif()
+
 set(env
 	"HUEWIRE=$<TARGET_FILE:huewire>"
 	"HW_TESTLIB=${CMAKE_CURRENT_SOURCE_DIR}/lib"
 	"HW_GCS=${HW_GCS}"
-	"HW_REF=${CMAKE_BINARY_DIR}/ref"
+	"HW_REF=${HW_REF_DIR}"
 	"HW_THEMES=${HW_THEMES}"
 	"PYTHON3=${PYTHON3}")
 
