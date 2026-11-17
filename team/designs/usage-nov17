@@ -1,0 +1,13 @@
+# team/designs/usage-nov17: a saved team design (TEAM-20).
+# about: saved 2026-11-17
+# Use it: team/bin/design use usage-nov17. Same columns as team/roster:
+# name      role      harness  model                    command   good_at   boss
+manager     manager   claude   opus:high                claude-b  -         human
+worker-1    worker    agy      gemini-4-hydrogen-high   agy       reasoning manager
+worker-2    worker    agy      gemini-4-hydrogen-high   agy       reasoning manager
+worker-3    worker    claude   sonnet:high              claude-c  reasoning manager
+worker-4    worker    claude   haiku:high               claude-c  routine   manager
+qa-1        qa        agy      claude-opus-5-5-medium   agy       -         manager
+qa-2        qa        claude   opus:medium              claude-c  -         manager
+fixer-1     fixer     claude   opus:high                claude-c  -         manager
+human       human     none     -                        -         -         -
