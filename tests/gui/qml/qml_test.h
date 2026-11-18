@@ -78,7 +78,8 @@ static inline QStringList	qt_names(const QString &tmp)
 }
 
 /* one window over the session: Session::open and Main.qml's root, shown
-** and active; the keys go to it with QTest */
+** and active, and (unless wait_in is false) its in over: `entered` true,
+** so keys aren't dropped (g-16); the keys go to it with QTest */
 struct QtWindow
 {
 	Session							session;
@@ -87,7 +88,8 @@ struct QtWindow
 	QQuickWindow					*window;
 	QSignalSpy						quit;
 
-	QtWindow() : window(nullptr), quit(&engine, &QQmlApplicationEngine::quit)
+	explicit QtWindow(bool wait_in = true)
+		: window(nullptr), quit(&engine, &QQmlApplicationEngine::quit)
 	{
 		BT_CHECK(session.open() == ERR_OK, "Session::open");
 		themes.reset(new ThemeModel(session.browse()));
@@ -107,6 +109,10 @@ struct QtWindow
 		BT_CHECK(QTest::qWaitForWindowExposed(window), "window exposed");
 		window->requestActivate();
 		BT_CHECK(QTest::qWaitForWindowActive(window), "window active");
+		if (wait_in)
+			BT_CHECK(bt_until([this] {
+				return (window->property("entered").toBool()); }, 3000),
+				"the in is over (entered)");
 	}
 
 	int current() const

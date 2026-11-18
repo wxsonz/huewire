@@ -10,6 +10,9 @@ Window {
     required property var session
     required property var themes
     readonly property alias currentIndex: list.currentIndex
+    // true once the in is over (g-16; keys are ignored until then). Task
+    // 063 makes it real; until then there is no in.
+    property bool entered: true
 
     // true once Enter or Esc was taken: nothing is previewed after it
     property bool done: false

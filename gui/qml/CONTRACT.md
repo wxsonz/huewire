@@ -7,7 +7,8 @@ ThemeModel (their roles and calls).
 
 ## Publishes
 - `Main.qml`, the root: a `Window` with `required property var session`
-  and `required property var themes`; `currentIndex` (read-only).
+  and `required property var themes`; `currentIndex` (read-only);
+  `entered`: true once the in is over (keys ignored until then).
 - `Ripple.qml`: fills its parent, clipped; `start(cx, cy, colour, ms)`
   grows a circle of `colour` from (cx, cy) until it covers the farthest
   corner, over `ms` (OutQuad), then emits `done()`; `running` while it
@@ -56,5 +57,4 @@ ThemeModel (their roles and calls).
   x 0. **B9** Out: ranks reversed, height never grows; quit after both.
 - **B10** Ripple: `start` from a corner covers the far corner at `ms`,
   `done` once; the flood starts with each preview call.
-- No logic the command needs (APP-4). Done when `ctest --test-dir build
-  -R '^gui/qml/'` and `make check` pass.
+- No logic the command needs (APP-4). Done: gui/qml/ tests, `make check`.
