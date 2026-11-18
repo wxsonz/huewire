@@ -147,3 +147,118 @@ with CRLF, hermes skin, `nvim/init.lua`, `spotify.desktop`), `huewire install`, 
   hash, not the window (a rerun with the script fixed: equal; `huewire set` twice and
   `preview` then `revert` on the CLI are also equal).
 - The throwaway folders `/tmp/g14check.*` were removed; `/tmp/g14drv` (the driver) is left.
+
+## Part 2: favourites, recent, hide (2026-11-18, main at a7b95b8; no code changed)
+
+> Task 048-g14-part2-check. Run on main, change no code, record pass/fail with the last lines.
+> Every step ran in throwaway sessions: HOME and every XDG folder under a `mktemp -d`
+> folder T (`/tmp/g14p2check.*`), `HUEWIRE_RECORD` set, `XDG_DATA_DIRS` kept (the 819
+> Ghostty themes in `/usr/share/ghostty/themes`), and `$XDG_CONFIG_HOME/ghostty/config`
+> with three `# theme =` lines (`Kanagawa Wave`, `Rose Pine`, `Nord`).
+
+DONE WHEN  1. `make check`
+           2. `huewire marks` shows the three Ghostty themes as `fav` (the seed);
+              `huewire list` starts with them
+           3. `set` two themes: `recent`, newest first, after the favourites
+           4. `hide` one: gone from `list`, in `list --all`
+           5. the window offscreen (`tests/gui/qml/`'s way): F and H write the same
+              marks file the commands do
+           6. what only the human can check (F/H on the real window, the star, the order)
+
+Step 1: RESULT: pass
+`make check` exit 0 (GUI=ON, LayerShellQt found). The normal build: `100% tests passed
+out of 399`, including `gui/qml/B1`..`B7` (`gui/qml/B7_marks` covers F/H, star, dim,
+recent badge and favourites section) and `cli/B15`..`B18`. The ASan/UBSan build
+(`WITH_GUI=OFF`): `100% tests passed out of 388`; the same three timing tests skipped
+(`sys/library/B6`, `sys/recolour/B6`, `sys/session/B6`). `make lint` (`qmllint
+gui/qml/*.qml`) exited 0 with nothing printed. The tail:
+```
+The following tests did not run:
+	 33 - sys/library/B6_list_819_names_under_20_ms (Skipped)
+	320 - sys/recolour/B6_live_default_targets_under_30_ms (Skipped)
+	359 - sys/session/B6_live_under_30_ms (Skipped)
+tests/lib/sizes
+sizes: pass (51 contracts)
+```
+Earlier lines in the same run: `columns: pass`, `style: pass`.
+
+Step 2: RESULT: pass
+With no `state/huewire/marks` file and `ghostty/config` holding `# theme = Kanagawa Wave`,
+`# theme = Rose Pine`, `# theme = Nord`:
+- `huewire marks` printed the three seeded favourites in file order, and did not write
+  `state/huewire/marks`:
+```
+fav Kanagawa Wave
+fav Rose Pine
+fav Nord
+```
+- `huewire marks --json`:
+  `{"fav":["Kanagawa Wave","Rose Pine","Nord"],"recent":[],"hidden":[]}`.
+- `huewire list` (819 lines) started with `Kanagawa Wave`, `Rose Pine`, `Nord`, then the
+  first catalog themes (`Noctis Bordo`, `Mona Lisa`); `huewire list --json` had
+  `"mark":"fav"` on those first three.
+
+Step 3: RESULT: pass
+`huewire set "Dracula"` then `huewire set "Catppuccin Mocha"` (both exit 0, outside reloads
+recorded):
+- `huewire marks` showed the two recent themes newest first, after the favourites:
+```
+fav Kanagawa Wave
+fav Rose Pine
+fav Nord
+recent Catppuccin Mocha
+recent Dracula
+```
+- `huewire marks --json`:
+  `{"fav":["Kanagawa Wave","Rose Pine","Nord"],"recent":["Catppuccin Mocha","Dracula"],"hidden":[]}`.
+- `state/huewire/marks` held the same five lines. In `huewire list --json` (per
+  `sys/browse/CONTRACT.md` B6 / `050-browse-recent-in-place`), `Dracula` (row 541) and
+  `Catppuccin Mocha` (row 562) kept their catalog place with `"mark":"recent"`.
+
+Step 4: RESULT: pass
+`huewire hide "Gruvbox Dark"` printed `hide: Gruvbox Dark` (exit 0):
+- `huewire list | grep -Fx "Gruvbox Dark"` found nothing (818 themes listed).
+- `huewire list --all | grep -Fx "Gruvbox Dark"` printed `Gruvbox Dark` (819 themes);
+  `huewire list --all --json` showed `"mark":"hidden"` on `Gruvbox Dark`.
+- `huewire marks` appended `hidden Gruvbox Dark` after the `fav` and `recent` lines.
+
+Step 5: RESULT: pass
+`make check` ran `gui/qml/B7_marks` (offscreen over 4 test themes). In addition, a scratch
+offscreen driver (`/tmp/g14p2drv/drive.cpp`, using `tests/gui/qml/qml_test.h`'s
+`QtWindow` over the real `qrc:/huewire/Main.qml`, `Session`, `ThemeModel`,
+`QT_QPA_PLATFORM=offscreen`) ran against a throwaway session with the same 3-line Ghostty
+seed and 819 themes, and compared `state/huewire/marks` byte-for-byte against a second
+session running `huewire`:
+- Open: 819 themes, row 0..2 in `favourites` (`Kanagawa Wave`, `Rose Pine`, `Nord`),
+  row 3 `Noctis Bordo`, row 4 `Mona Lisa`.
+- Move Down x3 to row 3 (`Noctis Bordo`), press `F`: `star` became visible, and
+  `state/huewire/marks` matched `huewire fav "Noctis Bordo"` byte-for-byte.
+- Press `F` again: `star` disappeared, and `state/huewire/marks` matched `huewire unfav
+  "Noctis Bordo"` byte-for-byte.
+- Press `F` on row 3 (`Noctis Bordo`), Down to row 4 (`Mona Lisa`), press `H`:
+  `currentIndex` moved to row 5, row 4's `card` dimmed (`opacity < 0.5`), and
+  `state/huewire/marks` matched `huewire fav "Noctis Bordo"` + `huewire hide "Mona Lisa"`
+  byte-for-byte (the 3 seeded `fav` lines, `fav Noctis Bordo`, `hidden Mona Lisa`).
+- Esc quit cleanly with 0 QML warnings; reopening `QtWindow` showed 818 themes, `Noctis
+  Bordo` at row 3 in `favourites`, and `Mona Lisa` gone from the list.
+
+Step 6: for the human (not run here)
+On the real desktop, after `make install` (with no `~/.local/state/huewire/marks` first if
+testing the Ghostty seed, or keeping your existing marks):
+- [ ] **Order and sections.** Open `huewire-window`: a `FAVOURITES` section header is at
+      the top with your favourite themes in `fav` order; recent themes stay in their
+      `dark`/`light` tint sections with a `recent` badge; hidden themes are absent.
+- [ ] **F and the star.** Press `F` on a theme: the star appears on the row and
+      `huewire marks` lists it under `fav`; press `F` again and the star disappears. Close
+      and reopen the window: the newly starred theme is now in `FAVOURITES` at the top.
+- [ ] **H to hide.** Press `H` on a theme: the row dims and selection moves to the next
+      row; `huewire marks` lists it under `hidden`. Close and reopen the window: that theme
+      is gone from the list (still in `huewire list --all`, and `huewire unhide <name>`
+      brings it back).
+
+## Not failures, but seen (Part 2)
+- **Where recent themes sit:** per `050-browse-recent-in-place` (`sys/browse/CONTRACT.md`
+  B6), `huewire marks` puts `recent` newest first after `fav`, while `huewire list` and
+  the window keep recent themes in their catalog place (with a `recent` mark/badge) so
+  `next`/`prev` stay in stable order.
+- The throwaway folders `/tmp/g14p2check.*` and scratch driver `/tmp/g14p2drv` were removed.
