@@ -10,7 +10,7 @@
 # define RECORD_KEY_LEN 32
 # define RECORD_VALUE_LEN 1024
 # define RECORD_ORIG_MAX 1048576
-# define RECORD_DIRS_MAX 8
+# define RECORD_DIRS_MAX 32
 
 /* one old setting: its key, and its value before install (had: it had one) */
 typedef struct s_record_value
