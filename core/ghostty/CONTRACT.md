@@ -17,6 +17,8 @@ Renders Ghostty's colour include file and its reload from the schemes.
     `cursor-color`, `cursor-text`, `selection-background`,
     `selection-foreground` (` = #rrggbb`), in that order (the order of
     Ghostty's bundled theme files).
+  - last in `huewire.conf` (one scheme or a pair): `app-notifications =
+    no-config-reload`: a scroll step reloads, with no toast each time.
   - a pair: `huewire-light` and `huewire-dark` (theme files: the same 22
     lines), then `huewire.conf` with one line after the header:
     `theme = light:<abs path of huewire-light>,dark:<abs path of

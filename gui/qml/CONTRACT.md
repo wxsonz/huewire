@@ -28,6 +28,15 @@ preview"). Layout, look, input and timers only (APP-5).
   `session.cancel()`. On `session.finished`: `Qt.quit()`.
 - `session.status`, when not empty, in a line at the bottom.
 
+## The look (the human, 2026-11-18: the size is right; make it modern)
+- The window wears the current row's theme: its background, foreground
+  and accent, cross-faded (~150 ms) as you scroll. Rounded panel (12 px),
+  a margin from the screen edge, a soft shadow; no hard borders.
+- A header: the current theme's name, large, and its group, small.
+- Rows as rounded cards with the ansi swatches as round dots; the
+  current card raised (scale or a ring in its accent); the move animated
+  (~120 ms). Section headers small and muted. The system font.
+
 ## Behaviours (QA tests each one: tests/gui/qml/, C++ QtTest, offscreen,
 ## a session with HUEWIRE_RECORD and a saved theme)
 - **B1** It loads with no warning; the current row is startIndex.
