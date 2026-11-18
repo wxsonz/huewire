@@ -91,6 +91,8 @@ struct QtWindow
 	{
 		BT_CHECK(session.open() == ERR_OK, "Session::open");
 		themes.reset(new ThemeModel(session.browse()));
+		QObject::connect(&session, &Session::marked, themes.get(),
+			&ThemeModel::markChanged);
 		engine.setInitialProperties(QVariantMap{
 			{"session", QVariant::fromValue(
 				static_cast<QObject *>(&session))},

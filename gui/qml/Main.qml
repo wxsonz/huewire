@@ -40,6 +40,20 @@ Window {
         root.session.cancel()
     }
 
+    function toggleFav() {
+        if (root.done || !root.cur)
+            return
+        const op = root.cur.mark === "fav" ? "unfav" : "fav"
+        root.session.mark(list.currentIndex, op)
+    }
+
+    function hideRow() {
+        if (root.done || !root.cur)
+            return
+        root.session.mark(list.currentIndex, "hide")
+        root.go(list.currentIndex + 1)
+    }
+
     // rows shown in one page (PageUp, PageDown)
     function page() {
         return Math.max(1, Math.floor(list.height / list.rowHeight) - 1)
@@ -130,6 +144,12 @@ Window {
                 break
             case Qt.Key_Escape:
                 root.back()
+                break
+            case Qt.Key_F:
+                root.toggleFav()
+                break
+            case Qt.Key_H:
+                root.hideRow()
                 break
             default:
                 event.accepted = false
@@ -237,6 +257,7 @@ Window {
                         required property int index
                         required property string name
                         required property string group
+                        required property string mark
                         required property color background
                         required property color foreground
                         required property var ansi
@@ -244,6 +265,7 @@ Window {
                         readonly property bool current: row.index
                                                         === list.currentIndex
 
+                        objectName: "row-" + row.index
                         width: ListView.view.width
                         height: list.rowHeight
 
@@ -252,14 +274,22 @@ Window {
                         Rectangle {
                             id: card
 
+                            objectName: "card"
                             x: 10
                             y: 3
                             width: parent.width - 20
                             height: parent.height - 6
                             radius: 10
                             color: row.background
+                            opacity: row.mark === "hidden" ? 0.35 : 1
                             scale: row.current ? 1.03 : 1
                             z: row.current ? 1 : 0
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 120
+                                }
+                            }
 
                             Behavior on scale {
                                 NumberAnimation {
@@ -284,14 +314,61 @@ Window {
                             }
 
                             Text {
-                                x: 14
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.right: markBadge.left
+                                anchors.rightMargin: markBadge.width > 0 ? 8 : 0
                                 y: 8
-                                width: parent.width - 28
                                 text: row.name
                                 color: row.foreground
                                 elide: Text.ElideRight
                                 font.pixelSize: 15
                                 font.bold: row.current
+                            }
+
+                            Item {
+                                id: markBadge
+
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                y: 8
+                                width: row.mark === "fav"
+                                       ? star.implicitWidth
+                                       : (row.mark === "recent"
+                                          ? recent.width : 0)
+                                height: 18
+
+                                Text {
+                                    id: star
+
+                                    objectName: "star"
+                                    anchors.centerIn: parent
+                                    visible: row.mark === "fav"
+                                    text: "\u2605"
+                                    color: row.foreground
+                                    font.pixelSize: 14
+                                }
+
+                                Rectangle {
+                                    id: recent
+
+                                    objectName: "recent"
+                                    anchors.centerIn: parent
+                                    visible: row.mark === "recent"
+                                    width: recentLabel.implicitWidth + 10
+                                    height: 16
+                                    radius: 4
+                                    color: Qt.alpha(row.foreground, 0.14)
+
+                                    Text {
+                                        id: recentLabel
+
+                                        anchors.centerIn: parent
+                                        text: "recent"
+                                        color: row.foreground
+                                        font.pixelSize: 10
+                                    }
+                                }
                             }
 
                             Row {

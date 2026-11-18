@@ -26,14 +26,31 @@ static QString	first_line(const char *err)
 	return (QString::fromUtf8(err).section('\n', 0, 0));
 }
 
+/* the mark op name QML passes, or false on an unknown string */
+static bool	parse_mark_op(const QString &op, t_mark_op *out)
+{
+	if (op == "fav")
+		*out = MARK_OP_FAV;
+	else if (op == "unfav")
+		*out = MARK_OP_UNFAV;
+	else if (op == "hide")
+		*out = MARK_OP_HIDE;
+	else if (op == "unhide")
+		*out = MARK_OP_UNHIDE;
+	else
+		return (false);
+	return (true);
+}
+
 /* one call waiting for the worker */
 struct Job
 {
-	enum Kind { Preview, Commit, Cancel };
+	enum Kind { Preview, Commit, Cancel, Mark };
 
-	Kind	kind;
-	int		index;
-	bool	settled;
+	Kind		kind;
+	int			index;
+	bool		settled;
+	t_mark_op	op;
 };
 
 struct Session::Worker : public QThread
@@ -96,6 +113,8 @@ struct Session::Worker : public QThread
 		t_err		e;
 		QString		line;
 		bool		ends;
+		bool		marked;
+		int			idx;
 
 		/* 1. the call, into buffers of its own */
 		out[0] = '\0';
@@ -109,19 +128,38 @@ struct Session::Worker : public QThread
 		else if (job.kind == Job::Commit)
 			e = session_commit(&m_owner->m_session, uint32_t(job.index),
 				&log);
-		else
+		else if (job.kind == Job::Cancel)
 			e = session_cancel(&m_owner->m_session, &log);
-		/* 2. status and finished, on the GUI thread */
+		else
+			e = session_mark(&m_owner->m_session, uint32_t(job.index),
+				job.op);
+		/* 2. status, marked and finished, on the GUI thread */
 		line = first_line(err);
-		ends = (job.kind != Job::Preview);
+		if (job.kind == Job::Mark && e != ERR_OK)
+		{
+			if (e == ERR_NO_SPACE)
+				line = QStringLiteral("huewire: marks: full");
+			else if (e == ERR_BAD_INPUT && (job.index < 0 || uint32_t(
+					job.index) >= m_owner->m_session.browse.count))
+				line = QStringLiteral(
+					"huewire: session: theme index out of range");
+			else
+				line = QStringLiteral(
+					"huewire: marks: refused, unreadable or unwritable");
+		}
+		ends = (job.kind == Job::Commit || job.kind == Job::Cancel);
+		marked = (job.kind == Job::Mark && e == ERR_OK);
+		idx = job.index;
 		QMetaObject::invokeMethod(m_owner,
-			[o = m_owner, line, ends, e]()
+			[o = m_owner, line, ends, marked, idx, e]()
 			{
 				if (o->m_status != line)
 				{
 					o->m_status = line;
 					emit o->statusChanged();
 				}
+				if (marked)
+					emit o->marked(idx);
 				if (ends)
 					emit o->finished(e == ERR_OK);
 			}, Qt::QueuedConnection);
@@ -192,23 +230,32 @@ QString	Session::status() const
 
 void	Session::preview(int index, bool settled)
 {
-	m_worker->push({Job::Preview, index, settled});
+	m_worker->push({Job::Preview, index, settled, MARK_OP_FAV});
 }
 
 void	Session::commit(int index)
 {
-	m_worker->push({Job::Commit, index, false});
+	m_worker->push({Job::Commit, index, false, MARK_OP_FAV});
 }
 
 void	Session::cancel()
 {
-	m_worker->push({Job::Cancel, 0, false});
+	m_worker->push({Job::Cancel, 0, false, MARK_OP_FAV});
 }
 
-/* B5: a mark on row index, on the worker. A stub until task 046 builds it
-** (APP-10) */
+/* B5: a mark on row index, on the worker */
 void	Session::mark(int index, const QString &op)
 {
-	(void)index;
-	(void)op;
+	t_mark_op	parsed;
+
+	if (!parse_mark_op(op, &parsed))
+	{
+		if (m_status != "huewire: unknown mark op")
+		{
+			m_status = QStringLiteral("huewire: unknown mark op");
+			emit statusChanged();
+		}
+		return ;
+	}
+	m_worker->push({Job::Mark, index, false, parsed});
 }

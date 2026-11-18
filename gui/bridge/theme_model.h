@@ -5,6 +5,8 @@
 
 # include <QAbstractListModel>
 
+# include <vector>
+
 extern "C" {
 # include "../../sys/browse/browse.h"
 }
@@ -32,7 +34,8 @@ public:
 	void markChanged(int row);
 
 private:
-	const t_browse *m_browse;
+	const t_browse		*m_browse;
+	std::vector<bool>	m_fav_group;
 };
 
 #endif

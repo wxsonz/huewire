@@ -86,6 +86,8 @@ int	main(int argc, char **argv)
 		[&warnings](const QUrl &) { warnings++; });
 	QObject::connect(&session, &Session::finished, &app,
 		&QCoreApplication::quit);
+	QObject::connect(&session, &Session::marked, &themes,
+		&ThemeModel::markChanged);
 	engine.setInitialProperties(QVariantMap{
 		{"session", QVariant::fromValue(static_cast<QObject *>(&session))},
 		{"themes", QVariant::fromValue(static_cast<QObject *>(&themes))}});
