@@ -76,6 +76,40 @@ static const t_field	FIELDS[] = {
 
 #define FIELD_COUNT (sizeof(FIELDS) / sizeof(FIELDS[0]))
 
+/* every key of a scheme, in gcs's scheme.build order */
+static const t_field	CACHE_FIELDS[FIELD_COUNT] = {
+	{"theme_name", KIND_THEME_NAME, ROLE_BG},
+	{"source", KIND_SOURCE, ROLE_BG},
+	{"is_dark", KIND_IS_DARK, ROLE_BG},
+	{"bg", KIND_ROLE, ROLE_BG},
+	{"fg", KIND_ROLE, ROLE_FG},
+	{"cursor", KIND_ROLE, ROLE_CURSOR},
+	{"cursor_text", KIND_ROLE, ROLE_CURSOR_TEXT},
+	{"sel_bg", KIND_ROLE, ROLE_SEL_BG},
+	{"sel_fg", KIND_ROLE, ROLE_SEL_FG},
+	{"ansi", KIND_ANSI, ROLE_BG},
+	{"surface0", KIND_ROLE, ROLE_SURFACE0},
+	{"surface1", KIND_ROLE, ROLE_SURFACE1},
+	{"surface2", KIND_ROLE, ROLE_SURFACE2},
+	{"overlay", KIND_ROLE, ROLE_OVERLAY},
+	{"subtle", KIND_ROLE, ROLE_SUBTLE},
+	{"muted", KIND_ROLE, ROLE_MUTED},
+	{"red", KIND_ROLE, ROLE_RED},
+	{"green", KIND_ROLE, ROLE_GREEN},
+	{"yellow", KIND_ROLE, ROLE_YELLOW},
+	{"blue", KIND_ROLE, ROLE_BLUE},
+	{"magenta", KIND_ROLE, ROLE_MAGENTA},
+	{"cyan", KIND_ROLE, ROLE_CYAN},
+	{"orange", KIND_ROLE, ROLE_ORANGE},
+	{"accent", KIND_ROLE, ROLE_ACCENT},
+	{"on_accent", KIND_ROLE, ROLE_ON_ACCENT},
+	{"red_bg", KIND_ROLE, ROLE_RED_BG},
+	{"green_bg", KIND_ROLE, ROLE_GREEN_BG},
+	{"yellow_bg", KIND_ROLE, ROLE_YELLOW_BG},
+	{"blue_bg", KIND_ROLE, ROLE_BLUE_BG},
+	{"cyan_bg", KIND_ROLE, ROLE_CYAN_BG}
+};
+
 /* gcs's keys for each side, indexed by t_side */
 static const char *const	SIDE_KEYS[SIDE_COUNT] = {
 	[SIDE_SINGLE] = "single",
@@ -297,10 +331,59 @@ void	scheme_json(const t_schemes *s, t_text *out)
 	text_put(out, "}");
 }
 
-/* B6: not built yet (task 059) */
+/* the palette as an indent=1 JSON list of colour strings at level 3 */
+static void	put_cache_ansi(t_text *t, const t_scheme *sc)
+{
+	uint32_t	i;
+
+	text_put(t, "[\n");
+	for (i = 0; i < ANSI_COUNT; i++)
+	{
+		if (i > 0)
+			text_put(t, ",\n");
+		text_put(t, "    ");
+		put_colour(t, sc->ansi[i]);
+	}
+	text_put(t, "\n   ]");
+}
+
+/* one scheme as an indent=1 JSON object at level 2, in gcs's build order */
+static void	put_cache_scheme(t_text *t, const t_scheme *sc)
+{
+	size_t	i;
+
+	text_put(t, "{\n");
+	for (i = 0; i < FIELD_COUNT; i++)
+	{
+		if (i > 0)
+			text_put(t, ",\n");
+		text_putf(t, "   \"%s\": ", CACHE_FIELDS[i].key);
+		if (CACHE_FIELDS[i].kind == KIND_ANSI)
+			put_cache_ansi(t, sc);
+		else
+			put_value(t, sc, &CACHE_FIELDS[i]);
+	}
+	text_put(t, "\n  }");
+}
+
 void	scheme_cache_json(const t_schemes *s, const char *digest, t_text *out)
 {
-	(void)s;
-	(void)digest;
-	text_put(out, "scheme_cache_json: not built yet");
+	assert(s->count >= 1 && s->count <= 2 && "scheme_cache_json: bad count");
+	assert(digest != NULL && "scheme_cache_json: NULL digest");
+	/* 1. the outer object opens with digest, then schemes opens */
+	text_put(out, "{\n \"digest\": ");
+	text_put_json(out, digest);
+	text_put(out, ",\n \"schemes\": {\n");
+	/* 2. each side in t_schemes order (single, or light then dark) */
+	uint32_t	k;
+
+	for (k = 0; k < s->count; k++)
+	{
+		if (k > 0)
+			text_put(out, ",\n");
+		text_putf(out, "  \"%s\": ", SIDE_KEYS[s->side[k]]);
+		put_cache_scheme(out, &s->scheme[k]);
+	}
+	/* 3. schemes and the outer object close */
+	text_put(out, "\n }\n}");
 }

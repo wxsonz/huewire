@@ -1,13 +1,16 @@
-/* B7: every run, any tier, writes <cache>/huewire/scheme.json = scheme_json(s)
-** via files_write (only when bytes change), even when a target fails; a write
-** error is the run's error only if no other came first. */
+/* B7: every run, any tier, writes <cache>/huewire/scheme.json =
+** scheme_cache_json(s, digest), digest = first 16 hex of
+** sha256_hex(scheme_json(s)), via files_write (only when bytes change),
+** even when a target fails; a write error is the run's error only if no
+** other came first. */
 #include "recolour_test.h"
 #include "core/scheme/scheme.h"
+#include "core/sha256/sha256.h"
 #include "core/text/text.h"
 #include "sys/library/library.h"
 #include <sys/wait.h>
 
-#define B7_JSON_CAP 65536
+#define B7_JSON_CAP 131072
 
 /* writes a Ghostty theme file to $XDG_DATA_HOME/huewire/themes/<name> */
 static void	write_theme(const char *name, const char *body)
@@ -109,6 +112,29 @@ static void	check_cache_equals(const char *want, size_t wlen, const char *msg)
 	free(got);
 }
 
+/* renders scheme_cache_json(s, digest) where digest is first 16 hex of
+** sha256_hex over sorted (or over scheme_json(s) when sorted is NULL) */
+static void	build_cache_want(const t_schemes *s, const char *sorted,
+	size_t slen, t_text *out)
+{
+	char	hex[65];
+	char	digest[17];
+
+	if (sorted == NULL)
+	{
+		scheme_json(s, out);
+		HW_CHECK(!out->full, "scheme_json set full");
+		sha256_hex(out->data, out->len, hex);
+		*out = text_init(out->data, out->cap);
+	}
+	else
+		sha256_hex(sorted, slen, hex);
+	memcpy(digest, hex, 16);
+	digest[16] = '\0';
+	scheme_cache_json(s, digest, out);
+	HW_CHECK(!out->full, "scheme_cache_json set full");
+}
+
 static void	test_single_pair_and_mtime(void)
 {
 	t_schemes	s;
@@ -133,7 +159,7 @@ static void	test_single_pair_and_mtime(void)
 	write_theme("b7-light",
 		"background = #f5f5f5\nforeground = #202020\npalette = 2=#2f7f3f\n");
 
-	/* 1. single theme at TIER_LIVE: equals `huewire dump` JSON */
+	/* 1. single theme at TIER_LIVE: equals scheme_cache_json from dump */
 	memset(&s, 0, sizeof(s));
 	s.count = 1;
 	s.side[0] = SIDE_SINGLE;
@@ -142,9 +168,13 @@ static void	test_single_pair_and_mtime(void)
 	HW_CHECK(recolour_run(TIER_LIVE, &s, &t.log) == ERR_OK,
 		"single TIER_LIVE failed");
 	dump_single = run_dump("b7-dark", "green", &dlen);
-	HW_CHECK(dump_single != NULL && dlen > 0, "dump single empty");
-	check_cache_equals(dump_single, dlen,
-		"single scheme.json differs from huewire dump");
+	json_buf = malloc(B7_JSON_CAP);
+	HW_CHECK(dump_single != NULL && dlen > 0 && json_buf != NULL,
+		"dump single empty");
+	jt = text_init(json_buf, B7_JSON_CAP);
+	build_cache_want(&s, dump_single, dlen, &jt);
+	check_cache_equals(jt.data, jt.len,
+		"single scheme.json differs from scheme_cache_json");
 	free(dump_single);
 
 	/* 2. second run leaves mtime and inode untouched, and prints nothing new */
@@ -161,7 +191,7 @@ static void	test_single_pair_and_mtime(void)
 	HW_CHECK(at_same(t.out, "tmux: up to date\n", "second run out"),
 		"second run out changed");
 
-	/* 3. pair at TIER_ALL: {"dark": <dump dark>, "light": <dump light>} */
+	/* 3. pair at TIER_ALL: digest over {"dark": ..., "light": ...} */
 	memset(&s, 0, sizeof(s));
 	s.count = 2;
 	s.side[0] = SIDE_LIGHT;
@@ -181,19 +211,20 @@ static void	test_single_pair_and_mtime(void)
 	HW_CHECK(llen > 12 && strncmp(dump_light, "{\"single\": ", 11) == 0,
 		"unexpected dump light prefix");
 	pair_want = malloc(B7_JSON_CAP);
-	json_buf = malloc(B7_JSON_CAP);
-	HW_CHECK(pair_want != NULL && json_buf != NULL, "oom");
+	HW_CHECK(pair_want != NULL, "oom");
 	rlen = (size_t)snprintf(pair_want, B7_JSON_CAP,
 		"{\"dark\": %.*s, \"light\": %.*s}",
 		(int)(dlen - 12), dump_dark + 11,
 		(int)(llen - 12), dump_light + 11);
-	check_cache_equals(pair_want, rlen,
-		"pair scheme.json differs from composed huewire dump");
 	jt = text_init(json_buf, B7_JSON_CAP);
 	scheme_json(&s, &jt);
 	HW_CHECK(!jt.full && jt.len == rlen
 		&& memcmp(json_buf, pair_want, rlen) == 0,
 		"scheme_json mismatch");
+	jt = text_init(json_buf, B7_JSON_CAP);
+	build_cache_want(&s, pair_want, rlen, &jt);
+	check_cache_equals(jt.data, jt.len,
+		"pair scheme.json differs from scheme_cache_json");
 	free(pair_want);
 	free(json_buf);
 	free(dump_dark);
@@ -209,7 +240,7 @@ static void	test_errors_and_target_failure(void)
 	char		tmux_dir[PATH_MAX_LEN];
 	char		cache_dir[PATH_MAX_LEN];
 	char		*want;
-	char		buf[B7_JSON_CAP];
+	char		*buf;
 	t_text		jt;
 
 	if (geteuid() == 0)
@@ -230,10 +261,13 @@ static void	test_errors_and_target_failure(void)
 		"target write failure should return ERR_IO");
 	HW_CHECK(strncmp(t.err, "huewire: tmux:", 14) == 0,
 		"err should name tmux");
-	jt = text_init(buf, sizeof(buf));
-	scheme_json(&s2, &jt);
+	buf = malloc(B7_JSON_CAP);
+	HW_CHECK(buf != NULL, "oom");
+	jt = text_init(buf, B7_JSON_CAP);
+	build_cache_want(&s2, NULL, 0, &jt);
 	check_cache_equals(jt.data, jt.len,
 		"scheme.json was not updated when target failed");
+	free(buf);
 	chmod(tmux_dir, 0755);
 
 	/* 2. cache write fails alone: returns write error and names scheme.json */

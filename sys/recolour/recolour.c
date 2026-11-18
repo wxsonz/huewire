@@ -2,6 +2,7 @@
 ** by tier. sys/recolour/CONTRACT.md */
 #include "recolour.h"
 #include "../../core/scheme/scheme.h"
+#include "../../core/sha256/sha256.h"
 #include "../../core/text/text.h"
 #include "../config/sysconfig.h"
 #include "../files/files.h"
@@ -12,8 +13,9 @@
 
 #define RECOLOUR_OUT_CAP ((size_t)16384)
 #define RECOLOUR_ERR_CAP ((size_t)4096)
-/* room for a pair's scheme_json even with worst-case path/name escaping */
-#define RECOLOUR_JSON_CAP ((size_t)65536)
+/* room for a pair's scheme_cache_json even with worst-case escaping */
+#define RECOLOUR_JSON_CAP ((size_t)131072)
+#define RECOLOUR_DIGEST_LEN ((size_t)16)
 
 /* each target's tier (FLOW-4; BRIEF.md "Live preview") */
 static const t_tier	TIERS[TARGET_COUNT] = {
@@ -150,7 +152,8 @@ static t_err	names_run(t_run *r)
 	return (first);
 }
 
-/* B7: <cache>/huewire/scheme.json = scheme_json(s), via files_write (only
+/* B7: <cache>/huewire/scheme.json = scheme_cache_json(s, digest), digest
+** = first 16 hex of sha256_hex(scheme_json(s)), via files_write (only
 ** when bytes change); its error is kept only when err has none yet */
 static t_err	scheme_cache_write(const t_schemes *s, t_text *err)
 {
@@ -175,7 +178,10 @@ static t_err	scheme_cache_write(const t_schemes *s, t_text *err)
 			text_put(err, "huewire: recolour: cannot find cache folder\n");
 		return (e);
 	}
-	/* 2. render scheme_json(s) into a buffer sized for a pair */
+	/* 2. digest over scheme_json(s), then render scheme_cache_json(s) */
+	char	hex[65];
+	char	digest[RECOLOUR_DIGEST_LEN + 1];
+
 	buf = malloc(RECOLOUR_JSON_CAP);
 	if (buf == NULL)
 	{
@@ -185,6 +191,14 @@ static t_err	scheme_cache_write(const t_schemes *s, t_text *err)
 	}
 	json = text_init(buf, RECOLOUR_JSON_CAP);
 	scheme_json(s, &json);
+	if (!json.full)
+	{
+		sha256_hex(json.data, json.len, hex);
+		memcpy(digest, hex, RECOLOUR_DIGEST_LEN);
+		digest[RECOLOUR_DIGEST_LEN] = '\0';
+		json = text_init(buf, RECOLOUR_JSON_CAP);
+		scheme_cache_json(s, digest, &json);
+	}
 	if (json.full)
 	{
 		free(buf);
