@@ -25,7 +25,11 @@ int	main(int argc, char **argv)
 
 		w.key(Qt::Key_Down);
 		w.key(Qt::Key_Return);
-		BT_CHECK(w.quit_seen(10000), "the app quits");
+		/* the out is under way: not quit yet, and keys are ignored */
+		BT_CHECK(w.quit.count() == 0, "the app waits for the out");
+		w.key(Qt::Key_Up);
+		BT_CHECK(w.current() == 1, "a key during the out is ignored");
+		BT_CHECK(w.quit_seen(10000), "the app quits after the out");
 		BT_CHECK(QString::fromUtf8(bt_read(root + "/state/huewire/state"))
 			== "theme " + names[1] + "\n", "the state names that theme");
 		BT_CHECK(qt_equal(qt_files(qt_snapshot(root)), qt_files(want)),

@@ -1,6 +1,7 @@
 // gui/qml/Main.qml: the window: every theme in a list, each row drawn in
 // its own colours; the desktop repaints as the current row moves.
-// Enter keeps the theme, Esc goes back. gui/qml/CONTRACT.md
+// Enter keeps the theme, Esc goes back; the window slides in and out row
+// by row from the current card (g-16). gui/qml/CONTRACT.md
 import QtQuick
 import QtQuick.Layouts
 
@@ -10,12 +11,31 @@ Window {
     required property var session
     required property var themes
     readonly property alias currentIndex: list.currentIndex
-    // true once the in is over (g-16; keys are ignored until then). Task
-    // 063 makes it real; until then there is no in.
-    property bool entered: true
+    // true once the last rank has landed (keys are ignored until then)
+    property bool entered: false
 
     // true once Enter or Esc was taken: nothing is previewed after it
     property bool done: false
+
+    // the motion's state: "wait" (first frame not drawn), "in", "idle",
+    // "out". A card, the header or the status line has a rank (arrival
+    // order); it is on screen once its rank is below `shown`, the count
+    // of ranks that have started to arrive (in) or not yet left (out).
+    property string phase: "wait"
+    property int shown: 0
+    // the highest rank of a card in view: the header comes after it, the
+    // status line after that
+    property int lastRank: 0
+    // the out has run its course; session.finished came
+    property bool outOver: false
+    property bool finishedSeen: false
+    readonly property int slideMs: root.phase === "out" ? 180 : 240
+    readonly property int slideEasing: root.phase === "out"
+                                       ? Easing.InCubic : Easing.OutCubic
+    // the panel's top and bottom edge, in the focus scope; it grows to
+    // the cards that have started to arrive and shrinks as they leave
+    property real panelTop: root.extent(true)
+    property real panelBottom: root.extent(false)
 
     function go(i) {
         const last = list.count - 1
@@ -33,6 +53,7 @@ Window {
         root.done = true
         settle.stop()
         root.session.commit(list.currentIndex)
+        root.leave()
     }
 
     function back() {
@@ -41,6 +62,100 @@ Window {
         root.done = true
         settle.stop()
         root.session.cancel()
+        root.leave()
+    }
+
+    // where a card, the header or the status line of this rank sits
+    function slid(rank) {
+        return root.phase === "idle" || rank < root.shown ? 0 : root.width
+    }
+
+    // the cards in view: their delegates, each with an arrivalRank
+    function seen() {
+        const top = list.mapToItem(scope, 0, 0).y
+        const kids = list.contentItem.children
+        const out = []
+        for (let i = 0; i < kids.length; i++) {
+            const y = kids[i].mapToItem(scope, 0, 0).y
+            if (kids[i].arrivalRank !== undefined && y + kids[i].height > top
+                    && y < top + list.height)
+                out.push(kids[i])
+        }
+        return out
+    }
+
+    // the panel's top (or bottom) edge while `shown` ranks are on screen:
+    // it holds the current card and every card, header and status line
+    // of those ranks
+    function extent(wantTop) {
+        const mid = scope.height / 2
+        const edgeTop = 16
+        const edgeBottom = scope.height - 16
+        if (root.phase === "wait")
+            return wantTop ? mid - list.rowHeight / 2 : mid + list.rowHeight / 2
+        if (root.phase === "idle")
+            return wantTop ? edgeTop : edgeBottom
+        const upto = Math.max(root.shown, 1)
+        const top = list.mapToItem(scope, 0, 0).y
+        const cards = root.seen()
+        let edge = wantTop ? Infinity : -Infinity
+        for (let i = 0; i < cards.length; i++) {
+            if (cards[i].arrivalRank >= upto)
+                continue
+            const y = cards[i].mapToItem(scope, 0, 0).y
+            edge = wantTop ? Math.min(edge, Math.max(y, top))
+                           : Math.max(edge, Math.min(y + cards[i].height,
+                                                     top + list.height))
+        }
+        if (upto > root.lastRank + 1 && wantTop)
+            edge = edgeTop
+        if (upto > root.lastRank + 2 && !wantTop)
+            edge = edgeBottom
+        return isFinite(edge) ? edge : mid
+    }
+
+    // one more rank arrives (in) or starts to leave (out)
+    function tick() {
+        if (root.phase === "in") {
+            root.shown += 1
+            if (root.shown >= root.lastRank + 3) {
+                step.stop()
+                landing.restart()
+            }
+        } else {
+            root.shown = Math.max(0, root.shown - 1)
+            if (root.shown === 0) {
+                step.stop()
+                landing.restart()
+            }
+        }
+    }
+
+    function begin() {
+        root.lastRank = root.seen().reduce(
+            (high, card) => Math.max(high, card.arrivalRank), 0)
+        root.phase = "in"
+        step.start()
+        root.tick()
+    }
+
+    function leave() {
+        step.stop()
+        landing.stop()
+        if (root.phase === "idle") {
+            root.lastRank = root.seen().reduce(
+                (high, card) => Math.max(high, card.arrivalRank), 0)
+            root.shown = root.lastRank + 3
+        }
+        root.phase = "out"
+        step.start()
+        root.tick()
+    }
+
+    // Qt.quit() once the out is over and session.finished came
+    function quitWhenBoth() {
+        if (root.outOver && root.finishedSeen)
+            Qt.quit()
     }
 
     function toggleFav() {
@@ -98,13 +213,68 @@ Window {
         }
     }
 
+    // the first card sets the size without a slide; each later rank grows
+    Behavior on panelTop {
+        enabled: root.shown > 1
+
+        NumberAnimation {
+            duration: root.slideMs
+            easing.type: root.slideEasing
+        }
+    }
+
+    Behavior on panelBottom {
+        enabled: root.shown > 1
+
+        NumberAnimation {
+            duration: root.slideMs
+            easing.type: root.slideEasing
+        }
+    }
+
     onClosing: root.back()
 
     Connections {
         target: root.session
 
         function onFinished() {
-            Qt.quit()
+            root.finishedSeen = true
+            root.quitWhenBoth()
+        }
+    }
+
+    // the first frame is drawn with every row out of view: the in starts
+    Connections {
+        target: root
+        enabled: root.phase === "wait"
+
+        function onFrameSwapped() {
+            root.begin()
+        }
+    }
+
+    // one rank after another: 35 ms apart in, 25 ms out
+    Timer {
+        id: step
+
+        interval: root.phase === "out" ? 25 : 35
+        repeat: true
+        onTriggered: root.tick()
+    }
+
+    // the last rank started: it has landed (or left) one slide later
+    Timer {
+        id: landing
+
+        interval: root.slideMs
+        onTriggered: {
+            if (root.phase === "in") {
+                root.phase = "idle"
+                root.entered = true
+            } else {
+                root.outOver = true
+                root.quitWhenBoth()
+            }
         }
     }
 
@@ -117,11 +287,16 @@ Window {
     }
 
     FocusScope {
+        id: scope
+
         anchors.fill: parent
         focus: true
 
         Keys.onPressed: event => {
             event.accepted = true
+            // keys are ignored during the in and the out
+            if (!root.entered || root.done)
+                return
             switch (event.key) {
             case Qt.Key_Down:
                 root.go(list.currentIndex + 1)
@@ -167,6 +342,7 @@ Window {
                 required property int index
 
                 anchors.fill: panel
+                visible: panel.visible
                 anchors.margins: -(index + 1) * 3
                 radius: 12 + (index + 1) * 3
                 color: Qt.rgba(0, 0, 0, 0.07)
@@ -177,23 +353,46 @@ Window {
             id: panel
 
             objectName: "panel"
-            anchors.fill: parent
-            anchors.margins: 16
+            x: 16
+            y: root.panelTop
+            width: parent.width - 32
+            height: root.panelBottom - root.panelTop
+            visible: root.phase !== "wait" && !root.outOver
+            clip: true
             radius: 12
             color: root.panelBg
 
+            // the whole window's content stays put as the panel grows
             ColumnLayout {
-                anchors.fill: parent
+                x: 0
+                y: 16 - panel.y
+                width: panel.width
+                height: scope.height - 32
                 spacing: 0
 
                 // the current theme: its name, large; its group, small
                 ColumnLayout {
+                    id: heading
+
                     Layout.fillWidth: true
                     Layout.topMargin: 16
                     Layout.leftMargin: 20
                     Layout.rightMargin: 20
                     Layout.bottomMargin: 4
                     spacing: 2
+
+                    property real offset: root.slid(root.lastRank + 1)
+
+                    transform: Translate {
+                        x: heading.offset
+                    }
+
+                    Behavior on offset {
+                        NumberAnimation {
+                            duration: root.slideMs
+                            easing.type: root.slideEasing
+                        }
+                    }
 
                     Text {
                         Layout.fillWidth: true
@@ -240,6 +439,14 @@ Window {
 
                         width: ListView.view.width
                         height: 28
+                        // the groups show once the cards are in place
+                        opacity: root.phase === "idle" ? 1 : 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 150
+                            }
+                        }
 
                         Text {
                             anchors.left: parent.left
@@ -268,9 +475,26 @@ Window {
                         readonly property bool current: row.index
                                                         === list.currentIndex
 
+                        // 0: the current card, then the one above, the one
+                        // below, two above... outward
+                        readonly property int arrivalRank:
+                            row.index === list.currentIndex ? 0
+                            : (row.index < list.currentIndex
+                               ? 2 * (list.currentIndex - row.index) - 1
+                               : 2 * (row.index - list.currentIndex))
+                        property real offset: root.slid(row.arrivalRank)
+
                         objectName: "row-" + row.index
+                        x: row.offset
                         width: ListView.view.width
                         height: list.rowHeight
+
+                        Behavior on offset {
+                            NumberAnimation {
+                                duration: root.slideMs
+                                easing.type: root.slideEasing
+                            }
+                        }
 
                         // the card, in its own theme; the current one is
                         // raised: larger, with a ring in the accent
@@ -415,11 +639,25 @@ Window {
                 }
 
                 Text {
+                    id: statusLine
+
+                    property real offset: root.slid(root.lastRank + 2)
+
                     Layout.fillWidth: true
                     Layout.leftMargin: 20
                     Layout.rightMargin: 20
                     Layout.topMargin: 4
                     visible: root.session.status !== ""
+                    transform: Translate {
+                        x: statusLine.offset
+                    }
+
+                    Behavior on offset {
+                        NumberAnimation {
+                            duration: root.slideMs
+                            easing.type: root.slideEasing
+                        }
+                    }
                     text: root.session.status
                     color: root.muted
                     font.pixelSize: 12
