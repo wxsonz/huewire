@@ -719,3 +719,12 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	job_close(&job);
 	return (e);
 }
+
+/* B12: not built yet (task 060) */
+t_err	apply_live(t_target t, const t_schemes *s, t_apply_log *log)
+{
+	(void)t;
+	(void)s;
+	text_put(&log->err, "huewire: apply_live: not built yet\n");
+	return (ERR_BAD_INPUT);
+}

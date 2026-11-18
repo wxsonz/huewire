@@ -135,3 +135,12 @@ WHY         priority 4: GNOME/GTK/portal parts
 DONE WHEN   runs on GNOME or a wlroots desktop (in a VM or nested session)
 LIMITS      sys/de_<desktop>/ folders only
 BRING BACK  which desktop first
+
+## g-16 immersion
+Status: doing (2026-11-18; design: docs/project/g-16-immersion.md)
+WHY         the human: changing themes should feel like one smooth event
+DONE WHEN   the window comes in and goes out row by row from the centre;
+            a move floods the panel with the new theme while every app
+            repaints at once; Spotify follows each move; the human approves
+LIMITS      gui/qml/, sys/apply/ (live Spotify), sys/recolour/ (all at once)
+BRING BACK  how it feels; whether KDE should follow each move too

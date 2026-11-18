@@ -42,6 +42,14 @@ tier: the live ones on each scroll step, all of them on `set`.
   apps that follow huewire: audio-hud reads `.schemes`), via `files_write`; written even when a target
   failed; a write error is the run's error only if no other came first.
 
+- **B8** HUEWIRE_RECORD unset or empty: each target runs in its own
+  child process, all at once; the parent waits for every one, then
+  appends their logs in config order: the same out, err and error as one
+  by one. Recording: one by one. (Tested with fake reload tools on PATH
+  that sleep 0.3 s: two targets take under 0.5 s.)
+- **B9** spicetify named and `upto` below TIER_ALL: `apply_live` (its
+  DevTools recolour alone) at every tier; TIER_ALL: `apply_run`.
+
 ## Rules here
 - sys: the Code Book (14.10, 14.13). No target-specific code here: that
   is sys/apply's.

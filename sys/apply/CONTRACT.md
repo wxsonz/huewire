@@ -1,5 +1,4 @@
 # CONTRACT: sys/apply/
-
 ## Job
 Applies schemes to one target: render, write the changed files, reload.
 Owns `sys/apply/`.
@@ -15,9 +14,9 @@ Owns `sys/apply/`.
   loads the config (`config_load`), resolves `dir[]` (sys/paths; HOME),
   renders the target (`<target>_render`, `cfg`, `pair_side` = kde_side),
   writes each file (`files_write`); if one changed (or `must_act`), runs
-  each action.
+  each action. `t_err apply_live(t, s, log)`: spicetify's B9 DevTools
+  step alone (B12).
 - `t_apply_log`: `out` (stdout lines), `err` (one line), `reload_failed`.
-
 ## Uses
 - `core/types.h`, `text/`, `render/`, `<target>/`, `scheme/`; `sys/config/`,
   `paths/`, `files/`, `exec/`, `library/`, `devtools/`, `de_kde/`
@@ -53,8 +52,9 @@ Owns `sys/apply/`.
   actions: `de_kde_wallpaper`; n > 0 adds `wallpaper <hex> on <n> desktop(s)`.
 - **B7** A config `config_load` refuses: its error, its line; nothing
   done. **B11** apply_paths: exactly the paths B1 writes (hermes: none).
+- **B12** apply_live(spicetify): B9's devtools line, the expr apply_run
+  sends; nothing written or run. Another target: ERR_BAD_INPUT, nothing.
 
-## Rules here
+## Rules here / Done when
 - sys: the Code Book (14.10, 14.13). Mallocs its buffers; frees them always.
-## Done when
 - `ctest --test-dir build -R '^sys/apply/'` and `make check` pass.
