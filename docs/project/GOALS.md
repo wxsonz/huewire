@@ -112,14 +112,14 @@ LIMITS      tested on copies only
 BRING BACK  nothing expected
 
 ## g-13 the cutover from gcs
-Status: doing (steps: docs/project/g-13-cutover.md)
+Status: done 2026-11-18 (the human approved; steps: docs/project/g-13-cutover.md)
 WHY         done looks like: huewire runs the human's desktop
 DONE WHEN   the human ran it and approved
 LIMITS      every step on the real desktop is the human's to approve
 BRING BACK  all of it (MISSION: You decide)
 
 ## g-14 the window
-Status: doing (2026-11-18: a layer-shell drawer from the right edge, else a
+Status: done 2026-11-18, the human approved (a layer-shell drawer from the right edge, else a
             plain window; the human chose it)
             First the window (033-036); then favourites, recent and hide,
             each a command first (DESK-4).

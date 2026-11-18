@@ -22,8 +22,10 @@
 #define EXIT_USAGE 2
 #define EXIT_REFUSED 4
 
-/* the window as a drawer on the right edge, overlaying the desktop and
-** taking the keyboard; the caller shows it afterwards */
+/* the window as a drawer on the right edge of the active screen (the
+** compositor's choice, not Qt's primary, which is whichever output came
+** first), overlaying the desktop and taking the keyboard; the caller
+** shows it afterwards */
 static void	make_drawer(QQuickWindow *window)
 {
 #ifdef HW_LAYER_SHELL
@@ -37,6 +39,7 @@ static void	make_drawer(QQuickWindow *window)
 	shell->setKeyboardInteractivity(
 		LayerShellQt::Window::KeyboardInteractivityExclusive);
 	shell->setScope("huewire");
+	shell->setWantsToBeOnActiveScreen(true);
 #else
 	(void)window;
 #endif

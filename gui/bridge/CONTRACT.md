@@ -30,10 +30,10 @@ program that opens the window (a layer-shell drawer, else a window).
   initial properties `session` and `themes`. A layer-shell drawer when
   built with HW_LAYER_SHELL, `QGuiApplication::platformName()` is
   `wayland` and no `--window`: overlay layer, anchored top, bottom and
-  right, keyboard exclusive, scope `huewire`; else a plain window.
-  `--check`: prints `window: layer-shell|plain` and `themes: <n>`, exits
-  0 once Main.qml's root is made with no QML warning, else 1. Exits 0
-  after `finished`.
+  right, keyboard exclusive, scope `huewire`, on the compositor's active
+  screen (not Qt's primary); else a plain window. `--check`: prints
+  `window: layer-shell|plain` and `themes: <n>`, exits 0 once Main.qml's
+  root is made with no QML warning, else 1. Exits 0 after `finished`.
 
 ## Uses
 - `sys/session/` (and the t_browse it holds), `core/catalog/`; Qt 6.5+

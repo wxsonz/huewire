@@ -65,7 +65,7 @@ exit codes); every `CMakeLists.txt`, the `Makefile`, `tests/lib/`.
   nvim and hermes targets (g-08's check: `docs/project/g-08-check.md`).
 - g-09 kde, g-10 spicetify, g-11 state and the commands, g-12 install/uninstall: done
   (g-12's check: `docs/project/g-12-check.md`).
-- g-13 the cutover from gcs: doing, on the real desktop, each step the human's
-  (`docs/project/g-13-cutover.md`). g-14 the window: doing (the swarm). g-15: idea.
+- g-13 the cutover from gcs (`docs/project/g-13-cutover.md`) and g-14 the window: done,
+  the human approved 2026-11-18. g-15: idea.
 - Goals in full: `docs/project/GOALS.md`. History: `docs/project/JOURNAL.md`. Known problems
   and test gaps from v1: `docs/project/PROJECT.md`.
