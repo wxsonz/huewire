@@ -6,6 +6,11 @@ Run with `python3 -I`. Modes (tests/lib/CONTRACT.md):
   raw <theme>          extract(theme_override=theme)["single"], sorted JSON
   scheme <theme> <accent>
                        json.dumps({"single": build(raw, accent)}, sort_keys=True)
+  cache <theme> <accent>
+                       gcs's <cache>/ghostty_colour_sync/scheme.json for it:
+                       json.dumps({"digest": d, "schemes": s}, indent=1), then
+                       one newline the file doesn't have; <theme> may be
+                       gcs's "light:A,dark:B"
   schemes <accent>     that, for every theme in $HW_THEMES, into
                        $HW_REF/scheme/<accent>/<theme>.json
   render <target> <accent> <home> <outdir> <theme>
@@ -448,7 +453,7 @@ def main(argv):
     if not argv:
         usage()
     mode, args = argv[0], argv[1:]
-    arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "schemes": 1, "render": 5, "renders": 3,
+    arity = {"colour": 0, "parse": 1, "raw": 1, "scheme": 2, "cache": 2, "schemes": 1, "render": 5, "renders": 3,
              "spicetify-js": 2, "spicetify-js-all": 1, "kde-wallpaper-js": 2, "strip-shadow": 1}
     if mode not in arity or len(args) != arity[mode]:
         usage()
@@ -470,7 +475,7 @@ def main(argv):
         print(f"skipped: no gcs at '{gcs_dir}' (HW_GCS)")
         sys.exit(EXIT_SKIP)
 
-    accent = {"scheme": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0, "spicetify-js-all": 0, "kde-wallpaper-js": 0}.get(mode)
+    accent = {"scheme": 1, "cache": 1, "schemes": 0, "render": 1, "renders": 1, "spicetify-js": 0, "spicetify-js-all": 0, "kde-wallpaper-js": 0}.get(mode)
     accent = "blue" if accent is None else args[accent]
     # gcs computes the paths it renders at import, from HOME
     home = os.path.abspath(args[2]) if mode in ("render", "renders") else None
@@ -486,6 +491,9 @@ def main(argv):
         print(as_json(extract.extract(theme_override=args[0])["single"]))
     elif mode == "scheme":
         print(scheme_json(extract, scheme, args[0], args[1]))
+    elif mode == "cache":
+        s = build_schemes(extract, scheme, args[0], args[1])
+        print(json.dumps({"digest": scheme.digest(s), "schemes": s}, indent=1))
     elif mode == "schemes":
         schemes_mode(extract, scheme, args[0])
     elif mode == "render":

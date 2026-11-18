@@ -19,7 +19,7 @@ tier: the live ones on each scroll step, all of them on `set`.
   carried over (the first err line kept). Returns the first error.
 
 ## Uses
-- `core/types.h`; `core/text/`; `core/scheme/` (scheme_json); `sys/config/`;
+- `core/types.h`; `core/text/`; `core/scheme/` (scheme_json, scheme_cache_json); `core/sha256/`; `sys/config/`;
   `sys/apply/`; `sys/paths/`, `sys/files/`
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
@@ -37,8 +37,9 @@ tier: the live ones on each scroll step, all of them on `set`.
 - **B6** TIER_LIVE over the default targets, for one theme, takes under
   30 ms (measured over 20 themes, median; the g-11 goal).
 - **B7** Every run, any tier, after the targets: `<cache>/huewire/
-  scheme.json` = `scheme_json(s)` (gcs's format, for apps that follow
-  huewire: audio-hud), via `files_write`; written even when a target
+  scheme.json` = `scheme_cache_json(s, digest)`, digest = first 16 hex
+  of `sha256_hex(scheme_json(s))`: gcs's cache file byte for byte (for
+  apps that follow huewire: audio-hud reads `.schemes`), via `files_write`; written even when a target
   failed; a write error is the run's error only if no other came first.
 
 ## Rules here

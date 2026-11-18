@@ -296,3 +296,11 @@ void	scheme_json(const t_schemes *s, t_text *out)
 	/* 3. the object closes */
 	text_put(out, "}");
 }
+
+/* B6: not built yet (task 059) */
+void	scheme_cache_json(const t_schemes *s, const char *digest, t_text *out)
+{
+	(void)s;
+	(void)digest;
+	text_put(out, "scheme_cache_json: not built yet");
+}

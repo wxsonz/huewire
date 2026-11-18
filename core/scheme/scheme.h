@@ -12,5 +12,7 @@
 bool	scheme_accent(const char *name, t_accent *out);
 t_err	scheme_build(const t_raw *raw, t_accent accent, t_scheme *out);
 void	scheme_json(const t_schemes *s, t_text *out);
+void	scheme_cache_json(const t_schemes *s, const char *digest,
+			t_text *out);
 
 #endif

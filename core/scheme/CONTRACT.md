@@ -16,6 +16,10 @@ Derives the role table from a raw theme, and writes it as JSON.
 - `void scheme_json(const t_schemes *s, t_text *out)`: appends
   `json.dumps(schemes, sort_keys=True)` byte for byte, where `schemes` is
   gcs's dict `{"single": ...}` or `{"light": ..., "dark": ...}`.
+- `void scheme_cache_json(const t_schemes *s, const char *digest,
+  t_text *out)`: appends gcs's cache file `json.dumps({"digest": digest,
+  "schemes": schemes}, indent=1)`: gcs's key order (build's, light then
+  dark), no trailing newline. `digest`: 16 hex digits (below).
 - `SCHEME_ACCENT_MIN` (3.0): gcs's `scheme.ACCENT_MIN`, which gcs's nvim
   target imports for its contrast rule.
 - The digest the nvim target needs (gcs `scheme.digest`) is the first 16
@@ -38,6 +42,9 @@ Derives the role table from a raw theme, and writes it as JSON.
   are false.
 - **B5** When `out` of `scheme_json` is too small, `out->full` is set
   (core/text's B2).
+- **B6** For every theme in `$HW_THEMES` (blue) and a pair,
+  `scheme_cache_json` equals `gcs_ref.py cache` byte for byte (less
+  its last newline); out too small sets `out->full`.
 
 ## Rules here
 - core: no I/O, no malloc, no globals.
