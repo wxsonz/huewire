@@ -27,8 +27,9 @@ starts on 127.0.0.1, port 0 then `getsockname`, never Spotify)
   is 0, ERR_OK. An `expr` or `match` holding a newline: ERR_BAD_INPUT,
   nothing recorded. A record file that can't be appended to: ERR_IO.
 - **B2** Unset or empty: `GET /json/list HTTP/1.1` with `Host:
-  127.0.0.1:<port>` and `Connection: close`; the reply's body is a JSON
-  array of objects. A page is an element whose `type` is `"page"`, whose
+  127.0.0.1:<port>` and `Connection: close`; read until the peer closes
+  or the body has `Content-Length` bytes (Spotify keeps it open). The
+  body is a JSON array of objects. A page is an element whose `type` is `"page"`, whose
   `url` holds `match`, and whose `webSocketDebuggerUrl` is
   `ws://127.0.0.1:<port>/<path>` or `ws://localhost:<port>/<path>` (any
   other host is skipped, never connected to). Other keys and non-string
