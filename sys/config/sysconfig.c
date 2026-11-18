@@ -15,6 +15,17 @@
 /* a config file bigger than this is refused, not read */
 # define CONFIG_MAX_BYTES 1048576
 
+/* $HOME, or NULL when it is unset, empty or relative (as sys/paths) */
+static const char	*home_dir(void)
+{
+	const char	*home;
+
+	home = getenv("HOME");
+	if (home == NULL || home[0] != '/')
+		return (NULL);
+	return (home);
+}
+
 /* "$XDG_CONFIG_HOME/huewire/config.toml" into path (cap bytes) */
 static t_err	config_file_path(char *path, size_t cap)
 {
@@ -95,8 +106,8 @@ static t_err	expand_home(char *path, size_t cap, t_text *err)
 	if (path[1] != '/' && path[1] != '\0')
 		return (ERR_OK);
 	/* 2. $HOME, then the rest of the path after the ~ */
-	home = getenv("HOME");
-	if (home == NULL || home[0] == '\0')
+	home = home_dir();
+	if (home == NULL)
 	{
 		text_putf(err, "%s: HOME is not set\n", path);
 		return (ERR_BAD_INPUT);
@@ -261,8 +272,7 @@ static t_err	set_skin0_home(t_config *c, bool *dropped, t_text *err)
 		return (ERR_OK);
 	}
 	/* 2. default ~/.hermes is dropped when HOME is unset */
-	env = getenv("HOME");
-	if (env == NULL || env[0] == '\0')
+	if (home_dir() == NULL)
 	{
 		drop_skin0(c);
 		*dropped = true;
@@ -337,6 +347,12 @@ t_err	config_load(t_config *out, t_text *err)
 	config_defaults(out);
 	/* 2. where the file is */
 	r = config_file_path(path, sizeof(path));
+	if (r == ERR_NOT_FOUND)
+		text_put(err, "config folder: neither XDG_CONFIG_HOME nor HOME "
+			"is an absolute path\n");
+	else if (r != ERR_OK)
+		text_put(err, "config folder: the config file path is too "
+			"long\n");
 	if (r != ERR_OK)
 		return (r);
 	/* 3. read it: no file means the defaults, resolved */

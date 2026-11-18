@@ -165,8 +165,11 @@ t_err	library_find(const char *name, t_text *path)
 {
 	t_find	find;
 
-	/* 1. a name that can't name a theme file */
+	/* 1. a name that can't name a theme file; a relative name of
+	** NAME_MAX_LEN bytes or more is one too (B3) */
 	if (name_is_bad(name))
+		return (ERR_BAD_INPUT);
+	if (name[0] != '/' && strlen(name) >= NAME_MAX_LEN)
 		return (ERR_BAD_INPUT);
 	/* 2. an absolute name is the path itself, if it is a regular file */
 	if (name[0] == '/')
