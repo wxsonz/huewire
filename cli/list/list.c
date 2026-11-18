@@ -1,5 +1,5 @@
-/* cli/list/list.c: `list [--json]`: every theme in browse order
-** (sys/browse), one name per line or one JSON array. cli/CONTRACT.md B11 */
+/* cli/list/list.c: `list [--json] [--all]`: every theme in browse order
+** (sys/browse), one name per line or one JSON array. cli/list/CONTRACT.md */
 #include "../cli.h"
 #include "../../core/catalog/catalog.h"
 #include "../../core/text/text.h"
@@ -10,6 +10,24 @@
 
 /* room for one JSON entry: a name escaped at its worst, and the colours */
 #define LIST_ENTRY_CAP 2048
+
+/* the JSON string of a mark */
+static const char	*mark_name(t_mark mark)
+{
+	switch (mark)
+	{
+	case MARK_NONE:
+		return ("");
+	case MARK_FAV:
+		return ("fav");
+	case MARK_RECENT:
+		return ("recent");
+	case MARK_HIDDEN:
+		return ("hidden");
+	}
+	assert(0 && "list: invalid mark");
+	return ("");
+}
 
 /* B11: one theme as a JSON object, keys in the contract's order */
 static void	entry_json(const t_entry *e, t_text *out)
@@ -31,7 +49,9 @@ static void	entry_json(const t_entry *e, t_text *out)
 		text_put_hex(out, e->ansi[i]);
 		text_put(out, "\"");
 	}
-	text_put(out, "]}");
+	text_put(out, "],\"mark\":\"");
+	text_put(out, mark_name(e->mark));
+	text_put(out, "\"}");
 }
 
 /* B11: the list on stdout: a name a line, or one JSON array */
@@ -69,23 +89,27 @@ static void	skipped_say(const t_browse *b)
 		fprintf(stderr, "huewire: skipped %u themes\n", b->skipped);
 }
 
-/* B11: `list [--json]`: every theme on stdout, in browse order */
+/* B11, B16: `list [--json] [--all]`: every theme on stdout, in browse order */
 t_code	cli_list(int argc, char *const *argv)
 {
 	bool		json;
+	bool		all;
 	t_pick		pick;
 	t_browse	b;
 	t_err		err;
 	t_code		code;
 
-	/* 1. the arguments: only --json */
+	/* 1. the arguments: --json and --all */
 	int			arg;
 
 	json = false;
+	all = false;
 	for (arg = 2; arg < argc; arg++)
 	{
 		if (strcmp(argv[arg], "--json") == 0)
 			json = true;
+		else if (strcmp(argv[arg], "--all") == 0)
+			all = true;
 		else if (argv[arg][0] == '-')
 			return (cli_fail_usage("unknown option", argv[arg]));
 		else
@@ -96,7 +120,10 @@ t_code	cli_list(int argc, char *const *argv)
 	code = cli_pick_accent(&pick);
 	if (code != CODE_DONE)
 		return (code);
-	err = browse_build(pick.accent, &b);
+	if (all)
+		err = browse_build_all(pick.accent, &b);
+	else
+		err = browse_build(pick.accent, &b);
 	if (err != ERR_OK)
 	{
 		fprintf(stderr, "huewire: cannot list the themes\n");

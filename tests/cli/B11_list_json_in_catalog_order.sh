@@ -30,7 +30,7 @@ if len(data) != int(want) or len(names) != int(want):
     sys.exit(f'B11: {len(data)} JSON entries and {len(names)} names, want {want}')
 if [e['name'] for e in data] != names:
     sys.exit('B11: the names or their order differ between list and list --json')
-keys = ['name', 'dark', 'tint', 'bg', 'fg', 'palette']
+keys = ['name', 'dark', 'tint', 'bg', 'fg', 'palette', 'mark']
 hexc = re.compile(r'^#[0-9a-f]{6}$')
 for e in data:
     if list(e) != keys:
