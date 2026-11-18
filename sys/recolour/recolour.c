@@ -1,14 +1,19 @@
 /* sys/recolour/recolour.c: applies schemes to the config's targets, tier
 ** by tier. sys/recolour/CONTRACT.md */
 #include "recolour.h"
+#include "../../core/scheme/scheme.h"
 #include "../../core/text/text.h"
 #include "../config/sysconfig.h"
+#include "../files/files.h"
+#include "../paths/paths.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define RECOLOUR_OUT_CAP ((size_t)16384)
 #define RECOLOUR_ERR_CAP ((size_t)4096)
+/* room for a pair's scheme_json even with worst-case path/name escaping */
+#define RECOLOUR_JSON_CAP ((size_t)65536)
 
 /* each target's tier (FLOW-4; BRIEF.md "Live preview") */
 static const t_tier	TIERS[TARGET_COUNT] = {
@@ -145,11 +150,66 @@ static t_err	names_run(t_run *r)
 	return (first);
 }
 
+/* B7: <cache>/huewire/scheme.json = scheme_json(s), via files_write (only
+** when bytes change); its error is kept only when err has none yet */
+static t_err	scheme_cache_write(const t_schemes *s, t_text *err)
+{
+	char	pathbuf[PATH_MAX_LEN];
+	t_text	path;
+	char	*buf;
+	t_text	json;
+	t_err	e;
+
+	/* 1. where the cache file lives */
+	path = text_init(pathbuf, sizeof(pathbuf));
+	e = paths_dir(XDG_CACHE, &path);
+	if (e == ERR_OK)
+	{
+		text_put(&path, "/huewire/scheme.json");
+		if (path.full)
+			e = ERR_NO_SPACE;
+	}
+	if (e != ERR_OK)
+	{
+		if (err->len == 0)
+			text_put(err, "huewire: recolour: cannot find cache folder\n");
+		return (e);
+	}
+	/* 2. render scheme_json(s) into a buffer sized for a pair */
+	buf = malloc(RECOLOUR_JSON_CAP);
+	if (buf == NULL)
+	{
+		if (err->len == 0)
+			text_put(err, "huewire: recolour: out of memory\n");
+		return (ERR_NO_SPACE);
+	}
+	json = text_init(buf, RECOLOUR_JSON_CAP);
+	scheme_json(s, &json);
+	if (json.full)
+	{
+		free(buf);
+		if (err->len == 0)
+			text_put(err, "huewire: recolour: scheme JSON too big\n");
+		return (ERR_NO_SPACE);
+	}
+	/* 3. write atomically only when the bytes change */
+	bool	changed;
+
+	changed = false;
+	e = files_write(path.data, json.data, json.len, &changed);
+	free(buf);
+	if (e != ERR_OK && err->len == 0)
+		text_putf(err, "huewire: recolour: cannot write %s\n", path.data);
+	return (e);
+}
+
 t_err	recolour_run(t_tier upto, const t_schemes *s, t_apply_log *log)
 {
 	t_config	cfg;
 	t_run		r;
 	t_err		e;
+	t_err		je;
+	bool		ok;
 
 	assert(s != NULL && log != NULL && "recolour_run: NULL argument");
 	e = config_load(&cfg, &log->err);
@@ -164,12 +224,19 @@ t_err	recolour_run(t_tier upto, const t_schemes *s, t_apply_log *log)
 		return (ERR_BAD_INPUT);
 	r.sub.out = (t_text){malloc(RECOLOUR_OUT_CAP), RECOLOUR_OUT_CAP, 0, false};
 	r.sub.err = (t_text){malloc(RECOLOUR_ERR_CAP), RECOLOUR_ERR_CAP, 0, false};
-	if (r.sub.out.data == NULL || r.sub.err.data == NULL)
+	ok = r.sub.out.data != NULL && r.sub.err.data != NULL;
+	if (!ok)
 		text_put(&log->err, "huewire: recolour: out of memory\n");
 	e = ERR_NO_SPACE;
-	if (r.sub.out.data != NULL && r.sub.err.data != NULL)
+	if (ok)
 		e = names_run(&r);
 	free(r.sub.out.data);
 	free(r.sub.err.data);
+	if (ok)
+	{
+		je = scheme_cache_write(s, &log->err);
+		if (e == ERR_OK)
+			e = je;
+	}
 	return (e);
 }

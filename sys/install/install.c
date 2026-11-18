@@ -384,6 +384,29 @@ t_err	install_run(t_apply_log *log)
 	return (first);
 }
 
+/* B6: delete <cache>/huewire/scheme.json once no app has a record left,
+** and prune the then-empty huewire cache folder */
+static t_err	remove_scheme_json(t_ctx *ctx)
+{
+	char	path[PATH_MAX_LEN];
+	bool	was;
+	t_err	e;
+
+	if (!install_join(path, ctx->dir[BASE_CACHE], "huewire/scheme.json"))
+		return (ERR_OK);
+	e = install_unlink(path, &was);
+	if (e != ERR_OK)
+	{
+		if (ctx->log->err.len == 0)
+			text_putf(&ctx->log->err, "huewire: cannot remove %s\n", path);
+		return (e);
+	}
+	if (was)
+		text_putf(&ctx->log->out, "huewire: removed %s\n", path);
+	install_prune_huewire(path, ctx);
+	return (ERR_OK);
+}
+
 t_err	uninstall_run(t_apply_log *log)
 {
 	t_ctx		ctx;
@@ -391,6 +414,7 @@ t_err	uninstall_run(t_apply_log *log)
 	t_err		first;
 	t_err		e;
 	uint32_t	i;
+	bool		left;
 
 	assert(log != NULL && "uninstall_run: log is NULL");
 	/* 1. resolve dirs and allocate scratch buffers */
@@ -405,6 +429,7 @@ t_err	uninstall_run(t_apply_log *log)
 	}
 	/* 2. every app with a record, whether in config.toml or not */
 	first = ERR_OK;
+	left = false;
 	for (i = 0; i < TARGET_COUNT; i++)
 	{
 		const t_app	*app;
@@ -416,7 +441,10 @@ t_err	uninstall_run(t_apply_log *log)
 		name = apply_target_name(app->target);
 		e = record_load(name, &rec);
 		if (e != ERR_OK)
+		{
 			install_fail(&ctx, app->target, "cannot read record", "");
+			left = true;
+		}
 		if (e != ERR_OK || rec.count == 0)
 		{
 			if (first == ERR_OK)
@@ -435,8 +463,17 @@ t_err	uninstall_run(t_apply_log *log)
 			if (app_err != ERR_OK)
 				install_fail(&ctx, app->target, "cannot drop record", "");
 		}
+		if (app_err != ERR_OK)
+			left = true;
 		if (first == ERR_OK)
 			first = app_err;
+	}
+	/* 3. delete <cache>/huewire/scheme.json once no record is left */
+	if (!left)
+	{
+		e = remove_scheme_json(&ctx);
+		if (first == ERR_OK)
+			first = e;
 	}
 	free(pbuf);
 	ctx_close(&ctx);
