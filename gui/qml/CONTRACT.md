@@ -10,7 +10,8 @@ preview"). Layout, look, input and timers only (APP-5).
 
 ## Publishes
 - `Main.qml`: a `Window` with `required property var session` (the
-  bridge's Session) and `required property var themes` (ThemeModel).
+  bridge's Session) and `required property var themes` (ThemeModel);
+  `currentIndex` (read-only), the current row.
 
 ## Uses
 - gui/bridge's Session and ThemeModel only (their roles and calls)
