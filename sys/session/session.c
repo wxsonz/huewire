@@ -8,6 +8,7 @@
 #include "../state/state.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* what went wrong loading or building a theme, by error */
@@ -193,11 +194,27 @@ t_err	session_cancel(const t_session *s, t_apply_log *log)
 	return (recolour_run(TIER_SETTLED, &schemes, log));
 }
 
-/* B7: a mark on entry i, saved. A stub until task 045 builds it (APP-10) */
 t_err	session_mark(t_session *s, uint32_t i, t_mark_op op)
 {
-	(void)s;
-	(void)i;
-	(void)op;
-	return (ERR_NOT_BUILT);
+	t_marks	*marks;
+	t_err	e;
+
+	assert(s != NULL && "session_mark: NULL session");
+	/* 1. entry i must exist */
+	if (i >= s->browse.count)
+		return (ERR_BAD_INPUT);
+	marks = malloc(sizeof(*marks));
+	if (marks == NULL)
+		return (ERR_NO_SPACE);
+	/* 2. load, change and save the marks; the list's order stays */
+	e = marks_load(marks);
+	if (e == ERR_OK)
+		e = marks_apply(marks, op, s->browse.entry[i].item.name);
+	if (e == ERR_OK)
+		e = marks_save(marks);
+	if (e == ERR_OK)
+		s->browse.entry[i].mark = marks_of(marks,
+				s->browse.entry[i].item.name);
+	free(marks);
+	return (e);
 }
