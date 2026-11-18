@@ -7,6 +7,7 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -134,20 +135,86 @@ bool	devtools_net_read(int fd, char *buf, size_t len, int64_t deadline_ms)
 	return (true);
 }
 
+/* where the head ends (after its blank line) in data[0..len), or 0; from
+** is where the last search stopped */
+static size_t	head_end(const char *data, size_t len, size_t from)
+{
+	size_t	i;
+
+	for (i = from; i + 4 <= len; i++)
+		if (memcmp(data + i, "\r\n\r\n", 4) == 0)
+			return (i + 4);
+	return (0);
+}
+
+/* the Content-Length of a head of head_len bytes (name in any case, with
+** or without a space after the colon); false when there is none or it is
+** not a number */
+static bool	head_length(const char *head, size_t head_len, size_t *length)
+{
+	const char	*line;
+	const char	*end;
+	size_t		n;
+	int			digits;
+
+	end = head + head_len;
+	line = memchr(head, '\n', head_len);
+	while (line != NULL && line + 1 < end)
+	{
+		line++;
+		if (strncasecmp(line, "content-length:", 15) == 0)
+		{
+			line += 15;
+			while (*line == ' ' || *line == '\t')
+				line++;
+			n = 0;
+			for (digits = 0; *line >= '0' && *line <= '9' && digits < 12;
+				digits++)
+				n = n * 10 + (size_t)(*line++ - '0');
+			*length = n;
+			return (digits > 0 && (*line == '\r' || *line == ' '));
+		}
+		line = memchr(line, '\n', (size_t)(end - line));
+	}
+	return (false);
+}
+
 bool	devtools_net_read_all(int fd, t_text *buf, int64_t deadline_ms)
 {
 	char	extra;
 	ssize_t	n;
+	size_t	head;
+	size_t	total;
+	size_t	from;
+	size_t	body = 0;
 
-	/* 1. fill the buffer until the peer closes */
+	/* 1. fill the buffer until the peer closes or the body is all there */
 	buf->len = 0;
 	n = 1;
+	head = 0;
+	total = 0;
 	while (n > 0 && buf->len + 1 < buf->cap)
 	{
+		from = buf->len > 3 ? buf->len - 3 : 0;
 		n = read_some(fd, buf->data + buf->len, buf->cap - 1 - buf->len,
 				deadline_ms);
-		if (n > 0)
-			buf->len += (size_t)n;
+		if (n <= 0)
+			break ;
+		buf->len += (size_t)n;
+		if (head == 0)
+		{
+			head = head_end(buf->data, buf->len, from);
+			if (head != 0 && head_length(buf->data, head, &body))
+				total = head + body;
+		}
+		if (total != 0 && total + 1 > buf->cap)
+			n = -1;
+		else if (total != 0 && buf->len >= total)
+		{
+			buf->len = total;
+			buf->data[buf->len] = '\0';
+			return (true);
+		}
 	}
 	buf->data[buf->len] = '\0';
 	if (n < 0)

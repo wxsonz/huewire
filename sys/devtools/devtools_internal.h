@@ -30,8 +30,10 @@ bool	devtools_net_send(int fd, const char *buf, size_t len,
 			int64_t deadline_ms);
 bool	devtools_net_read(int fd, char *buf, size_t len, int64_t deadline_ms);
 /* reads into buf (up to cap - 1 bytes, then a NUL) until the peer
-** closes; false when the deadline passes, on an error, or when more
-** would come. buf->len is what was read. */
+** closes, or until the body has the head's Content-Length bytes (then
+** buf->len ends there); false when the deadline passes, on an error, when
+** the Content-Length does not fit, or when more would come. buf->len is
+** what was read. */
 bool	devtools_net_read_all(int fd, t_text *buf, int64_t deadline_ms);
 
 /* devtools_ws.c: one WebSocket request and its reply */

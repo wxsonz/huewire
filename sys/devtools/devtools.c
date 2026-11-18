@@ -67,7 +67,7 @@ static void	list_pages(const t_want *want, t_pagelist *list)
 	int		fd;
 	int64_t	deadline_ms;
 
-	/* 1. GET the list, reading until the peer closes */
+	/* 1. GET the list, reading until the peer closes or Content-Length */
 	list->count = 0;
 	deadline_ms = devtools_now_ms() + DEVTOOLS_LIST_LIMIT_MS;
 	mem = malloc(DEVTOOLS_HEAD_CAP + DEVTOOLS_BODY_CAP + 1);
