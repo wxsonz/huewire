@@ -19,7 +19,7 @@ typedef struct s_detail
 	t_rgb		ansi[ANSI_COUNT];
 }	t_detail;
 
-/* catalog-ordered entries while browse order (fav, recent, catalog) is built */
+/* catalog-ordered entries while browse order (fav, then catalog) is built */
 typedef struct s_cat_list
 {
 	const t_entry	*entry;
@@ -127,7 +127,7 @@ static uint32_t	cat_find(const t_cat_list *cat, const char *name, t_mark mark)
 	return (cat->count);
 }
 
-/* B6: fill out->entry in order: fav, recent (newest first), then catalog */
+/* B6: fill out->entry in order: fav, then catalog (recent stay in place) */
 static void	place_ordered(t_browse *out, t_cat_list *cat, const t_marks *marks)
 {
 	uint32_t	i;
@@ -144,18 +144,8 @@ static void	place_ordered(t_browse *out, t_cat_list *cat, const t_marks *marks)
 			cat->placed[idx] = true;
 		}
 	}
-	/* 2. recent ones (not fav, not hidden) newest first */
-	for (i = 0; i < marks->nrecent; i++)
-	{
-		idx = cat_find(cat, marks->recent[i], MARK_RECENT);
-		if (idx < cat->count)
-		{
-			out->entry[out->count] = cat->entry[idx];
-			out->count++;
-			cat->placed[idx] = true;
-		}
-	}
-	/* 3. the rest in catalog order (hidden left out unless keep_hidden) */
+	/* 2. the rest in catalog order, recent ones in their place (hidden left
+	** out unless keep_hidden) */
 	for (i = 0; i < cat->count; i++)
 	{
 		if (cat->placed[i])
@@ -282,7 +272,7 @@ static t_err	build_list(t_accent accent, bool keep_hidden, t_browse *out)
 		free(names_buf);
 		return (ERR_NO_SPACE);
 	}
-	/* 4. reorder by marks (fav, recent, catalog) and leave hidden out */
+	/* 4. reorder by marks (fav first, then catalog) and leave hidden out */
 	t_cat_list	cat;
 
 	cat.entry = cat_entry;

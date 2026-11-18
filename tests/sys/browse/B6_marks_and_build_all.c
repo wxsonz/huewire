@@ -1,5 +1,5 @@
-/* B6: marks_load ordering (fav in fav order, recent newest first not fav,
-** rest in catalog order), hidden left out and counted (browse_build_all
+/* B6: marks_load ordering (fav in fav order, then the rest in catalog order;
+** recent ones keep their catalog place, only marked), hidden left out and counted (browse_build_all
 ** keeps hidden in catalog place), missing marks skipped, bad marks file
 ** treated as no marks. sys/browse/CONTRACT.md */
 #include "browse_test.h"
@@ -67,21 +67,21 @@ static void	test_order_and_build_all(void)
 	static t_marks			m;
 	t_browse				b;
 	static const char *const	want_names[] = {
-		"fav_light", "fav_dark", "rec_new", "rec_old",
-		"cat_dark_warm", "cat_dark_blue", "cat_light_blue"
+		"fav_light", "fav_dark", "cat_dark_warm", "cat_dark_blue",
+		"rec_old", "rec_new", "cat_light_blue"
 	};
 	static const t_mark		want_marks[] = {
-		MARK_FAV, MARK_FAV, MARK_RECENT, MARK_RECENT,
-		MARK_NONE, MARK_NONE, MARK_NONE
+		MARK_FAV, MARK_FAV, MARK_NONE, MARK_NONE,
+		MARK_RECENT, MARK_RECENT, MARK_NONE
 	};
 	static const char *const	all_names[] = {
-		"fav_light", "fav_dark", "rec_new", "rec_old",
-		"cat_dark_warm", "hid_dark_green", "cat_dark_blue",
+		"fav_light", "fav_dark", "cat_dark_warm", "hid_dark_green",
+		"cat_dark_blue", "rec_old", "rec_new",
 		"hid_light_warm", "cat_light_blue"
 	};
 	static const t_mark		all_marks[] = {
-		MARK_FAV, MARK_FAV, MARK_RECENT, MARK_RECENT,
-		MARK_NONE, MARK_HIDDEN, MARK_NONE,
+		MARK_FAV, MARK_FAV, MARK_NONE, MARK_HIDDEN,
+		MARK_NONE, MARK_RECENT, MARK_RECENT,
 		MARK_HIDDEN, MARK_NONE
 	};
 
