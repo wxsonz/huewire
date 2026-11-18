@@ -1,6 +1,6 @@
-/* B6: the panel wears the current row: after a Down (past the ~150 ms
-** fade) its colour is that row's background, and the header names it.
-** gui/qml/CONTRACT.md, "The look" */
+/* B6: the panel wears the current row: after a Down and the 260 ms
+** flood its colour is that row's background, and the header names it.
+** gui/qml/CONTRACT.md, "The look" & "The motion" */
 #include "qml_test.h"
 
 static QColor	panel_color(QtWindow &w)
@@ -25,12 +25,23 @@ static QColor	bg_of(const QString &name)
 	return (QColor("#201020"));
 }
 
-/* the panel settles on row i's background (past the fade) */
-static bool	settles(QtWindow &w, const QString &name)
+/* move Down, wait for the flood to finish, then check the panel colour */
+static void	move_and_check(QtWindow &w, QObject *ripple, const QString &prev,
+				const QString &next, const char *msg)
 {
-	QColor	want = bg_of(name);
+	QColor	old_bg = bg_of(prev);
+	QColor	want = bg_of(next);
 
-	return (bt_until([&] { return (panel_color(w) == want); }, 2000));
+	w.key(Qt::Key_Down);
+	if (ripple != nullptr && ripple->property("running").toBool())
+		BT_CHECK(panel_color(w) == old_bg,
+			"the panel holds the old background during the flood");
+	BT_CHECK(bt_until([&] {
+		return (ripple != nullptr && !ripple->property("running").toBool());
+	}, 2000), "the flood finishes");
+	BT_CHECK(panel_color(w) == want, msg);
+	BT_CHECK(ripple != nullptr && !ripple->property("visible").toBool(),
+		"the ripple clears after the flood");
 }
 
 int	main(int argc, char **argv)
@@ -46,18 +57,20 @@ int	main(int argc, char **argv)
 	{
 		QtWindow	w;
 		QObject		*title = w.window->findChild<QObject *>("title");
+		QObject		*ripple = w.window->findChild<QObject *>("ripple");
 
-		BT_CHECK(settles(w, names[0]),
+		BT_CHECK(ripple != nullptr, "the ripple exists");
+		BT_CHECK(bt_until([&] {
+			return (panel_color(w) == bg_of(names[0])); }, 2000),
 			"the panel opens in the start row's background");
-		w.key(Qt::Key_Down);
-		BT_CHECK(settles(w, names[1]),
-			"after Down, the panel is the next row's background");
+		move_and_check(w, ripple, names[0], names[1],
+			"after Down and the flood, the panel is the next row's background");
 		BT_CHECK(title != nullptr && title->property("text").toString()
 			== names[1], "the header names the current theme");
-		w.key(Qt::Key_Down);
-		BT_CHECK(settles(w, names[2]), "Down again: that row's background");
-		w.key(Qt::Key_Down);
-		BT_CHECK(settles(w, names[3]), "and the last row's");
+		move_and_check(w, ripple, names[1], names[2],
+			"Down again: that row's background after the flood");
+		move_and_check(w, ripple, names[2], names[3],
+			"and the last row's after the flood");
 	}
 	BT_CHECK(g_qt_warnings == 0, "no QML warning");
 	return (bt_done());

@@ -37,30 +37,65 @@ Window {
     property real panelTop: root.extent(true)
     property real panelBottom: root.extent(false)
 
+    // the flood / bloom state: "", "move", "bloom-accent", "bloom-bg"
+    property string floodStage: ""
+    property color floodColour: "#181818"
+    property color floodBg: "#181818"
+    property bool floodPending: false
+
+    function cardCenter() {
+        if (root.cur)
+            return root.cur.mapToItem(panel, root.cur.width / 2,
+                                      root.cur.height / 2)
+        return list.mapToItem(panel, list.width / 2, list.height / 2)
+    }
+
+    function startFlood(stage, colour, ms) {
+        const pt = root.cardCenter()
+        root.floodStage = stage
+        root.floodColour = colour
+        flood.start(pt.x, pt.y, colour, ms)
+    }
+
     function go(i) {
         const last = list.count - 1
         const to = Math.max(0, Math.min(last, i))
         if (root.done || to === list.currentIndex)
             return
+        // freeze panelBg at its current colour until the flood finishes
+        const prevBg = root.panelBg
+        root.panelBg = prevBg
         list.currentIndex = to
         root.session.preview(to, false)
         settle.restart()
+        if (root.cur)
+            root.startFlood("move", root.cur.background, 260)
+        else
+            root.floodPending = true
     }
 
     function keep() {
         if (root.done)
             return
         root.done = true
+        root.floodPending = false
         settle.stop()
         root.session.commit(list.currentIndex)
-        root.leave()
+        const bg = root.cur ? root.cur.background : root.panelBg
+        const ac = root.cur ? root.cur.ansi[4] : root.accent
+        root.panelBg = root.panelBg
+        root.floodBg = bg
+        root.startFlood("bloom-accent", ac, 420)
     }
 
     function back() {
         if (root.done)
             return
         root.done = true
+        root.floodPending = false
         settle.stop()
+        root.floodStage = ""
+        flood.clear()
         root.session.cancel()
         root.leave()
     }
@@ -183,8 +218,8 @@ Window {
     // the panel and its shadow are drawn inside; the rest is clear
     color: "transparent"
 
-    // the current row's theme, which the panel wears; each colour fades
-    // in ~150 ms (a Behavior), never a blur or a per-row effect
+    // the current row's theme, which the panel wears: fg and accent fade
+    // in ~150 ms, while bg floods from the card via Ripple (260 ms)
     readonly property var cur: list.currentItem
     property color panelBg: root.cur ? root.cur.background : "#181818"
     property color panelFg: root.cur ? root.cur.foreground : "#d0d0d0"
@@ -195,9 +230,10 @@ Window {
     readonly property color muted: Qt.tint(root.panelBg,
                                            Qt.alpha(root.panelFg, 0.6))
 
-    Behavior on panelBg {
-        ColorAnimation {
-            duration: 150
+    onCurChanged: {
+        if (root.floodPending && root.cur && !root.done) {
+            root.floodPending = false
+            root.startFlood("move", root.cur.background, 260)
         }
     }
 
@@ -361,6 +397,23 @@ Window {
             clip: true
             radius: 12
             color: root.panelBg
+
+            Ripple {
+                id: flood
+
+                onDone: {
+                    root.panelBg = root.floodColour
+                    if (root.floodStage === "bloom-accent") {
+                        root.startFlood("bloom-bg", root.floodBg, 260)
+                        return
+                    }
+                    const wasBloom = root.floodStage === "bloom-bg"
+                    root.floodStage = ""
+                    flood.clear()
+                    if (wasBloom)
+                        root.leave()
+                }
+            }
 
             // the whole window's content stays put as the panel grows
             ColumnLayout {
