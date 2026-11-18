@@ -35,6 +35,38 @@ static void	good(const t_target_in *in, const char *what)
 	HW_CHECK(tmux_render(in, &r) == ERR_OK, what);
 }
 
+/* Contract is silent on dir[BASE_CONFIG] length; tmux_render checks
+** <dir>/tmux/huewire-light.conf against PATH_MAX_LEN (4096, NUL
+** included), so 4071 bytes fits and >= 4072 is ERR_BAD_INPUT. */
+static void	test_long_config_dir(void)
+{
+	static char	dir[PATH_MAX_LEN + 8];
+	t_schemes	s;
+	t_target_in	in;
+	size_t		max_fit;
+
+	max_fit = PATH_MAX_LEN - 1 - strlen("/tmux/huewire-light.conf");
+	memset(dir, 'a', sizeof(dir));
+	dir[0] = '/';
+	tt_pair(&s);
+	in = tt_in(&s, dir);
+	dir[max_fit] = '\0';
+	good(&in, "longest dir[BASE_CONFIG] that fits (pair): ERR_OK");
+	s.count = 1;
+	s.side[0] = SIDE_SINGLE;
+	good(&in, "longest dir[BASE_CONFIG] that fits (single): ERR_OK");
+	dir[max_fit] = 'a';
+	dir[max_fit + 1] = '\0';
+	s.count = 2;
+	bad(&in, "dir[BASE_CONFIG] 1 byte past PATH_MAX_LEN (pair)");
+	s.count = 1;
+	bad(&in, "dir[BASE_CONFIG] 1 byte past PATH_MAX_LEN (single)");
+	dir[max_fit + 1] = 'a';
+	dir[PATH_MAX_LEN] = '\0';
+	s.count = 2;
+	bad(&in, "dir[BASE_CONFIG] of PATH_MAX_LEN bytes");
+}
+
 int	main(void)
 {
 	static t_schemes	s;
@@ -61,5 +93,6 @@ int	main(void)
 	s.count = 1;
 	s.side[0] = SIDE_SINGLE;
 	good(&in, "single, only dir[BASE_CONFIG] set: ERR_OK");
+	test_long_config_dir();
 	return (hw_done());
 }

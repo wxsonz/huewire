@@ -1,7 +1,8 @@
-/* B3: when the buffer fills, or a 33rd file, a 17th action or a 17th
-** argument is added, err becomes ERR_NO_SPACE and stays; nothing is added
-** after that. render_file_begin while a file is open, or render_file_end
-** with none open, is ERR_BAD_INPUT the same way. core/render/CONTRACT.md */
+/* B3: when the buffer fills, cap is 0, or a 33rd file, a 17th action or
+** a 17th argument is added, err becomes ERR_NO_SPACE and stays; nothing
+** is added after that. render_file_begin or render_action while a file
+** is open, or render_file_end with none open, is ERR_BAD_INPUT the same
+** way. core/render/CONTRACT.md */
 #include "render_test.h"
 
 static char	g_buf[1 << 16];
@@ -114,8 +115,11 @@ static void	test_full_on_data(void)
 	render_file_begin(&r, "/p");
 	RT_ERR(&r, ERR_OK, "short path fits");
 	text_put(&r.text, "this data is far too long for a 32 byte buffer");
+	HW_CHECK(r.open, "data overflowed: file stays open until end");
 	render_file_end(&r);
 	RT_ERR(&r, ERR_NO_SPACE, "data overflowed the buffer");
+	HW_CHECK(!r.open, "data overflowed: render_file_end closes the file");
+	HW_CHECK(r.nfiles == 0, "data overflowed: file was not counted");
 	check_sticks(&r, ERR_NO_SPACE, "data overflowed");
 }
 
@@ -146,11 +150,36 @@ static void	test_full_later_keeps_earlier(void)
 	RT_ERR(&r, ERR_OK, "first file fits");
 	rt_file(&r, "/two/a/rather/long/path/name", "2222222222", 10);
 	RT_ERR(&r, ERR_NO_SPACE, "second file overflows");
+	HW_CHECK(!r.open, "second file overflows: file is closed");
+	HW_CHECK(r.nfiles == 1, "second file overflows: nfiles stays 1");
 	p = render_path(&r, 0);
 	HW_CHECK(p != NULL && strcmp(p, "/one") == 0, "file 0 path lost");
 	HW_CHECK(render_data(&r, 0) != NULL
 		&& memcmp(render_data(&r, 0), "1111", 4) == 0, "file 0 data lost");
 	check_sticks(&r, ERR_NO_SPACE, "second file overflows");
+}
+
+static void	test_init_cap_zero(void)
+{
+	char		buf[4];
+	t_render	r;
+
+	memcpy(buf, "keep", 4);
+	r = render_init(buf, 0);
+	RT_ERR(&r, ERR_NO_SPACE, "render_init cap 0");
+	HW_CHECK(r.text.full && r.text.cap == 0 && r.text.len == 0,
+		"render_init cap 0: text state");
+	HW_CHECK(!r.open && !r.must_act && r.nfiles == 0 && r.nactions == 0,
+		"render_init cap 0: empty render");
+	check_sticks(&r, ERR_NO_SPACE, "render_init cap 0");
+	HW_CHECK(memcmp(buf, "keep", 4) == 0,
+		"render_init cap 0: buf was written");
+	r = render_init(NULL, 0);
+	RT_ERR(&r, ERR_NO_SPACE, "render_init NULL, 0");
+	check_sticks(&r, ERR_NO_SPACE, "render_init NULL, 0");
+	HW_CHECK(render_path(&r, 0) == NULL && render_data(&r, 0) == NULL
+		&& render_arg(&r, 0, 0) == NULL,
+		"render_init NULL, 0: getters return NULL");
 }
 
 static void	test_begin_while_open(void)
@@ -164,6 +193,26 @@ static void	test_begin_while_open(void)
 	RT_ERR(&r, ERR_BAD_INPUT, "begin while a file is open");
 	check_sticks(&r, ERR_BAD_INPUT, "begin while open");
 	HW_CHECK(render_path(&r, 1) == NULL, "begin while open: a 2nd file");
+}
+
+static void	test_action_while_open(void)
+{
+	static const char *const	argv[] = {"tmux", "refresh"};
+	t_render					r;
+	t_rt_snap					s;
+
+	r = render_init(g_buf, sizeof(g_buf));
+	render_file_begin(&r, "/first");
+	RT_ERR(&r, ERR_OK, "begin");
+	s = rt_snap(&r);
+	render_action(&r, 2, argv);
+	RT_ERR(&r, ERR_BAD_INPUT, "action while a file is open");
+	RT_SAME(&r, s, "action while open");
+	HW_CHECK(r.nactions == 0, "action while open: nactions should stay 0");
+	HW_CHECK(render_arg(&r, 0, 0) == NULL, "action while open: arg 0");
+	check_sticks(&r, ERR_BAD_INPUT, "action while open");
+	HW_CHECK(!r.open, "action while open: end in check_sticks closed it");
+	HW_CHECK(r.nfiles == 0, "action while open: file was not counted");
 }
 
 static void	test_end_none_open(void)
@@ -212,7 +261,9 @@ int	main(void)
 	test_full_on_data();
 	test_full_on_arg();
 	test_full_later_keeps_earlier();
+	test_init_cap_zero();
 	test_begin_while_open();
+	test_action_while_open();
 	test_end_none_open();
 	test_first_error_stays();
 	return (hw_done());
