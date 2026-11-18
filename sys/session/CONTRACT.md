@@ -48,7 +48,7 @@ calls only this.
 - **B5** i out of range: ERR_BAD_INPUT, nothing written; close twice is fine.
 - **B6** preview at TIER_LIVE over the default targets: median under
   30 ms over 20 themes (skipped under ASan, as sys/recolour's B6).
-- **B7** mark i FAV: `huewire marks` lists it, entry i's mark is FAV;
+- **B7** mark i FAV: `marks_load` has it in fav, entry i's mark is FAV;
   HIDE: HIDDEN, gone at the next open; i out of range: ERR_BAD_INPUT.
 
 ## Rules here
