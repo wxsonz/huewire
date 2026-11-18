@@ -1,7 +1,7 @@
 # CONTRACT: cli/list/
 
 ## Job
-`list [--json] [--all]`: every theme in browse order (marked ones
+`list [--json] [--all]`: every theme in browse order (favourites
 first, hidden ones left out; `--all`: `browse_build_all`, kept). Part of the `huewire`
 executable.
 
