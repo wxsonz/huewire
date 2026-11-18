@@ -6,11 +6,13 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "../../core/text/text.h"
 #include "../files/files.h"
+#include "../marks/marks.h"
 #include "../paths/paths.h"
 
 #define STATE_MAX_BYTES 65536
@@ -199,5 +201,20 @@ t_err	state_save(const t_choice *c)
 	err = state_path(&path);
 	if (err != ERR_OK)
 		return (err);
-	return (files_write(path.data, data.data, data.len, &changed));
+	err = files_write(path.data, data.data, data.len, &changed);
+	if (err != ERR_OK)
+		return (err);
+	/* 4. record the saved theme(s) in marks' recent; ignore marks errors */
+	t_marks	*marks;
+
+	marks = malloc(sizeof(*marks));
+	if (marks != NULL)
+	{
+		if (marks_load(marks) == ERR_OK
+			&& marks_seen(marks, c->name[0]) == ERR_OK
+			&& (c->count == 1 || marks_seen(marks, c->name[1]) == ERR_OK))
+			(void)marks_save(marks);
+		free(marks);
+	}
+	return (ERR_OK);
 }
