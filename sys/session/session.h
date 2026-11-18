@@ -23,5 +23,6 @@ t_err	session_preview(const t_session *s, uint32_t i, t_tier upto,
 			t_apply_log *log);
 t_err	session_commit(const t_session *s, uint32_t i, t_apply_log *log);
 t_err	session_cancel(const t_session *s, t_apply_log *log);
+t_err	session_mark(t_session *s, uint32_t i, t_mark_op op);
 
 #endif

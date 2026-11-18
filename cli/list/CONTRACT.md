@@ -1,14 +1,16 @@
 # CONTRACT: cli/list/
 
 ## Job
-`list [--json]`: every theme in browse order. Part of the `huewire`
+`list [--json] [--all]`: every theme in browse order (marked ones
+first, hidden ones left out; `--all`: `browse_build_all`, kept). Part of the `huewire`
 executable.
 
 ## Owns
 - `cli/list/`
 
 ## Publishes (`cli/cli.h`)
-- `cli_list`. Its shapes, output and exit codes: `cli/CONTRACT.md` (B11).
+- `cli_list`. Its shapes, output and exit codes: `cli/CONTRACT.md` (B11);
+  each JSON entry ends with `"mark"`: `fav`, `recent`, `hidden` or `""`.
 
 ## Uses
 - `cli/cli.h` (report.c, choice.c); `sys/browse/`; `core/catalog/`

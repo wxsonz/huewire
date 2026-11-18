@@ -2,16 +2,15 @@
 
 ## Job
 One browse in the window (g-14): every theme in browse order, a preview
-of one up to a tier on each step, then keep it (Enter) or go back to the
-choice the browse started from (Esc). The window calls only this.
+on each step, then keep it (Enter) or go back (Esc); marks. The window
+calls only this.
 
 ## Owns
 - `sys/session/`
 
 ## Publishes (`sys/session/session.h`)
-- `t_session`: `browse` (sys/browse's, built with `accent`), `accent`
-  (the config's), `start` (the saved choice at open; count 0: none),
-  `start_index` (where the list opens).
+- `t_session`: `browse` (built with `accent`, the config's), `accent`,
+  `start` (the saved choice at open; count 0: none), `start_index`.
 - `t_err session_open(t_session *out, t_apply_log *log)`: `config_load`
   (its error line into `log->err`), `browse_build(cfg.accent)`,
   `state_load`. `start_index`: the browse index of `start`'s theme (a
@@ -22,14 +21,18 @@ choice the browse started from (Esc). The window calls only this.
   `recolour_run(upto, ...)`. Nothing saved. i >= count: ERR_BAD_INPUT.
 - `t_err session_commit(s, i, log)`: as preview with TIER_ALL, then
   `state_save` of that one theme: what `huewire set <name>` does.
+- `t_err session_mark(t_session *s, uint32_t i, t_mark_op op)`: entry
+  i's name through `marks_load`, `marks_apply`, `marks_save`; then its
+  `mark` = `marks_of`. The list's order stays until the next open.
 - `t_err session_cancel(s, log)`: `start`'s schemes (a pair: light then
   dark) through `recolour_run(TIER_SETTLED, ...)`: what the previews
-  touched; nothing saved. `start` count 0: ERR_OK, `log->out` gets
-  `nothing saved to go back to`.
+  touched; nothing saved. `start` count 0: ERR_OK, `nothing saved to go
+  back to` in `log->out`.
 
 ## Uses
 - `core/types.h`, `core/scheme/`, `core/text/`; `sys/config/`,
-  `sys/library/`, `sys/browse/`, `sys/recolour/`, `sys/state/`
+  `sys/library/`, `sys/browse/`, `sys/recolour/`, `sys/state/`,
+  `sys/marks/`
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
 - **B1** open with `$HW_THEMES` and a saved "Kanso Ink": `count` > 800,
@@ -42,15 +45,15 @@ choice the browse started from (Esc). The window calls only this.
   lines; then `huewire current` prints the name.
 - **B4** after previews of other themes, cancel writes the start
   choice's live and settled files back byte for byte; a saved pair too.
-- **B5** i out of range: ERR_BAD_INPUT, nothing written; close twice and
-  close of a zeroed session are fine (ASan clean).
+- **B5** i out of range: ERR_BAD_INPUT, nothing written; close twice is fine.
 - **B6** preview at TIER_LIVE over the default targets: median under
   30 ms over 20 themes (skipped under ASan, as sys/recolour's B6).
+- **B7** mark i FAV: `huewire marks` lists it, entry i's mark is FAV;
+  HIDE: HIDDEN, gone at the next open; i out of range: ERR_BAD_INPUT.
 
 ## Rules here
-- sys: the Code Book (14.10, 14.13). It decides nothing the command
-  doesn't: choice to schemes as cli/choice.c does (one theme, the
-  config's accent).
+- sys: the Code Book (14.10, 14.13). Choice to schemes as cli/choice.c
+  does (one theme, the config's accent).
 
 ## Done when
 - `ctest --test-dir build -R '^sys/session/'` and `make check` pass;

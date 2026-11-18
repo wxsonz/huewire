@@ -192,3 +192,12 @@ t_err	session_cancel(const t_session *s, t_apply_log *log)
 	/* 3. recolour live and settled targets back, without saving state */
 	return (recolour_run(TIER_SETTLED, &schemes, log));
 }
+
+/* B7: a mark on entry i, saved. A stub until task 045 builds it (APP-10) */
+t_err	session_mark(t_session *s, uint32_t i, t_mark_op op)
+{
+	(void)s;
+	(void)i;
+	(void)op;
+	return (ERR_NOT_BUILT);
+}

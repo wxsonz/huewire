@@ -44,7 +44,7 @@ t_code	cli_pick_check(const t_pick *pick, const char *command);
 t_code	cli_pick_accent(t_pick *pick);
 t_code	cli_pick_schemes(const t_pick *pick, t_schemes *s);
 
-/* one function per command (cli/, choose/, list/, install/): argv from
+/* one function per command (cli/, choose/, list/, install/, marks/): argv from
 ** the command's own name on */
 t_code	cli_dump(int argc, char *const *argv);
 t_code	cli_apply(int argc, char *const *argv);
@@ -57,6 +57,11 @@ t_code	cli_prev(int argc, char *const *argv);
 t_code	cli_list(int argc, char *const *argv);
 t_code	cli_install(int argc, char *const *argv);
 t_code	cli_uninstall(int argc, char *const *argv);
+t_code	cli_fav(int argc, char *const *argv);
+t_code	cli_unfav(int argc, char *const *argv);
+t_code	cli_hide(int argc, char *const *argv);
+t_code	cli_unhide(int argc, char *const *argv);
+t_code	cli_marks(int argc, char *const *argv);
 
 /* choose/set.c: `set` for a choice already made (next and prev) */
 t_code	cli_set_pick(const t_pick *pick);

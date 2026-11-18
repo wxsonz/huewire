@@ -24,7 +24,12 @@ static const t_command	COMMANDS[] = {
 	{"next", cli_next},
 	{"prev", cli_prev},
 	{"install", cli_install},
-	{"uninstall", cli_uninstall}
+	{"uninstall", cli_uninstall},
+	{"fav", cli_fav},
+	{"unfav", cli_unfav},
+	{"hide", cli_hide},
+	{"unhide", cli_unhide},
+	{"marks", cli_marks}
 };
 
 /* B4: the usage text; it depends on nothing in the session */
@@ -40,11 +45,13 @@ static t_code	usage(void)
 		" [--accent NAME] [--tier live|settled|all]\n");
 	fprintf(stderr, "       huewire revert\n");
 	fprintf(stderr, "       huewire current [--json]\n");
-	fprintf(stderr, "       huewire list [--json]\n");
+	fprintf(stderr, "       huewire list [--json] [--all]\n");
 	fprintf(stderr, "       huewire next\n");
 	fprintf(stderr, "       huewire prev\n");
 	fprintf(stderr, "       huewire install\n");
 	fprintf(stderr, "       huewire uninstall\n");
+	fprintf(stderr, "       huewire fav|unfav|hide|unhide <theme>\n");
+	fprintf(stderr, "       huewire marks [--json]\n");
 	return (CODE_USAGE);
 }
 

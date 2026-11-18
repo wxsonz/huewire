@@ -46,10 +46,10 @@ Differences from the book:
   wallpapers), state (the chosen theme or pair), recolour (every configured target, by tier),
   browse (every theme built and in browse order, a theme's neighbour), record (what
   install changed), install (install and uninstall, per app), session (one browse in
-  the window: preview, keep, go back)
+  the window: preview, keep, go back), marks (favourites, recent, hidden)
 - `cli/`: the command; every user action, `--json` output, exit codes in its contract;
   command folders `cli/choose/` (set, preview, revert, current, next, prev), `cli/list/`,
-  `cli/install/` (install, uninstall)
+  `cli/install/` (install, uninstall), `cli/marks/` (fav, unfav, hide, unhide, marks)
 - `tests/lib/`: test helpers, the gcs reference, `style_check.py`, `sizes`
 - `gui/`: the window, `huewire-window` (g-14): `gui/bridge/` (C++17: Session, ThemeModel,
   main), `gui/qml/` (the QML); a layer-shell drawer, else a plain window

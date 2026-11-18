@@ -112,6 +112,7 @@ hw_tests(core/settings hw_settings)
 hw_tests(sys/record hw_record)
 hw_tests(sys/install hw_install)
 hw_tests(sys/session hw_session)
+hw_tests(sys/marks hw_marks)
 if(WITH_GUI)
 	# a QtTest class (Q_OBJECT) in a .cpp test needs moc
 	set(CMAKE_AUTOMOC ON)

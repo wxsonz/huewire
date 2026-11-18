@@ -204,3 +204,11 @@ void	Session::cancel()
 {
 	m_worker->push({Job::Cancel, 0, false});
 }
+
+/* B5: a mark on row index, on the worker. A stub until task 046 builds it
+** (APP-10) */
+void	Session::mark(int index, const QString &op)
+{
+	(void)index;
+	(void)op;
+}

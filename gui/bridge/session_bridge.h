@@ -28,10 +28,12 @@ public:
 	Q_INVOKABLE void preview(int index, bool settled);
 	Q_INVOKABLE void commit(int index);
 	Q_INVOKABLE void cancel();
+	Q_INVOKABLE void mark(int index, const QString &op);
 
 signals:
 	void statusChanged();
 	void finished(bool ok);
+	void marked(int index);
 
 private:
 	struct Worker;

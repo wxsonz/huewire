@@ -9,11 +9,13 @@ neighbour in it: what `list`, `next`, `prev` and later the window show.
 
 ## Publishes (`sys/browse/browse.h`)
 - `t_entry`: `item` (core/catalog's `t_item`: name, bg, is_dark, tint,
-  hue_deg), `fg`, `ansi[ANSI_COUNT]`.
+  hue_deg), `fg`, `ansi[ANSI_COUNT]`, `mark` (sys/marks' `marks_of`).
 - `t_browse`: `names` (every name, NUL after each; each entry's
   `item.name` points into it), `entry` (`count` of them, in order),
-  `count`, `skipped`. Its memory is malloc'd: `browse_free` it.
-- `t_err browse_build(t_accent accent, t_browse *out)`
+  `count`, `skipped`, `hidden` (left out). Its memory is malloc'd:
+  `browse_free` it.
+- `t_err browse_build(t_accent accent, t_browse *out)`; `browse_build_all`:
+  the same with hidden themes kept (in their catalog place, `hidden` 0).
 - `void browse_free(t_browse *b)`: frees, and zeroes `*b`; a zeroed or
   freed one is fine.
 - `uint32_t browse_find(const t_browse *b, const char *name)`: its index,
@@ -24,7 +26,7 @@ neighbour in it: what `list`, `next`, `prev` and later the window show.
 
 ## Uses
 - `core/types.h`, `core/scheme/`, `core/catalog/`, `core/text/`;
-  `sys/library/` (library_list, library_load)
+  `sys/library/` (library_list, library_load), `sys/marks/` (marks_load)
 
 ## Behaviours (QA tests each one, in a session)
 - **B1** build: every name `library_list` gives, `library_load`ed and
@@ -41,6 +43,10 @@ neighbour in it: what `list`, `next`, `prev` and later the window show.
   last; +1 then -1 is where it began; any step wraps (modulo count).
 - **B5** With `$HW_THEMES` alone: `count + skipped` is the number of
   theme files; dark entries all come before light ones; no name twice.
+- **B6** marks (marks_load; it failing: as no marks): favourites first,
+  in `fav` order, then recent ones (not fav) newest first, then the rest
+  in catalog order; hidden ones left out and counted; a marked name not
+  in the library is skipped. `mark` set on each entry.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13). Text and sizes: the library's caps.

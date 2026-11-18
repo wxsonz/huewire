@@ -21,13 +21,15 @@ public:
 		ForegroundRole,
 		AnsiRole,
 		DarkRole,
-		GroupRole
+		GroupRole,
+		MarkRole
 	};
 
 	explicit ThemeModel(const t_browse *browse, QObject *parent = nullptr);
 	int rowCount(const QModelIndex &parent = QModelIndex()) const override;
 	QVariant data(const QModelIndex &index, int role) const override;
 	QHash<int, QByteArray> roleNames() const override;
+	void markChanged(int row);
 
 private:
 	const t_browse *m_browse;

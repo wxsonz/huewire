@@ -11,13 +11,17 @@ program that opens the window (a layer-shell drawer, else a window).
 ## Publishes (`theme_model.h`, `session_bridge.h`)
 - `ThemeModel(const t_browse *)`: one row per entry, in order. Roles
   (QML names): `name`, `background`, `foreground` (QColor), `ansi` (a
-  list of ANSI_COUNT QColor), `dark` (bool), `group` (`dark`|`light`, a
-  space, `catalog_tint_name(tint)`: the list's section).
+  list of ANSI_COUNT QColor), `dark` (bool), `mark` (`fav`, `recent` or
+  ""), `group` (`favourites` or `recent` by mark, else `dark`|`light`, a
+  space, `catalog_tint_name(tint)`: the list's section). `markChanged(row)`
+  emits dataChanged for `mark` (the group stays until the next open).
 - `Session`: `open()` (session_open; the err line, else `<n> themes`,
   in `status`), `browse()`; properties `startIndex`, `count`, `status`;
   invokables `preview(index, settled)` (TIER_LIVE, or TIER_SETTLED when
-  settled), `commit(index)`, `cancel()`; signals `statusChanged`,
-  `finished(ok)` (after commit or cancel). One worker thread runs every
+  settled), `commit(index)`, `cancel()`, `mark(index, op)` (`fav`,
+  `unfav`, `hide`, `unhide`: session_mark, on the worker); signals
+  `statusChanged`, `finished(ok)` (after commit or cancel), `marked(index)`
+  (main connects it to ThemeModel::markChanged). One worker thread runs every
   call in order; a preview not yet started is replaced by a newer one,
   and commit or cancel drop any waiting preview. `status` = the call's
   first `err` line, else empty. The destructor waits for the worker.
@@ -43,12 +47,13 @@ program that opens the window (a layer-shell drawer, else a window).
   after commit; the state file only after commit.
 - **B3** 50 previews queued fast run fewer than 50 times and the last
   one always runs; the GUI thread is never blocked over 16 ms by a call.
+- **B5** `mark(i, "fav")`: `marked(i)`, row i's `mark` is `fav`, `huewire
+  marks` lists it; `hide`: the row's `mark` is `hidden`.
 - **B4** `huewire-window --check` (offscreen): exit 0, `window: plain`,
   `themes: <n>`; a config that is refused: exit 4, its line.
 
 ## Rules here
-- Convert and forward only: an `if` that decides belongs in sys/ or
-  core/ (APP-3). 14.10's style and 80 columns.
+- Convert and forward only (APP-3); 14.10's style and 80 columns.
 
 ## Done when
 - `ctest --test-dir build -R '^gui/bridge/'` and `make check` pass;

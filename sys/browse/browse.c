@@ -199,3 +199,12 @@ uint32_t	browse_step(const t_browse *b, const char *name, int step)
 		rem += (int64_t)b->count;
 	return ((uint32_t)rem);
 }
+
+/* B6: as browse_build, hidden themes kept. A stub until task 042 builds
+** it (APP-10) */
+t_err	browse_build_all(t_accent accent, t_browse *out)
+{
+	(void)accent;
+	memset(out, 0, sizeof(*out));
+	return (ERR_NOT_BUILT);
+}

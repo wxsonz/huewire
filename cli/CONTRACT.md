@@ -1,8 +1,9 @@
 # CONTRACT: cli/
 
 ## Job
-The command: every user action, with `--json` output (APP-4). Owns
-`cli/` and the executable `huewire`. `install`, `uninstall`: cli/install/.
+The command: every user action, `--json` output (APP-4); the executable
+`huewire`. Folders (each has its contract): choose/, list/, install/
+(install, uninstall), marks/ (fav, unfav, hide, unhide, marks).
 
 ## Publishes: the command
 `<choice>` is `<theme>` or `--light A --dark B`; `--accent NAME` (one of
@@ -19,7 +20,7 @@ the six) else the config's accent (`dump`, `apply`: blue).
   nothing saved, or a theme not listed: the first), then as `set`.
 - `list [--json]`: every theme (`library_list`, each `library_load`ed and
   built), in `catalog_sort` order; one name per line, or one JSON array
-  of `{"name","dark","tint","bg","fg","palette"}` in that key order
+  of `{"name","dark","tint","bg","fg","palette","mark"}` in that order
   (palette: the 16 ansi, `#rrggbb`). A theme that doesn't load is
   skipped; then stderr `huewire: skipped N themes`, still exit 0.
 - apply's and recolour's `out` to stdout, `err` to stderr. Errors: one
@@ -35,14 +36,14 @@ the six) else the config's accent (`dump`, `apply`: blue).
 | 6 | files written, but a reload failed or its tool is missing |
 
 ## Uses
-- `core/scheme/`, `core/text/`; `sys/library/`, `sys/apply/`,
-  `sys/recolour/`, `sys/state/`, `sys/config/`, `sys/browse/` (list order)
+- `core/scheme/`, `core/text/`; `sys/library/`, `sys/apply/`, `sys/recolour/`,
+  `sys/state/`, `sys/config/`, `sys/browse/`, `sys/marks/`
 
 ## Behaviours (QA tests each one, scripts running `$HUEWIRE` in a session)
 - **B1** `--version` exits 0. **B4** No command: usage on stderr, exit 2.
-- **B2** `dump <theme> --accent A` equals `gcs_ref.py scheme` for every
-  theme and accent. **B3** a bad accent, a missing argument, an unknown
-  command: 2; no such theme: 3; `cell-foreground` junk dumps; 2 MiB: 4.
+  **B2** `dump <theme> --accent A` = `gcs_ref.py scheme`, every theme and
+  accent. **B3** a bad accent, missing argument, unknown command: 2; no
+  such theme: 3; `cell-foreground` junk dumps; 2 MiB: 4.
 - **B5** stdout unwritable: one `huewire:` line, exit 5, every command.
 - **B6** `apply --target tmux` (a theme, a pair) prints apply's lines.
 - **B7** apply: an unknown target, a theme and `--light`, half a pair: 2.
@@ -56,5 +57,4 @@ the six) else the config's accent (`dump`, `apply`: blue).
   ones first; plain `list` gives the same names in the same order.
 
 ## Rules, done when
-- `cli/` parses arguments and prints; every decision is in core or sys.
-- `ctest --test-dir build -R '^cli/'` and `make check` pass.
+- It parses and prints (decisions: core, sys); `ctest -R '^cli/'`, `make check` pass.
