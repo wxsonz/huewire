@@ -358,20 +358,27 @@ static t_err	hermes_inputs(t_target_in *in, char *text[HERMES_SKINS_MAX],
 
 /* B9: recolour a running Spotify over DevTools; a failure or no listening
 ** Spotify is not an error */
-static void	spicetify_live(const t_target_in *in, t_apply_log *log)
+static t_err	spicetify_live(const t_target_in *in, t_apply_log *log)
 {
 	char		expr[APPLY_LIVE_JS_CAP];
 	t_text		js;
 	uint32_t	n;
+	t_err		e;
 
 	js = text_init(expr, sizeof(expr));
 	n = 0;
-	if (spicetify_live_js(in, &js) != ERR_OK)
-		return ;
+	e = spicetify_live_js(in, &js);
+	if (e != ERR_OK)
+	{
+		text_putf(&log->err, "huewire: %s: cannot render\n",
+			TARGET_NAMES[TARGET_SPICETIFY]);
+		return (e);
+	}
 	(void)devtools_evaluate(SPICETIFY_DEVTOOLS_PORT, "xpui", expr, &n);
 	if (n > 0)
 		text_putf(&log->out, "recoloured %u Spotify page(s) live\n",
 			(unsigned)n);
+	return (ERR_OK);
 }
 
 /* B10: Plasma's active scheme/style and, when shadows are off, Breeze's
@@ -712,7 +719,7 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 		for (a = 0; a < r.nactions; a++)
 			action_run(&r, a, t, log);
 		if (t == TARGET_SPICETIFY && !log->reload_failed)
-			spicetify_live(&job.in, log);
+			(void)spicetify_live(&job.in, log);
 		if (t == TARGET_KDE && job.cfg.kde_wallpaper)
 			kde_wallpaper(&job.in, log);
 	}
@@ -720,11 +727,23 @@ t_err	apply_run(t_target t, const t_schemes *s, t_apply_log *log)
 	return (e);
 }
 
-/* B12: not built yet (task 060) */
+/* B12: spicetify's DevTools recolour alone; no file written, no action run.
+** Any other target is ERR_BAD_INPUT with nothing done. */
 t_err	apply_live(t_target t, const t_schemes *s, t_apply_log *log)
 {
-	(void)t;
-	(void)s;
-	text_put(&log->err, "huewire: apply_live: not built yet\n");
-	return (ERR_BAD_INPUT);
+	t_job	job;
+	t_err	e;
+
+	assert(t < TARGET_COUNT && "apply_live: not a target");
+	assert(log != NULL && "apply_live: log is NULL");
+	if (t != TARGET_SPICETIFY)
+		return (ERR_BAD_INPUT);
+	/* 1. the config, folders, inputs and buffer */
+	e = job_open(&job, t, s, log);
+	if (e != ERR_OK)
+		return (e);
+	/* 2. build spicetify_live_js and evaluate over DevTools */
+	e = spicetify_live(&job.in, log);
+	job_close(&job);
+	return (e);
 }
