@@ -31,7 +31,7 @@ files, once, recorded; `uninstall`: every recorded app put back.
 | claude | settings: each existing account's `settings.json` `"theme"` = `custom:huewire`, old value recorded; no file or key: `add "theme": "custom:huewire" ... yourself` |
 | nvim | nothing changed: `add colorscheme huewire to init.lua yourself` |
 | hermes | each skin file kept as it is (`record_keep`); sync then rewrites it |
-| spicetify | `spicetify -q config spotify_launch_flags` read, the flag `--remote-debugging-port=9223` added (settings_flag_list), written back; old value, `current_theme`, `color_scheme` recorded. `<data>/applications/spotify.desktop`: yours gets the flag; none: a copy of the first in XDG_DATA_DIRS with it |
+| spicetify | (sys/install/spicetify/CONTRACT.md) launch flags read, the flag `--remote-debugging-port=9223` added (settings_flag_list), written back; old value, `current_theme`, `color_scheme` recorded. `<data>/applications/spotify.desktop`: yours gets the flag; none: a copy of the first in XDG_DATA_DIRS with it |
 | kde | nothing at install (apply saves `kde-previous-*`); uninstall first `plasma-apply-colorscheme` and `plasma-apply-desktoptheme` with them |
 
 ## Uses
