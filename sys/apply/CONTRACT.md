@@ -16,8 +16,7 @@ Owns `sys/apply/`.
   renders the target (`<target>_render`, `cfg`, `pair_side` = kde_side),
   writes each file (`files_write`); if one changed (or `must_act`), runs
   each action.
-- `t_apply_log`: `out` (stdout lines), `err` (one stderr line), the
-  caller's buffers; `reload_failed`.
+- `t_apply_log`: `out` (stdout lines), `err` (one line), `reload_failed`.
 
 ## Uses
 - `core/types.h`, `text/`, `render/`, `<target>/`, `scheme/`; `sys/config/`,
@@ -30,7 +29,8 @@ Owns `sys/apply/`.
 - **B2** A second run with the same schemes (or no file rendered): `out`
   is `up to date`, nothing done. **B3** Some changed: `wrote` those only.
 - **B4** An action that fails (exit not 0): the next ones still run;
-  `err` names it (`huewire: tmux: <args> failed (exit N)`),
+  one `err` line, the first failure's (`huewire: tmux: <args> failed (exit
+  N)`; or `timed out`, `could not be recorded`, `could not be started`),
   `reload_failed` true, ERR_OK. A missing tool: `huewire: <tool> not
   found; <target> not reloaded`, `reload_failed` true. (Tested with
   HUEWIRE_RECORD unset, PATH holding only a fake `tmux`.)

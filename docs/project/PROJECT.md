@@ -139,26 +139,7 @@ each one (WORK-4). The board itself is printed: `team/bin/board`
 ## Test gaps (TEAM-22)
 Behaviours a fixer found with no test. Each goes on QA's next card for
 its folder, then off this list. (Also QA's own "missing test" notes.)
-- sys/paths: HOME with a trailing `/`, and HOME=`/`, for the defaults
-- core/theme: `palette = 1 = #ffffff` (spaces round the inner `=`); a
-  0x1f trimmed at either end
-- sys/library: a file of exactly 1 MiB loads; a name of NAME_MAX_LEN
-  bytes or more is ERR_BAD_INPUT (B3)
-- sys/files: B4 a link whose target holds the data (B1 holds); B3 modes under umask 077; *changed false after an error
-- core/render: B3 render_action while a file is open is ERR_BAD_INPUT
-- sys/files: a path that is (or links to) a FIFO would block the compare (open without O_NONBLOCK); too-long path is ERR_BAD_INPUT (contract silent)
-- core/render: B3 render_file_end closes after a full buffer; render_init cap 0 is ERR_NO_SPACE
-- cli: B5 for apply (stdout to /dev/full)
-- core/tmux: B4 a dir[BASE_CONFIG] too long for PATH_MAX_LEN is ERR_BAD_INPUT, out unchanged (contract silent)
-- sys/apply: err for a record that can't be appended says 'failed (exit 0)'; several failing actions give several err lines (B4 says one); timeout path (ERR_IO, 137) untested
-- cli: exit 6 (reload failed) and exit 5 (apply_run error) untested
-- sys/config: no err line when the config folder can't be found or its path overflows; a relative HOME is used as is (sys/paths treats it as unset)
-- core/toml: a string or key over 4095 bytes is ERR_BAD_INPUT (untested); repeated [table] headers and leading-zero integers are accepted (untested)
-- core/toml: B1 the parent of an array element inside an inline table
-- sys/apply: kde_side light from config.toml picks a pair's light side for mako/fuzzel (untested); a non-default accent in config.toml for a non-claude target (untested)
-- core/nvimdata/gen: a non-object override or group entry stops gen.py
-  with a message (checked by hand by QA, untested; B4's bad() sets only strings)
-- core/nvimdata: nothing checks that tables.c's header names the real
-  generator path (B2 compares gen output with the committed file only)
-- core/config: a single-bracket [hermes_skins] table is read as a skin
-  element (B2 says other table headers are ignored; gcs would fail)
+- (2026-11-18: tasks 051-057 closed every gap listed here before; their
+  code fixes: sys/files refuses a FIFO, sys/config treats a relative HOME
+  as unset, sys/apply names the real cause of a failed action, core/config
+  ignores a single-bracket [hermes_skins], sys/library refuses long names). None open.
