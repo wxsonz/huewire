@@ -17,6 +17,9 @@ static const t_role			SLOT_ROLE[SLOT_COUNT] = {
 	ROLE_BG, ROLE_FG, ROLE_CURSOR, ROLE_CURSOR_TEXT,
 	ROLE_SEL_BG, ROLE_SEL_FG};
 
+/* last line of huewire.conf: a scroll step reloads, with no toast each time */
+# define GHOSTTY_NO_TOAST "app-notifications = no-config-reload\n"
+
 /* the reload: Ghostty's own D-Bus action, argument for argument */
 static const char *const	RELOAD_ARGV[] = {
 	"gdbus", "call", "--session", "--dest", "com.mitchellh.ghostty",
@@ -38,12 +41,11 @@ static t_err	ghostty_path(char *dst, const char *config, const char *name)
 	return (ERR_OK);
 }
 
-/* the header, then the palette and the six roles of one scheme */
-static void	ghostty_put_scheme(t_text *t, const t_scheme *s)
+/* the palette and the six roles of one scheme, after the header */
+static void	ghostty_put_colours(t_text *t, const t_scheme *s)
 {
 	uint32_t	i;
 
-	text_put(t, GHOSTTY_HEADER);
 	/* 1. palette = N=#rrggbb for N 0-15 */
 	for (i = 0; i < ANSI_COUNT; i++)
 	{
@@ -61,22 +63,35 @@ static void	ghostty_put_scheme(t_text *t, const t_scheme *s)
 	}
 }
 
-/* one theme file: its path, then the lines of its scheme */
+/* one theme file of a pair: its path, the header, the 22 colour lines */
 static void	ghostty_put_theme(t_render *out, const char *path,
 	const t_scheme *s)
 {
 	render_file_begin(out, path);
-	ghostty_put_scheme(&out->text, s);
+	text_put(&out->text, GHOSTTY_HEADER);
+	ghostty_put_colours(&out->text, s);
 	render_file_end(out);
 }
 
-/* huewire.conf of a pair: the header, then the theme line */
+/* huewire.conf of one scheme: the header, the colours, the toast line */
+static void	ghostty_put_single_conf(t_render *out, const char *conf,
+	const t_scheme *s)
+{
+	render_file_begin(out, conf);
+	text_put(&out->text, GHOSTTY_HEADER);
+	ghostty_put_colours(&out->text, s);
+	text_put(&out->text, GHOSTTY_NO_TOAST);
+	render_file_end(out);
+}
+
+/* huewire.conf of a pair: the header, the theme line, the toast line */
 static void	ghostty_put_pair_conf(t_render *out, const char *conf,
 	const char *light, const char *dark)
 {
 	render_file_begin(out, conf);
 	text_put(&out->text, GHOSTTY_HEADER);
 	text_putf(&out->text, "theme = light:%s,dark:%s\n", light, dark);
+	text_put(&out->text, GHOSTTY_NO_TOAST);
 	render_file_end(out);
 }
 
@@ -109,7 +124,7 @@ t_err	ghostty_render(const t_target_in *in, t_render *out)
 	}
 	/* 3. the files: one theme, or a pair and its include file */
 	if (ss->count == 1)
-		ghostty_put_theme(out, conf, &ss->scheme[0]);
+		ghostty_put_single_conf(out, conf, &ss->scheme[0]);
 	else
 	{
 		ghostty_put_theme(out, light, &ss->scheme[0]);

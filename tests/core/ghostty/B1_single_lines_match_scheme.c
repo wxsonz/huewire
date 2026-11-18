@@ -1,6 +1,7 @@
-/* B1: one scheme: huewire.conf is the header and the 22 lines of the
-** built scheme, for every theme in $HW_THEMES and every accent; ghostty
-** +validate-config passes on what is written (when ghostty is there). */
+/* B1: one scheme: huewire.conf is the header, the 22 lines of the built
+** scheme and the no-reload-toast line, for every theme in $HW_THEMES and
+** every accent; ghostty +validate-config passes on what is written (when
+** ghostty is there). */
 #include "ghostty_test.h"
 
 static char	g_buf[HWG_BUF];
@@ -37,7 +38,7 @@ static void	check_one(const t_hwg_themes *t, int i, t_accent a,
 	}
 	HW_CHECK(r.err == ERR_OK, "B1: out->err is ERR_OK");
 	HW_CHECK(r.nfiles == 1, "B1: one scheme writes exactly one file");
-	len = hwg_theme_text(want, sizeof(want), &s);
+	len = hwg_single_conf(want, sizeof(want), &s);
 	hwg_path(path, sizeof(path), config, "huewire.conf");
 	HW_CHECK(hwg_file_is(&r, 0, path, want, len, label), label);
 	r2 = render_init(g_buf2, sizeof(g_buf2));

@@ -1,7 +1,7 @@
 /* B1: a pair: huewire-light and huewire-dark hold the header and the 22
-** lines of their built scheme, huewire.conf the header and the theme line,
-** for 120 pairs from $HW_THEMES; ghostty +validate-config passes on every
-** file written (when ghostty is there). */
+** lines of their built scheme, huewire.conf the header, the theme line and
+** the toast line, for 120 pairs from $HW_THEMES; ghostty +validate-config
+** passes on every file written (when ghostty is there). */
 #include "ghostty_test.h"
 
 #define PAIRS 120
