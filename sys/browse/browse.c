@@ -19,6 +19,15 @@ typedef struct s_detail
 	t_rgb		ansi[ANSI_COUNT];
 }	t_detail;
 
+/* catalog-ordered entries while browse order (fav, recent, catalog) is built */
+typedef struct s_cat_list
+{
+	const t_entry	*entry;
+	uint32_t		count;
+	bool			*placed;
+	bool			keep_hidden;
+}	t_cat_list;
+
 /* B1: load name and build its scheme into item and detail; false when it
 ** doesn't load or build (B1 skips and counts it) */
 static bool	entry_add(t_item *item, t_detail *detail, const char *name,
@@ -66,10 +75,10 @@ static const t_detail	*detail_find(const t_detail *details, uint32_t count,
 	return (NULL);
 }
 
-/* pack sorted items and their details into a freshly allocated entry array;
-** NULL when malloc fails */
+/* pack sorted items, their details and marks into a freshly allocated
+** entry array; NULL when malloc fails */
 static t_entry	*entries_place(const t_item *items, const t_detail *details,
-	uint32_t count)
+	uint32_t count, const t_marks *marks)
 {
 	t_entry			*entry;
 	uint32_t		i;
@@ -84,11 +93,116 @@ static t_entry	*entries_place(const t_item *items, const t_detail *details,
 		entry[i].item = items[i];
 		entry[i].fg = d->fg;
 		memcpy(entry[i].ansi, d->ansi, sizeof(entry[i].ansi));
+		entry[i].mark = marks_of(marks, items[i].name);
 	}
 	return (entry);
 }
 
-t_err	browse_build(t_accent accent, t_browse *out)
+static uint32_t	hidden_count(const t_entry *entry, uint32_t count)
+{
+	uint32_t	n;
+	uint32_t	i;
+
+	n = 0;
+	for (i = 0; i < count; i++)
+	{
+		if (entry[i].mark == MARK_HIDDEN)
+			n++;
+	}
+	return (n);
+}
+
+/* index of unplaced catalog entry matching name and mark, or cat->count */
+static uint32_t	cat_find(const t_cat_list *cat, const char *name, t_mark mark)
+{
+	uint32_t	i;
+
+	for (i = 0; i < cat->count; i++)
+	{
+		if (cat->placed[i] || cat->entry[i].mark != mark)
+			continue ;
+		if (strcmp(cat->entry[i].item.name, name) == 0)
+			return (i);
+	}
+	return (cat->count);
+}
+
+/* B6: fill out->entry in order: fav, recent (newest first), then catalog */
+static void	place_ordered(t_browse *out, t_cat_list *cat, const t_marks *marks)
+{
+	uint32_t	i;
+	uint32_t	idx;
+
+	/* 1. favourites in fav order */
+	for (i = 0; i < marks->nfav; i++)
+	{
+		idx = cat_find(cat, marks->fav[i], MARK_FAV);
+		if (idx < cat->count)
+		{
+			out->entry[out->count] = cat->entry[idx];
+			out->count++;
+			cat->placed[idx] = true;
+		}
+	}
+	/* 2. recent ones (not fav, not hidden) newest first */
+	for (i = 0; i < marks->nrecent; i++)
+	{
+		idx = cat_find(cat, marks->recent[i], MARK_RECENT);
+		if (idx < cat->count)
+		{
+			out->entry[out->count] = cat->entry[idx];
+			out->count++;
+			cat->placed[idx] = true;
+		}
+	}
+	/* 3. the rest in catalog order (hidden left out unless keep_hidden) */
+	for (i = 0; i < cat->count; i++)
+	{
+		if (cat->placed[i])
+			continue ;
+		if (!cat->keep_hidden && cat->entry[i].mark == MARK_HIDDEN)
+			continue ;
+		out->entry[out->count] = cat->entry[i];
+		out->count++;
+	}
+}
+
+/* allocate out->entry and reorder cat into browse order (or all if kept) */
+static t_err	entries_order(t_browse *out, t_cat_list *cat,
+	const t_marks *marks)
+{
+	uint32_t	hidden;
+	uint32_t	keep;
+
+	/* 1. count hidden entries; return early if none remain */
+	hidden = 0;
+	if (!cat->keep_hidden)
+		hidden = hidden_count(cat->entry, cat->count);
+	out->hidden = hidden;
+	keep = cat->count - hidden;
+	if (keep == 0)
+		return (ERR_OK);
+	/* 2. allocate placement flags and final entry array */
+	cat->placed = calloc(cat->count, sizeof(*cat->placed));
+	out->entry = malloc((size_t)keep * sizeof(*out->entry));
+	if (cat->placed == NULL || out->entry == NULL)
+	{
+		free(cat->placed);
+		cat->placed = NULL;
+		free(out->entry);
+		out->entry = NULL;
+		return (ERR_NO_SPACE);
+	}
+	/* 3. fill out->entry in browse order */
+	out->count = 0;
+	place_ordered(out, cat, marks);
+	assert(out->count == keep && "browse: entry count mismatch");
+	free(cat->placed);
+	cat->placed = NULL;
+	return (ERR_OK);
+}
+
+static t_err	build_list(t_accent accent, bool keep_hidden, t_browse *out)
 {
 	char		*names_buf;
 	uint32_t	n;
@@ -144,23 +258,59 @@ t_err	browse_build(t_accent accent, t_browse *out)
 		out->skipped = skipped;
 		return (ERR_OK);
 	}
-	/* 3. sort items in browse order, then pack each entry with its details */
-	t_entry		*entry;
+	/* 3. sort in catalog order, load marks (failure: as none) and place */
+	t_marks		*marks;
+	t_entry		*cat_entry;
 
 	catalog_sort(items, count);
-	entry = entries_place(items, details, count);
-	free(items);
-	free(details);
-	if (entry == NULL)
+	marks = malloc(sizeof(*marks));
+	if (marks == NULL)
 	{
+		free(items);
+		free(details);
 		free(names_buf);
 		return (ERR_NO_SPACE);
 	}
-	out->names = names_buf;
-	out->entry = entry;
-	out->count = count;
+	if (marks_load(marks) != ERR_OK)
+		memset(marks, 0, sizeof(*marks));
+	cat_entry = entries_place(items, details, count, marks);
+	free(items);
+	free(details);
+	if (cat_entry == NULL)
+	{
+		free(marks);
+		free(names_buf);
+		return (ERR_NO_SPACE);
+	}
+	/* 4. reorder by marks (fav, recent, catalog) and leave hidden out */
+	t_cat_list	cat;
+
+	cat.entry = cat_entry;
+	cat.count = count;
+	cat.placed = NULL;
+	cat.keep_hidden = keep_hidden;
+	err = entries_order(out, &cat, marks);
+	free(cat_entry);
+	free(marks);
+	if (err != ERR_OK)
+	{
+		free(names_buf);
+		memset(out, 0, sizeof(*out));
+		return (err);
+	}
 	out->skipped = skipped;
+	if (out->count == 0)
+	{
+		free(names_buf);
+		return (ERR_OK);
+	}
+	out->names = names_buf;
 	return (ERR_OK);
+}
+
+t_err	browse_build(t_accent accent, t_browse *out)
+{
+	return (build_list(accent, false, out));
 }
 
 void	browse_free(t_browse *b)
@@ -200,11 +350,8 @@ uint32_t	browse_step(const t_browse *b, const char *name, int step)
 	return ((uint32_t)rem);
 }
 
-/* B6: as browse_build, hidden themes kept. A stub until task 042 builds
-** it (APP-10) */
+/* B6: as browse_build, hidden themes kept in their catalog place */
 t_err	browse_build_all(t_accent accent, t_browse *out)
 {
-	(void)accent;
-	memset(out, 0, sizeof(*out));
-	return (ERR_NOT_BUILT);
+	return (build_list(accent, true, out));
 }
