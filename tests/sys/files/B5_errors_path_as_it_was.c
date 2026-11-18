@@ -113,6 +113,53 @@ static void	folder_locked(void)
 	chmod(dir, 0755);
 }
 
+/* contract silent on path length limit: PATH_MAX_LEN (and paths whose
+** temp file overflows PATH_MAX_LEN) are ERR_BAD_INPUT, *changed false */
+static void	too_long(void)
+{
+	char	path[PATH_MAX_LEN + 16];
+	size_t	base;
+	int		entries;
+
+	entries = ft_entries(g_ft_dir);
+	base = (size_t)snprintf(path, sizeof(path), "%s/", g_ft_dir);
+	memset(path + base, 'a', PATH_MAX_LEN - base);
+	path[PATH_MAX_LEN] = '\0';
+	ft_write("a path of PATH_MAX_LEN bytes", path, "x\n", 2,
+		ERR_BAD_INPUT, false);
+	path[PATH_MAX_LEN - 1] = '\0';
+	ft_write("a path whose tmp name overflows PATH_MAX_LEN", path, "x\n", 2,
+		ERR_BAD_INPUT, false);
+	HW_CHECK(ft_entries(g_ft_dir) == entries,
+		"too-long path: something was made in the folder");
+}
+
+/* contract silent on FIFOs: a FIFO or a link to one never blocks (checked
+** with a 2s timeout) and is ERR_BAD_INPUT, leaving both untouched */
+static void	fifo_cases(void)
+{
+	char		fifo[FT_PATH];
+	char		link[FT_PATH];
+	struct stat	st;
+
+	ft_in(fifo, sizeof(fifo), "pipe.fifo");
+	if (mkfifo(fifo, 0644) != 0)
+		ft_die("mkfifo", fifo);
+	ft_in(link, sizeof(link), "pipe.link");
+	if (symlink(fifo, link) != 0)
+		ft_die("symlink", link);
+	alarm(2);
+	ft_write("a FIFO", fifo, "x\n", 2, ERR_BAD_INPUT, false);
+	ft_write("a link to a FIFO", link, "x\n", 2, ERR_BAD_INPUT, false);
+	alarm(0);
+	HW_CHECK(lstat(fifo, &st) == 0 && S_ISFIFO(st.st_mode),
+		"a FIFO: the FIFO is no longer a FIFO");
+	HW_CHECK(lstat(link, &st) == 0 && S_ISLNK(st.st_mode),
+		"a link to a FIFO: the link was replaced");
+	HW_CHECK(ft_tmps(g_ft_dir) == 0,
+		"a FIFO: a temporary file is left");
+}
+
 int	main(void)
 {
 	char	path[FT_PATH];
@@ -129,6 +176,8 @@ int	main(void)
 	relative("");
 	if (chdir(g_ft_dir) != 0)
 		ft_die("chdir", g_ft_dir);
+	too_long();
+	fifo_cases();
 	/* a parent that can't be made: it goes through a regular file */
 	ft_in(path, sizeof(path), "plain");
 	ft_put(path, "in the way\n", 11, 0644);

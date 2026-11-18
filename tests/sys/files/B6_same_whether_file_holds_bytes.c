@@ -189,6 +189,45 @@ static void	unreadable(void)
 	HW_CHECK(chmod(path, 0644) == 0 && ft_holds(path, "x\n", 2), msg);
 }
 
+/* contract silent on path length limit: PATH_MAX_LEN or longer is
+** ERR_BAD_INPUT, *same is false */
+static void	too_long(void)
+{
+	char	path[PATH_MAX_LEN + 16];
+	size_t	base;
+
+	base = (size_t)snprintf(path, sizeof(path), "%s/", g_ft_dir);
+	memset(path + base, 'a', PATH_MAX_LEN - base);
+	path[PATH_MAX_LEN] = '\0';
+	check("a path of PATH_MAX_LEN bytes", path, "x\n", 2,
+		ERR_BAD_INPUT, false);
+}
+
+/* contract silent on FIFOs: a FIFO or a link to one never blocks (checked
+** with a 2s timeout) and is ERR_BAD_INPUT, *same is false */
+static void	fifo_cases(void)
+{
+	char		fifo[FT_PATH];
+	char		link[FT_PATH];
+	struct stat	st;
+
+	ft_in(fifo, sizeof(fifo), "pipe.fifo");
+	if (mkfifo(fifo, 0644) != 0)
+		ft_die("mkfifo", fifo);
+	ft_in(link, sizeof(link), "pipe.link");
+	if (symlink(fifo, link) != 0)
+		ft_die("symlink", link);
+	alarm(2);
+	check("a FIFO", fifo, "x\n", 2, ERR_BAD_INPUT, false);
+	check("a FIFO, empty bytes", fifo, "", 0, ERR_BAD_INPUT, false);
+	check("a link to a FIFO", link, "x\n", 2, ERR_BAD_INPUT, false);
+	alarm(0);
+	HW_CHECK(lstat(fifo, &st) == 0 && S_ISFIFO(st.st_mode),
+		"a FIFO: the FIFO changed");
+	HW_CHECK(lstat(link, &st) == 0 && S_ISLNK(st.st_mode),
+		"a link to a FIFO: the link changed");
+}
+
 int	main(void)
 {
 	static const char	nul[] = "a\0b\0\0c\n";
@@ -210,6 +249,8 @@ int	main(void)
 	folder();
 	links();
 	relative();
+	too_long();
+	fifo_cases();
 	unreadable();
 	return (hw_done());
 }

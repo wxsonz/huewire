@@ -21,8 +21,9 @@ static int	is_file(const char *path, mode_t mode)
 		&& (st.st_mode & 07777) == mode);
 }
 
-/* parents a/b/c missing: each made 0755, the file 0644 */
-static void	new_parents(const char *what, const char *top)
+/* parents a/b/c missing: each made dmode, the file fmode */
+static void	new_parents(const char *what, const char *top, mode_t dmode,
+	mode_t fmode)
 {
 	char	path[FT_PATH];
 	char	dir[FT_PATH];
@@ -33,20 +34,21 @@ static void	new_parents(const char *what, const char *top)
 	if (!ft_write(what, path, "x\n", 2, ERR_OK, true))
 		return ;
 	HW_CHECK(ft_holds(path, "x\n", 2), "the file does not hold the bytes");
-	snprintf(msg, sizeof(msg), "%s: %s is not a folder of mode 0755", what,
-		dir);
-	HW_CHECK(is_dir(dir, 0755), msg);
+	snprintf(msg, sizeof(msg), "%s: %s is not a folder of mode %04o", what,
+		dir, (unsigned)dmode);
+	HW_CHECK(is_dir(dir, dmode), msg);
 	ft_join(path, sizeof(path), dir, "b");
-	snprintf(msg, sizeof(msg), "%s: %s is not a folder of mode 0755", what,
-		path);
-	HW_CHECK(is_dir(path, 0755), msg);
+	snprintf(msg, sizeof(msg), "%s: %s is not a folder of mode %04o", what,
+		path, (unsigned)dmode);
+	HW_CHECK(is_dir(path, dmode), msg);
 	ft_join(path, sizeof(path), dir, "b/c");
-	snprintf(msg, sizeof(msg), "%s: %s is not a folder of mode 0755", what,
-		path);
-	HW_CHECK(is_dir(path, 0755), msg);
+	snprintf(msg, sizeof(msg), "%s: %s is not a folder of mode %04o", what,
+		path, (unsigned)dmode);
+	HW_CHECK(is_dir(path, dmode), msg);
 	ft_join(path, sizeof(path), dir, "b/c/f.conf");
-	snprintf(msg, sizeof(msg), "%s: the new file is not of mode 0644", what);
-	HW_CHECK(is_file(path, 0644), msg);
+	snprintf(msg, sizeof(msg), "%s: the new file is not of mode %04o",
+		what, (unsigned)fmode);
+	HW_CHECK(is_file(path, fmode), msg);
 	ft_join(path, sizeof(path), dir, "b/c");
 	snprintf(msg, sizeof(msg), "%s: a temporary file is left", what);
 	HW_CHECK(ft_tmps(path) == 0, msg);
@@ -77,10 +79,15 @@ int	main(void)
 	ft_session();
 	/* umask 0: the modes must come from files_write, not be 0777/0666 */
 	umask(0);
-	new_parents("three missing parents, umask 000", "u0");
+	new_parents("three missing parents, umask 000", "u0", 0755, 0644);
 	/* the usual umask */
 	umask(022);
-	new_parents("three missing parents, umask 022", "u22");
+	new_parents("three missing parents, umask 022", "u22", 0755, 0644);
+	/* restrictive umask 077 masks group/other off new folders and files */
+	umask(077);
+	new_parents("three missing parents, umask 077", "u77", 0700, 0600);
+	kept("m644_u77.conf", 0644);
+	kept("m640_u77.conf", 0640);
 	umask(0);
 	/* an existing parent keeps its mode; only the missing one is made */
 	ft_in(dir, sizeof(dir), "keep");

@@ -15,15 +15,29 @@
 
 /* whether path (a link is followed) is a regular file holding exactly the
 ** len bytes of data: files_write (B1) and files_same (B6) both ask this.
-** A missing file, a folder or other bytes are *same false with ERR_OK; a
-** file that can't be read is ERR_IO. Nothing is written. */
+** A missing file, a folder, any other non-FIFO non-regular file, or other
+** bytes are *same false with ERR_OK; a FIFO is ERR_BAD_INPUT; a file that
+** can't be read is ERR_IO. Nothing is written. */
 static t_err	path_compare(const char *path, const char *data, size_t len,
 			bool *same)
 {
-	int		fd;
+	struct stat	st;
+	int			fd;
 
 	*same = false;
-	/* 1. open it; O_NONBLOCK so a pipe in the way can't hang us */
+	/* 1. stat first so we never open a non-regular file (a FIFO would
+	** block without O_NONBLOCK); a FIFO is refused */
+	if (stat(path, &st) != 0)
+	{
+		if (errno == ENOENT || errno == ENOTDIR || errno == ELOOP)
+			return (ERR_OK);
+		return (ERR_IO);
+	}
+	if (S_ISFIFO(st.st_mode))
+		return (ERR_BAD_INPUT);
+	if (!S_ISREG(st.st_mode))
+		return (ERR_OK);
+	/* 2. open O_NONBLOCK and fstat in case path changed since stat */
 	fd = open(path, O_RDONLY | O_NONBLOCK);
 	if (fd < 0)
 	{
@@ -31,13 +45,15 @@ static t_err	path_compare(const char *path, const char *data, size_t len,
 			return (ERR_OK);
 		return (ERR_IO);
 	}
-	/* 2. the size must match before any byte is read */
-	struct stat	st;
-
 	if (fstat(fd, &st) != 0)
 	{
 		close(fd);
 		return (ERR_IO);
+	}
+	if (S_ISFIFO(st.st_mode))
+	{
+		close(fd);
+		return (ERR_BAD_INPUT);
 	}
 	*same = S_ISREG(st.st_mode) && (size_t)st.st_size == len;
 	/* 3. compare a chunk at a time */
@@ -103,9 +119,14 @@ t_err	files_write(const char *path, const char *data, size_t len,
 	/* 1. only an absolute path names one file, whatever the cwd is */
 	if (path[0] != '/' || strlen(path) >= PATH_MAX_LEN)
 		return (ERR_BAD_INPUT);
-	/* 2. path already holds exactly data: nothing is written (B1); a file
-	** that can't be read is not "same", so it is replaced */
-	if (path_compare(path, data, len, &same) == ERR_OK && same)
+	/* 2. path already holds exactly data: nothing is written (B1); a FIFO
+	** is refused; a file that can't be read is replaced */
+	t_err		err;
+
+	err = path_compare(path, data, len, &same);
+	if (err == ERR_BAD_INPUT)
+		return (ERR_BAD_INPUT);
+	if (err == ERR_OK && same)
 		return (ERR_OK);
 	/* 3. the temporary file (.<name>.huewire-tmp) goes beside path */
 	int		n;
@@ -168,8 +189,8 @@ t_err	files_same(const char *path, const char *data, size_t len,
 			bool *same)
 {
 	*same = false;
-	/* 1. only an absolute path names one file, whatever the cwd is */
-	if (path[0] != '/')
+	/* 1. only an absolute path within PATH_MAX_LEN names one file */
+	if (path[0] != '/' || strlen(path) >= PATH_MAX_LEN)
 		return (ERR_BAD_INPUT);
 	/* 2. the one comparison files_write uses too (B6) */
 	return (path_compare(path, data, len, same));

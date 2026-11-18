@@ -133,7 +133,8 @@ static inline int	ft_entries(const char *dir)
 }
 
 /* files_write(path, data, len) gives want_err (and *changed == want_changed
-** when want_err is ERR_OK); returns 1 when both are as wanted */
+** when want_err is ERR_OK, or false after an error); returns 1 when both
+** are as wanted */
 static inline int	ft_write(const char *what, const char *path,
 	const char *data, size_t len, t_err want_err, bool want_changed)
 {
@@ -141,6 +142,8 @@ static inline int	ft_write(const char *what, const char *path,
 	bool	changed;
 	t_err	err;
 
+	if (want_err != ERR_OK)
+		want_changed = false;
 	changed = !want_changed;
 	err = files_write(path, data, len, &changed);
 	snprintf(msg, sizeof(msg), "%s: files_write(\"%s\") got %s, want %s",
@@ -148,8 +151,6 @@ static inline int	ft_write(const char *what, const char *path,
 	HW_CHECK(err == want_err, msg);
 	if (err != want_err)
 		return (0);
-	if (want_err != ERR_OK)
-		return (1);
 	snprintf(msg, sizeof(msg), "%s: *changed is %s, want %s", what,
 		changed ? "true" : "false", want_changed ? "true" : "false");
 	HW_CHECK(changed == want_changed, msg);
