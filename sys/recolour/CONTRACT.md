@@ -19,7 +19,8 @@ tier: the live ones on each scroll step, all of them on `set`.
   carried over (the first err line kept). Returns the first error.
 
 ## Uses
-- `core/types.h`; `core/text/`; `sys/config/`; `sys/apply/`
+- `core/types.h`; `core/text/`; `core/scheme/` (scheme_json); `sys/config/`;
+  `sys/apply/`; `sys/paths/`, `sys/files/`
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
 - **B1** Config `targets = ["tmux", "yazi"]`: TIER_ALL applies both
@@ -35,6 +36,10 @@ tier: the live ones on each scroll step, all of them on `set`.
 - **B5** The config refused: its error and line, nothing applied.
 - **B6** TIER_LIVE over the default targets, for one theme, takes under
   30 ms (measured over 20 themes, median; the g-11 goal).
+- **B7** Every run, any tier, after the targets: `<cache>/huewire/
+  scheme.json` = `scheme_json(s)` (gcs's format, for apps that follow
+  huewire: audio-hud), via `files_write`; written even when a target
+  failed; a write error is the run's error only if no other came first.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13). No target-specific code here: that

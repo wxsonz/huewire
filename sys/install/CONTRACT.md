@@ -46,12 +46,12 @@ files, once, recorded; `uninstall`: every recorded app put back.
   app, every file's bytes unchanged.
 - **B3** install then uninstall = before, byte for byte, every app (files
   that didn't exist gone, no final newline and CRLF kept).
-- **B4** an edit after install stays at uninstall, only huewire's lines
-  go. uninstall twice = once, no record: ERR_OK.
+- **B4** an edit after install stays, only huewire's lines go; twice = once.
 - **B5** Outside tools only through sys/exec (spicetify, plasma-apply-*);
   a missing tool: an `err` line, the other apps still done.
 - **B6** uninstall deletes what sys/apply writes for the app (single and
-  pair names; kde both slots) and then-empty folders named `huewire*`.
+  pair names; kde both slots), `<cache>/huewire/scheme.json` once no
+  record is left, and then-empty folders named `huewire*`.
 - **B7** install records (`dir`) each folder above a path `apply_paths`
   gives that is missing, up to an XDG base or HOME (not them); uninstall
   removes each that is then empty, deepest first; a full one stays.
