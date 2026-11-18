@@ -116,6 +116,106 @@ static inline void	it_desktop_path(char *buf, size_t cap)
 		getenv("XDG_DATA_HOME"));
 }
 
+/* sets a key in the fake spicetify's stored config (<session>/spice/<key>) */
+static inline void	it_spice_set(const char *key, const char *val)
+{
+	char	path[PATH_MAX_LEN];
+	char	line[1024];
+
+	snprintf(path, sizeof(path), "%s/spice/%s", g_hw_session, key);
+	snprintf(line, sizeof(line), "%s\n", val);
+	it_write(path, line, strlen(line));
+}
+
+/* 1 when the fake spicetify's stored key holds want ("" also matches unset) */
+static inline int	it_spice_is(const char *key, const char *want)
+{
+	char	path[PATH_MAX_LEN];
+	char	*got;
+	size_t	len;
+	int		ok;
+
+	snprintf(path, sizeof(path), "%s/spice/%s", g_hw_session, key);
+	got = at_read(path, &len);
+	if (got == NULL)
+		return (want[0] == '\0');
+	got[strcspn(got, "\r\n")] = '\0';
+	ok = strcmp(got, want) == 0;
+	if (!ok)
+		fprintf(stderr, "spice %s: got '%s', want '%s'\n", key, got, want);
+	free(got);
+	return (ok);
+}
+
+/* writes a fake spicetify in <session>/bin behaving as real spicetify:
+** drops a --value before `--`, prints nothing with `-q`, stores keys in
+** <session>/spice/<key>; logs "<prefix>$*" to ran; sets PATH, unsets record */
+static inline void	it_fake_spicetify(const char *prefix, const char *ran)
+{
+	char	bin[PATH_MAX_LEN];
+	char	state[PATH_MAX_LEN];
+	char	script[PATH_MAX_LEN + 16];
+	FILE	*f;
+
+	snprintf(bin, sizeof(bin), "%s/bin", g_hw_session);
+	snprintf(state, sizeof(state), "%s/spice", g_hw_session);
+	mkdir(bin, 0755);
+	mkdir(state, 0755);
+	snprintf(script, sizeof(script), "%s/spicetify", bin);
+	f = fopen(script, "w");
+	if (f == NULL)
+		hw_skip("test setup: could not write fake spicetify");
+	fprintf(f, "#!/bin/sh\n"
+		"printf '%%s%%s\\n' '%s' \"$*\" >> '%s'\n"
+		"if [ -s '%s/.first_run' ]; then\n"
+		"  : > '%s/.first_run'\n"
+		"  printf '\\033[0;31merror\\033[0m Could not detect \"prefs\"\\n'\n"
+		"  printf '\\033[0;32msuccess\\033[0m Default config-xpui.ini\\n'\n"
+		"  exit 0\n"
+		"fi\n"
+		"quiet=0\n"
+		"while [ $# -gt 0 ]; do\n"
+		"  case \"$1\" in\n"
+		"    -q) quiet=1; shift ;;\n"
+		"    -n) shift ;;\n"
+		"    config) shift; break ;;\n"
+		"    *) shift ;;\n"
+		"  esac\n"
+		"done\n"
+		"after=0; key=''; saw_pair=0; dropped=0\n"
+		"while [ $# -gt 0 ]; do\n"
+		"  w=$1; shift\n"
+		"  if [ \"$after\" -eq 0 ] && [ \"$w\" = '--' ]; then\n"
+		"    after=1; continue\n"
+		"  fi\n"
+		"  if [ \"$after\" -eq 0 ]; then\n"
+		"    case \"$w\" in\n"
+		"      -q) quiet=1; continue ;;\n"
+		"      -n) continue ;;\n"
+		"      --*) dropped=1; continue ;;\n"
+		"    esac\n"
+		"  fi\n"
+		"  if [ -z \"$key\" ]; then key=$w\n"
+		"  else printf '%%s\\n' \"$w\" > '%s'\"/$key\"; key=''; saw_pair=1\n"
+		"  fi\n"
+		"done\n"
+		"if [ -n \"$key\" ] && [ \"$saw_pair\" -eq 0 ] && [ \"$dropped\" -eq 0 ]; then\n"
+		"  if [ \"$quiet\" -eq 0 ]; then\n"
+		"    val=''\n"
+		"    if [ -f '%s'\"/$key\" ]; then\n"
+		"      IFS= read -r val < '%s'\"/$key\" || true\n"
+		"    fi\n"
+		"    printf '%%s\\n' \"$val\"\n"
+		"  fi\n"
+		"fi\n"
+		"exit 0\n",
+		prefix, ran, state, state, state, state, state);
+	fclose(f);
+	chmod(script, 0755);
+	setenv("PATH", bin, 1);
+	unsetenv("HUEWIRE_RECORD");
+}
+
 /* config.toml for the five apps of task 029 with hermes home $HOME/hh */
 static inline void	it_write_config5(void)
 {

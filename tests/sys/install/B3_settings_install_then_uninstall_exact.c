@@ -13,31 +13,30 @@
 ** each logs "<tool> <args>" to ran; PATH is only them, no record */
 static void	fake_tools(char *ran, size_t cap)
 {
-	static const char *const	tool[3] = {"spicetify",
-		"plasma-apply-colorscheme", "plasma-apply-desktoptheme"};
+	static const char *const	tool[2] = {"plasma-apply-colorscheme",
+		"plasma-apply-desktoptheme"};
 	char						script[PATH_MAX_LEN + 64];
 	char						bin[PATH_MAX_LEN];
 	FILE						*f;
 	int							i;
 
-	snprintf(bin, sizeof(bin), "%s/bin", g_hw_session);
-	mkdir(bin, 0755);
 	snprintf(ran, cap, "%s/tools-ran", g_hw_session);
-	for (i = 0; i < 3; i++)
+	it_fake_spicetify("spicetify ", ran);
+	it_spice_set("spotify_launch_flags", "--a|--b");
+	it_spice_set("current_theme", "Sleek");
+	it_spice_set("color_scheme", "Dracula");
+	snprintf(bin, sizeof(bin), "%s/bin", g_hw_session);
+	for (i = 0; i < 2; i++)
 	{
 		snprintf(script, sizeof(script), "%s/%s", bin, tool[i]);
 		f = fopen(script, "w");
 		if (f == NULL)
 			hw_skip("test setup: could not write the fake tool");
-		fprintf(f, "#!/bin/sh\nprintf '%%s\\n' \"%s $*\" >> '%s'\n"
-			"case \"$3\" in spotify_launch_flags) echo '--a|--b';;\n"
-			"current_theme) echo Sleek;; color_scheme) echo Dracula;; esac\n",
+		fprintf(f, "#!/bin/sh\nprintf '%%s\\n' \"%s $*\" >> '%s'\n",
 			tool[i], ran);
 		fclose(f);
 		chmod(script, 0755);
 	}
-	setenv("PATH", bin, 1);
-	unsetenv("HUEWIRE_RECORD");
 }
 
 static void	test_existing_files(void)
@@ -75,9 +74,21 @@ static void	test_existing_files(void)
 	at_log_init(&tl);
 	HW_CHECK(install_run(&tl.log) == ERR_OK, "install failed");
 	log = at_read(ran, &len);
-	HW_CHECK(it_has(log, "spicetify -q config spotify_launch_flags --a|--b|"
-			"--remote-debugging-port=9223\n"), "spicetify flags not added");
+	HW_CHECK(it_has(log, "spicetify -q -n config -- spotify_launch_flags "
+			"--a|--b|--remote-debugging-port=9223\n"),
+		"spicetify flags not added");
 	free(log);
+	HW_CHECK(it_spice_is("spotify_launch_flags",
+			"--a|--b|--remote-debugging-port=9223"),
+		"spicetify launch flags were not stored");
+	HW_CHECK(record_load("spicetify", &rec) == ERR_OK && rec.count == 2
+		&& rec.entry[0].value[0].had
+		&& strcmp(rec.entry[0].value[0].old, "--a|--b") == 0
+		&& rec.entry[0].value[1].had
+		&& strcmp(rec.entry[0].value[1].old, "Sleek") == 0
+		&& rec.entry[0].value[2].had
+		&& strcmp(rec.entry[0].value[2].old, "Dracula") == 0,
+		"non-empty old spicetify values not recorded");
 	HW_CHECK(it_has(tl.out, "spicetify: set spotify_launch_flags"),
 		"no set line");
 	/* after install, a later apply could rewrite the skin: simulate it */
@@ -96,9 +107,13 @@ static void	test_existing_files(void)
 	HW_CHECK(it_same_bytes(desk, DESK_ORIG, strlen(DESK_ORIG)),
 		"spotify.desktop not restored byte for byte");
 	log = at_read(ran, &len);
-	HW_CHECK(it_has(log, "spicetify -q config spotify_launch_flags --a|--b "
-			"current_theme Sleek color_scheme Dracula\n"),
+	HW_CHECK(it_has(log, "spicetify -q -n config -- spotify_launch_flags "
+			"--a|--b current_theme Sleek color_scheme Dracula\n"),
 		"spicetify's old values not put back");
+	HW_CHECK(it_spice_is("spotify_launch_flags", "--a|--b")
+		&& it_spice_is("current_theme", "Sleek")
+		&& it_spice_is("color_scheme", "Dracula"),
+		"spicetify's stored config was not restored");
 	HW_CHECK(it_has(log, "plasma-apply-colorscheme BreezeDark\n")
 		&& it_has(log, "plasma-apply-desktoptheme default\n"),
 		"kde's scheme and style not put back");

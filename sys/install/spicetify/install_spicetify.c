@@ -5,6 +5,7 @@
 #include "../../../core/settings/settings.h"
 #include "../../../core/text/text.h"
 #include "../../apply/apply.h"
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,16 +16,23 @@
 static const char *const	KEY[3] = {"spotify_launch_flags", "current_theme",
 	"color_scheme"};
 
-/* `spicetify -q config <key>` into val (its first line); "" when nothing
+/* spicetify's first-run message when config-xpui.ini didn't exist yet */
+static bool	read_is_noise(const char *val)
+{
+	return (val[0] == '\033' || strncmp(val, "error ", 6) == 0
+		|| strstr(val, " error ") != NULL);
+}
+
+/* `spicetify -n config <key>` into val (its first line); "" when nothing
 ** came back (HUEWIRE_RECORD runs nothing) */
-static t_err	cfg_read(t_ctx *ctx, const char *key, char *val)
+static t_err	cfg_read_once(t_ctx *ctx, const char *key, char *val)
 {
 	const char	*argv[5];
 	t_text		t;
 	t_err		e;
 
 	argv[0] = "spicetify";
-	argv[1] = "-q";
+	argv[1] = "-n";
 	argv[2] = "config";
 	argv[3] = key;
 	argv[4] = NULL;
@@ -39,22 +47,64 @@ static t_err	cfg_read(t_ctx *ctx, const char *key, char *val)
 	return (e);
 }
 
-/* `spicetify -q config <key> <value> ...` (up to three pairs) */
+/* reads key, retrying once past a first-run config-generation message */
+static t_err	cfg_read(t_ctx *ctx, const char *key, char *val)
+{
+	t_err	e;
+
+	e = cfg_read_once(ctx, key, val);
+	if (e == ERR_OK && read_is_noise(val))
+		e = cfg_read_once(ctx, key, val);
+	if (e == ERR_OK && read_is_noise(val))
+	{
+		install_fail(ctx, TARGET_SPICETIFY, "unexpected output from", key);
+		return (ERR_IO);
+	}
+	return (e);
+}
+
+static bool	is_recording(void)
+{
+	const char	*rec;
+
+	rec = getenv("HUEWIRE_RECORD");
+	return (rec != NULL && rec[0] != '\0');
+}
+
+/* `spicetify -q -n config -- <key> <value> ...` (up to three pairs),
+** then reads each key back to check it took */
 static t_err	cfg_write(t_ctx *ctx, uint32_t n, const char *const *val)
 {
-	const char	*argv[10];
+	const char	*argv[12];
+	char		got[RECORD_VALUE_LEN];
 	uint32_t	i;
+	t_err		e;
 
+	assert(n <= 3 && "cfg_write: too many keys");
+	/* 1. write every key-value pair after `--` */
 	argv[0] = "spicetify";
 	argv[1] = "-q";
-	argv[2] = "config";
+	argv[2] = "-n";
+	argv[3] = "config";
+	argv[4] = "--";
 	for (i = 0; i < n; i++)
 	{
-		argv[3 + i * 2] = KEY[i];
-		argv[4 + i * 2] = val[i];
+		argv[5 + i * 2] = KEY[i];
+		argv[6 + i * 2] = val[i];
 	}
-	argv[3 + n * 2] = NULL;
-	return (install_exec(ctx, TARGET_SPICETIFY, argv, NULL));
+	argv[5 + n * 2] = NULL;
+	e = install_exec(ctx, TARGET_SPICETIFY, argv, NULL);
+	/* 2. read back each key to verify it was stored */
+	for (i = 0; i < n && e == ERR_OK; i++)
+	{
+		e = cfg_read(ctx, KEY[i], got);
+		if (e == ERR_OK && !is_recording() && strcmp(got, val[i]) != 0)
+		{
+			install_fail(ctx, TARGET_SPICETIFY, KEY[i], "didn't take");
+			return (ERR_IO);
+		}
+	}
+	return (e);
 }
 
 /* the flags with FLAG put in (add) or taken out, into dst */

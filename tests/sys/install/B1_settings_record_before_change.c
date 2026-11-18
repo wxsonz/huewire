@@ -83,11 +83,12 @@ int	main(void)
 	HW_CHECK(it_same_bytes(skin, SKIN_ORIG, strlen(SKIN_ORIG)),
 		"hermes install changed the skin");
 	rec = it_recorded();
-	HW_CHECK(it_has(rec, "spicetify -q config spotify_launch_flags\n")
-		&& it_has(rec, "spicetify -q config current_theme\n")
-		&& it_has(rec, "spicetify -q config color_scheme\n")
-		&& it_has(rec, "spicetify -q config spotify_launch_flags "
-			"--remote-debugging-port=9223\n"), "spicetify lines");
+	HW_CHECK(it_has(rec, "spicetify -n config spotify_launch_flags\n")
+		&& it_has(rec, "spicetify -n config current_theme\n")
+		&& it_has(rec, "spicetify -n config color_scheme\n")
+		&& it_has(rec, "spicetify -q -n config -- spotify_launch_flags "
+			"--remote-debugging-port=9223\n"
+			"spicetify -n config spotify_launch_flags\n"), "spicetify lines");
 	free(rec);
 	check_records();
 
