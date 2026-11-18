@@ -21,7 +21,10 @@ static const char	ACCOUNTS_WHAT[] = "must be a { \"dir\" = \"accent\" } "
 ** read is the top-level claude_accounts table; in_keep: the array being
 ** read is hermes_keep or [[hermes_skins]].keep; in_targets: the array
 ** being read is targets; skin_header: header line of the open
-** [[hermes_skins]] element (0 if none). */
+** [[hermes_skins]] element (0 if none). text, len, pos, pos_line: the
+** text and a cursor at the start of line pos_line, to tell [[table]] from
+** [table] (core/toml does not); seen, seen_array: the last header asked
+** about and its answer. */
 typedef struct s_ctx
 {
 	t_config	*out;
@@ -31,6 +34,12 @@ typedef struct s_ctx
 	bool		in_keep;
 	bool		in_targets;
 	uint32_t	skin_header;
+	const char	*text;
+	size_t		len;
+	size_t		pos;
+	uint32_t	pos_line;
+	uint32_t	seen;
+	bool		seen_array;
 	bool		skin_has_home;
 	bool		skin_has_skin;
 }	t_ctx;
@@ -323,14 +332,39 @@ static t_err	read_top(t_ctx *c, const t_toml_item *item)
 	return (ERR_OK);
 }
 
+/* 1 when the header on line `line` is [[...]]. Headers come in text order,
+** so the cursor only moves forward: one pass over the text in all. */
+static bool	header_is_array(t_ctx *c, uint32_t line)
+{
+	const char	*nl;
+
+	if (line == c->seen)
+		return (c->seen_array);
+	while (c->pos_line < line)
+	{
+		nl = memchr(c->text + c->pos, '\n', c->len - c->pos);
+		assert(nl != NULL);
+		c->pos = (size_t)(nl - c->text) + 1;
+		c->pos_line++;
+	}
+	while (c->pos < c->len
+		&& (c->text[c->pos] == ' ' || c->text[c->pos] == '\t'))
+		c->pos++;
+	assert(c->pos + 1 < c->len && c->text[c->pos] == '[');
+	c->seen = line;
+	c->seen_array = (c->text[c->pos + 1] == '[');
+	return (c->seen_array);
+}
+
 /* core/toml calls this once for every value, in text order */
 static t_err	on_item(void *ctx, const t_toml_item *item)
 {
 	t_ctx	*c;
 
 	c = ctx;
-	/* 1. a [[hermes_skins]] element */
-	if (strcmp(item->table, "hermes_skins") == 0)
+	/* 1. a [[hermes_skins]] element (a [hermes_skins] table is not one) */
+	if (strcmp(item->table, "hermes_skins") == 0
+		&& header_is_array(c, item->header))
 	{
 		c->in_accounts = false;
 		c->in_targets = false;
@@ -361,7 +395,8 @@ t_err	config_parse(const char *text, size_t len, t_config *out, t_text *err)
 
 	/* 1. the defaults, then every value the text sets */
 	config_defaults(out);
-	ctx = (t_ctx){.out = out, .err = err};
+	ctx = (t_ctx){.out = out, .err = err, .text = text, .len = len,
+		.pos_line = 1};
 	cb = (t_toml_cb){.fn = on_item, .ctx = &ctx};
 	e = toml_read(text, len, &cb, err);
 	if (e == ERR_OK)
