@@ -26,8 +26,8 @@ keeps, Esc goes back. Layout, look, input and timers only (APP-5).
   `session.status` shows in a line at the bottom.
 - F: `session.mark(i, "fav")`, or `"unfav"` on a favourite; a star on
   favourite rows. H: `session.mark(i, "hide")`; the row dims and the
-  current row moves on (it is gone at the next open). Sections
-  `favourites`, `recent` come first (the model's order).
+  current row moves on (it is gone at the next open). The `favourites`
+  section comes first (the model's order); a recent row: a small badge.
 
 ## The look (the human, 2026-11-18: the size is right; make it modern)
 - The window wears the current row's theme: its background, foreground

@@ -44,9 +44,9 @@ neighbour in it: what `list`, `next`, `prev` and later the window show.
 - **B5** With `$HW_THEMES` alone: `count + skipped` is the number of
   theme files; dark entries all come before light ones; no name twice.
 - **B6** marks (marks_load; it failing: as no marks): favourites first,
-  in `fav` order, then recent ones (not fav) newest first, then the rest
-  in catalog order; hidden ones left out and counted; a marked name not
-  in the library is skipped. `mark` set on each entry.
+  in `fav` order, then the rest in catalog order; recent ones stay in
+  their place (only marked: a `set` must not move what `next` walks);
+  hidden left out and counted; a marked name not in the library skipped.
 
 ## Rules here
 - sys: the Code Book (14.10, 14.13). Text and sizes: the library's caps.

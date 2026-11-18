@@ -12,7 +12,7 @@ program that opens the window (a layer-shell drawer, else a window).
 - `ThemeModel(const t_browse *)`: one row per entry, in order. Roles
   (QML names): `name`, `background`, `foreground` (QColor), `ansi` (a
   list of ANSI_COUNT QColor), `dark` (bool), `mark` (`fav`, `recent` or
-  ""), `group` (`favourites` or `recent` by mark, else `dark`|`light`, a
+  ""), `group` (`favourites` for a favourite, else `dark`|`light`, a
   space, `catalog_tint_name(tint)`: the list's section). `markChanged(row)`
   emits dataChanged for `mark` (the group stays until the next open).
 - `Session`: `open()` (session_open; the err line, else `<n> themes`,
