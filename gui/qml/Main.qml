@@ -48,7 +48,38 @@ Window {
     width: 420
     height: 720
     title: "huewire"
-    color: "#181818"
+    // the panel and its shadow are drawn inside; the rest is clear
+    color: "transparent"
+
+    // the current row's theme, which the panel wears; each colour fades
+    // in ~150 ms (a Behavior), never a blur or a per-row effect
+    readonly property var cur: list.currentItem
+    property color panelBg: root.cur ? root.cur.background : "#181818"
+    property color panelFg: root.cur ? root.cur.foreground : "#d0d0d0"
+    property color accent: root.cur ? root.cur.ansi[4] : "#4c78a8"
+    readonly property string curName: root.cur ? root.cur.name : ""
+    readonly property string curGroup: root.cur ? root.cur.group : ""
+    // the foreground, half way to the panel: small and muted text
+    readonly property color muted: Qt.tint(root.panelBg,
+                                           Qt.alpha(root.panelFg, 0.6))
+
+    Behavior on panelBg {
+        ColorAnimation {
+            duration: 150
+        }
+    }
+
+    Behavior on panelFg {
+        ColorAnimation {
+            duration: 150
+        }
+    }
+
+    Behavior on accent {
+        ColorAnimation {
+            duration: 150
+        }
+    }
 
     onClosing: root.back()
 
@@ -105,126 +136,220 @@ Window {
             }
         }
 
-        ColumnLayout {
+        // a soft shadow: a few clear rounded layers, one fill each
+        Repeater {
+            model: 4
+
+            Rectangle {
+                required property int index
+
+                anchors.fill: panel
+                anchors.margins: -(index + 1) * 3
+                radius: 12 + (index + 1) * 3
+                color: Qt.rgba(0, 0, 0, 0.07)
+            }
+        }
+
+        Rectangle {
+            id: panel
+
+            objectName: "panel"
             anchors.fill: parent
-            spacing: 0
+            anchors.margins: 16
+            radius: 12
+            color: root.panelBg
 
-            ListView {
-                id: list
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
 
-                readonly property int rowHeight: 56
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                model: root.themes
-                clip: true
-                // the wheel moves the current row; nothing flicks
-                interactive: false
-                // the current row stays in the middle of the list
-                highlightRangeMode: ListView.StrictlyEnforceRange
-                preferredHighlightBegin: (height - rowHeight) / 2
-                preferredHighlightEnd: (height + rowHeight) / 2
-                highlightMoveDuration: 90
-
-                section.property: "group"
-                section.delegate: Item {
-                    id: header
-
-                    required property string section
-
-                    width: ListView.view.width
-                    height: 28
+                // the current theme: its name, large; its group, small
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 16
+                    Layout.leftMargin: 20
+                    Layout.rightMargin: 20
+                    Layout.bottomMargin: 4
+                    spacing: 2
 
                     Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 16
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 4
-                        text: header.section
-                        color: "#808080"
+                        Layout.fillWidth: true
+                        objectName: "title"
+                        text: root.curName
+                        color: root.panelFg
+                        elide: Text.ElideRight
+                        font.pixelSize: 24
+                        font.bold: true
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        objectName: "group"
+                        text: root.curGroup
+                        color: root.accent
+                        elide: Text.ElideRight
                         font.pixelSize: 12
                     }
                 }
 
-                delegate: Rectangle {
-                    id: row
+                ListView {
+                    id: list
 
-                    required property int index
-                    required property string name
-                    required property color background
-                    required property color foreground
-                    required property var ansi
+                    readonly property int rowHeight: 56
 
-                    width: ListView.view.width
-                    height: list.rowHeight
-                    color: row.background
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    model: root.themes
+                    clip: true
+                    // the wheel moves the current row; nothing flicks
+                    interactive: false
+                    // the current row stays in the middle of the list
+                    highlightRangeMode: ListView.StrictlyEnforceRange
+                    preferredHighlightBegin: (height - rowHeight) / 2
+                    preferredHighlightEnd: (height + rowHeight) / 2
+                    highlightMoveDuration: 90
 
-                    // the current row: a bar and a bold name
-                    Rectangle {
-                        width: 4
-                        height: parent.height
-                        color: row.foreground
-                        visible: row.index === list.currentIndex
+                    section.property: "group"
+                    section.delegate: Item {
+                        id: header
+
+                        required property string section
+
+                        width: ListView.view.width
+                        height: 28
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 20
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 4
+                            text: header.section
+                            color: root.muted
+                            font.pixelSize: 11
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: 1
+                        }
                     }
 
-                    Text {
-                        x: 16
-                        y: 9
-                        width: parent.width - 32
-                        text: row.name
-                        color: row.foreground
-                        elide: Text.ElideRight
-                        font.pixelSize: 15
-                        font.bold: row.index === list.currentIndex
-                    }
+                    delegate: Item {
+                        id: row
 
-                    Row {
-                        x: 16
-                        y: 34
-                        spacing: 4
+                        required property int index
+                        required property string name
+                        required property string group
+                        required property color background
+                        required property color foreground
+                        required property var ansi
 
-                        Repeater {
-                            model: row.ansi
+                        readonly property bool current: row.index
+                                                        === list.currentIndex
+
+                        width: ListView.view.width
+                        height: list.rowHeight
+
+                        // the card, in its own theme; the current one is
+                        // raised: larger, with a ring in the accent
+                        Rectangle {
+                            id: card
+
+                            x: 10
+                            y: 3
+                            width: parent.width - 20
+                            height: parent.height - 6
+                            radius: 10
+                            color: row.background
+                            scale: row.current ? 1.03 : 1
+                            z: row.current ? 1 : 0
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Rectangle {
-                                required property color modelData
+                                anchors.fill: parent
+                                radius: card.radius
+                                color: "transparent"
+                                border.width: 2
+                                border.color: root.accent
+                                opacity: row.current ? 1 : 0
 
-                                width: 14
-                                height: 10
-                                radius: 2
-                                color: modelData
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: 120
+                                    }
+                                }
                             }
+
+                            Text {
+                                x: 14
+                                y: 8
+                                width: parent.width - 28
+                                text: row.name
+                                color: row.foreground
+                                elide: Text.ElideRight
+                                font.pixelSize: 15
+                                font.bold: row.current
+                            }
+
+                            Row {
+                                x: 14
+                                y: 31
+                                spacing: 4
+
+                                Repeater {
+                                    model: row.ansi
+
+                                    Rectangle {
+                                        required property color modelData
+
+                                        width: 10
+                                        height: 10
+                                        radius: 5
+                                        color: modelData
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Component.onCompleted: {
+                        currentIndex = root.session.startIndex
+                        positionViewAtIndex(currentIndex, ListView.Center)
+                    }
+
+                    WheelHandler {
+                        property real turned: 0
+
+                        // one row for each wheel notch (120 units)
+                        onWheel: event => {
+                            turned -= event.angleDelta.y
+                            const rows = Math.trunc(turned / 120)
+                            turned -= rows * 120
+                            if (rows !== 0)
+                                root.go(list.currentIndex + rows)
                         }
                     }
                 }
 
-                Component.onCompleted: {
-                    currentIndex = root.session.startIndex
-                    positionViewAtIndex(currentIndex, ListView.Center)
+                Text {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 20
+                    Layout.rightMargin: 20
+                    Layout.topMargin: 4
+                    visible: root.session.status !== ""
+                    text: root.session.status
+                    color: root.muted
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
                 }
 
-                WheelHandler {
-                    property real turned: 0
-
-                    // one row for each wheel notch (120 units)
-                    onWheel: event => {
-                        turned -= event.angleDelta.y
-                        const rows = Math.trunc(turned / 120)
-                        turned -= rows * 120
-                        if (rows !== 0)
-                            root.go(list.currentIndex + rows)
-                    }
+                // keeps the last card off the panel's rounded corners
+                Item {
+                    Layout.preferredHeight: 12
                 }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                Layout.margins: 8
-                visible: root.session.status !== ""
-                text: root.session.status
-                color: "#808080"
-                font.pixelSize: 12
-                elide: Text.ElideRight
             }
         }
     }

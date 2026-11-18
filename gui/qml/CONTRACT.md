@@ -46,6 +46,9 @@ preview"). Layout, look, input and timers only (APP-5).
 - **B3** Down then Enter: the state names that theme; the app quits.
 - **B4** Down, Down, Esc: the start theme's files back; state unchanged.
 - **B5** `qmllint gui/qml/*.qml` passes (make lint).
+- **B6** The panel wears the current row: after a Down, once the fade is
+  over, the panel's colour (`objectName: "panel"`) is that row's
+  background; the header (`"title"`) names the theme.
 
 ## Rules here
 - No logic the command needs (APP-4); qmllint clean.
