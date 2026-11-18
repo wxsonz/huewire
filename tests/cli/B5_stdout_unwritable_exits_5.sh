@@ -34,8 +34,8 @@ check() {
 # the same commands work when stdout can be written: the failure is stdout's
 "$HUEWIRE" --version >/dev/null 2>&1 || { echo "B5: --version fails with a good stdout"; fail=1; }
 "$HUEWIRE" dump hw-b5 >/dev/null 2>&1 || { echo "B5: dump hw-b5 fails with a good stdout"; fail=1; }
-for cmd in "set hw-b5" "preview hw-b5" "revert" "current" "current --json" \
-	"list" "list --json" "next" "prev"; do
+for cmd in "apply --target tmux hw-b5" "set hw-b5" "preview hw-b5" "revert" \
+	"current" "current --json" "list" "list --json" "next" "prev"; do
 	# shellcheck disable=SC2086
 	"$HUEWIRE" $cmd >/dev/null 2>&1 || { echo "B5: $cmd fails with a good stdout"; fail=1; }
 done
@@ -44,6 +44,8 @@ for how in full closed; do
 	check "$how" --version
 	check "$how" dump hw-b5
 	check "$how" dump hw-b5 --accent magenta
+	check "$how" apply --target tmux hw-b5
+	check "$how" apply --target tmux hw-b5 --accent magenta
 	check "$how" set hw-b5
 	check "$how" set hw-b5 --accent magenta
 	check "$how" preview hw-b5
