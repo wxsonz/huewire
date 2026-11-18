@@ -132,8 +132,10 @@ static inline void	ah_put_theme(const char *name)
 	fclose(f);
 }
 
-/* the companion scheme library_load + scheme_build give for that theme */
-static inline int	ah_companion(const char *name, t_scheme *out)
+/* the companion scheme library_load + scheme_build give for that theme,
+** built with accent */
+static inline int	ah_companion_accent(const char *name, t_accent accent,
+	t_scheme *out)
 {
 	char	path[PATH_MAX_LEN];
 	char	*text;
@@ -152,12 +154,17 @@ static inline int	ah_companion(const char *name, t_scheme *out)
 	{
 		AH_FMT(raw->name, sizeof(raw->name), "%s", name);
 		AH_FMT(raw->source, sizeof(raw->source), "%s", path);
-		e = scheme_build(raw, ACCENT_BLUE, out);
+		e = scheme_build(raw, accent, out);
 	}
 	free(raw);
 	free(text);
 	HW_CHECK(e == ERR_OK, "test setup: the companion theme did not build");
 	return (e == ERR_OK);
+}
+
+static inline int	ah_companion(const char *name, t_scheme *out)
+{
+	return (ah_companion_accent(name, ACCENT_BLUE, out));
 }
 
 /* the test's own hermes_render of s with c, prev[] and companion; NULL

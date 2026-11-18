@@ -163,6 +163,25 @@ static t_err	files_put(const t_render *r, t_target t, t_apply_log *log,
 	return (ERR_OK);
 }
 
+/* the words after the action's args in its err line: the real cause.
+** exec_run gives ERR_OK with a status for a process that ran and exited;
+** ERR_IO with a status (137) for one killed at the time limit; any other
+** error with status 0 when nothing ran (recording that can't be appended
+** to when HUEWIRE_RECORD is set, else the process could not start) */
+static const char	*fail_cause(t_err e, int status)
+{
+	const char	*record;
+
+	if (e == ERR_OK)
+		return (" failed");
+	if (status != 0)
+		return (" timed out");
+	record = getenv("HUEWIRE_RECORD");
+	if (record != NULL && record[0] != '\0')
+		return (" could not be recorded");
+	return (" could not be started");
+}
+
 /* runs action a and says what came of it; a failure is told, never
 ** returned (B4): the next action still runs */
 static void	action_run(const t_render *r, uint32_t a, t_target t,
@@ -195,7 +214,8 @@ static void	action_run(const t_render *r, uint32_t a, t_target t,
 		{
 			text_putf(&log->err, "huewire: %s: ", TARGET_NAMES[t]);
 			exec_line(argv, &log->err);
-			text_putf(&log->err, " failed (exit %d)\n", status);
+			text_put(&log->err, fail_cause(e, status));
+			text_putf(&log->err, " (exit %d)\n", status);
 		}
 		log->reload_failed = true;
 	}
