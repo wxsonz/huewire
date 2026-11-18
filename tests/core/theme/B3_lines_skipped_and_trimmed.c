@@ -122,6 +122,29 @@ static void	ends_at_len(void)
 	HW_CHECK(tt_count_set(&raw) == 1, "a byte past len was read");
 }
 
+/* 0x1f is trimmed (str.strip) but does not end a line (not splitlines) */
+static void	trim_0x1f(void)
+{
+	t_raw	raw;
+
+	HW_CHECK(tt_parse("\x1f" "background = #111111\n"
+		"foreground = #222222\x1f\n"
+		"\x1f\x1f cursor-color\x1f=\x1f#333333\x1f\x1f\n"
+		"\x1f# cursor-text = #444444\n"
+		"\x1f\n"
+		"palette = \x1f" "1\x1f=\x1f#555555\x1f\n"
+		"selection-background = #666666\x1f", &raw) == ERR_OK,
+		"0x1f: not ERR_OK");
+	TT_SLOT(&raw, SLOT_BG, 0x111111, "a 0x1f at the start of a line");
+	TT_SLOT(&raw, SLOT_FG, 0x222222, "a 0x1f at the end of a line");
+	TT_SLOT(&raw, SLOT_CURSOR, 0x333333, "0x1f at both ends, key and value");
+	TT_ANSI(&raw, 1, 0x555555, "0x1f round a palette number and colour");
+	TT_SLOT(&raw, SLOT_SEL_BG, 0x666666, "a 0x1f at the end of the text");
+	HW_CHECK(!raw.has_slot[SLOT_CURSOR_TEXT], "'0x1f #' is a comment");
+	HW_CHECK(tt_count_set(&raw) == 5, "0x1f: something else set");
+	HW_CHECK(tt_kept_name(&raw), "0x1f: name or source changed");
+}
+
 int	main(void)
 {
 	hw_session_begin();
@@ -129,6 +152,7 @@ int	main(void)
 	skipped();
 	quotes_and_short();
 	line_ends();
+	trim_0x1f();
 	comment_after_cr();
 	ends_at_len();
 	return (hw_done());

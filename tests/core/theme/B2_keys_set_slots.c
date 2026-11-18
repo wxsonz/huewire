@@ -112,6 +112,26 @@ static void	later_wins(void)
 	HW_CHECK(tt_count_set(&raw) == 3, "later: something else set");
 }
 
+/* spaces round the inner '=' (and tabs): the number and the colour are each
+** trimmed, as gcs does */
+static void	palette_spaces_inner_eq(void)
+{
+	t_raw	raw;
+
+	HW_CHECK(tt_parse("palette = 1 = #ffffff\n"
+		"palette =  2\t=\t#010203  \n"
+		"palette = 03 =#040506\n"
+		"palette = 4= #070809\n"
+		"palette = 5 = \"#0a0b0c\"\n"
+		"palette = 16 = #111111\n", &raw) == ERR_OK, "inner '=': not ERR_OK");
+	TT_ANSI(&raw, 1, 0xffffff, "palette = 1 = #ffffff");
+	TT_ANSI(&raw, 2, 0x010203, "tabs round the inner '='");
+	TT_ANSI(&raw, 3, 0x040506, "space before the inner '=' only");
+	TT_ANSI(&raw, 4, 0x070809, "space after the inner '=' only");
+	TT_ANSI(&raw, 5, 0x0a0b0c, "spaces round '=' and a quoted colour");
+	HW_CHECK(tt_count_set(&raw) == 5, "inner '=': 16 was not ignored");
+}
+
 int	main(void)
 {
 	hw_session_begin();
@@ -120,6 +140,7 @@ int	main(void)
 	palette_all();
 	palette_leading_zeros();
 	palette_over_15();
+	palette_spaces_inner_eq();
 	later_wins();
 	return (hw_done());
 }

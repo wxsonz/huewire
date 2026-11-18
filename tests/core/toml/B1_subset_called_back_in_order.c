@@ -215,5 +215,40 @@ int	main(void)
 	expect("B1 no newline at the end", "a = 1", "1 |a|-|INT 1\n");
 	expect_n("B1 reads len bytes, not up to a NUL", tail, 5,
 		"1 |a|-|INT 1\n");
+	/* the parent of an array element inside an inline table is that
+	** table's key, like its entries; the array's key is the element key */
+	expect("B1 an array in an inline table: elements have the table as parent",
+		"t = { a = [1, \"x\"], b = 2, c = [] }\n"
+		"u = { v = { w = [true, [3]] } }\n",
+		"1 |t|-|TABLE\n"
+		"1 |a|t|ARRAY\n"
+		"1 |a|t|INT 1\n"
+		"1 |a|t|STRING <x>\n"
+		"1 |b|t|INT 2\n"
+		"1 |c|t|ARRAY\n"
+		"2 |u|-|TABLE\n"
+		"2 |v|u|TABLE\n"
+		"2 |w|v|ARRAY\n"
+		"2 |w|v|BOOL true\n"
+		"2 |w|v|ARRAY\n"
+		"2 |w|v|INT 3\n");
+	/* contract B2 accepts these though plain TOML refuses them: each
+	** value is still called back, with a leading zero read as decimal
+	** (the contract is silent on the value; this is what the code does) */
+	expect("B1 leading-zero integers read as decimal",
+		"a = 007\nb = -0012\nc = +00\nd = [01, 02]\ne = { f = 09 }\n",
+		"1 |a|-|INT 7\n"
+		"2 |b|-|INT -12\n"
+		"3 |c|-|INT 0\n"
+		"4 |d|-|ARRAY\n"
+		"4 |d|-|INT 1\n"
+		"4 |d|-|INT 2\n"
+		"5 |e|-|TABLE\n"
+		"5 |f|e|INT 9\n");
+	expect("B1 a repeated [table] header is called back like any other",
+		"[t]\na = 1\n[u]\nb = 1\n[t]\nc = 1\n",
+		"2 t|a|-|INT 1\n"
+		"4 u|b|-|INT 1\n"
+		"6 t|c|-|INT 1\n");
 	return (hw_done());
 }

@@ -124,6 +124,20 @@ static const char	*nested(char *buf, size_t cap, int n, int table)
 	return (buf);
 }
 
+/* head, n times c, then tail: a string or key of n bytes */
+static const char	*long_text(char *buf, size_t cap, const char *head,
+						size_t n, const char *tail)
+{
+	size_t	len;
+
+	len = (size_t)snprintf(buf, cap, "%s", head);
+	HW_CHECK(len + n + strlen(tail) < cap, "long_text: buffer too small");
+	memset(buf + len, 'x', n);
+	len += n;
+	snprintf(buf + len, cap - len, "%s", tail);
+	return (buf);
+}
+
 int	main(void)
 {
 	static char	big[BIG_CAP];
@@ -182,5 +196,34 @@ int	main(void)
 	expect_ok("B2 inline tables 15 deep are fine",
 		nested(big, sizeof(big), 15, 1));
 	expect_bad("B2 inline tables 17 deep", nested(big, sizeof(big), 17, 1), 1);
+	/* the cap is 4095 bytes of the decoded string or key, the contract's
+	** "over 4095 bytes" (4096 is the first refused) */
+	expect_ok("B2 a string of 4095 bytes is fine",
+		long_text(big, sizeof(big), "a = \"", 4095, "\"\n"));
+	expect_bad("B2 a string of 4096 bytes",
+		long_text(big, sizeof(big), "a = \"", 4096, "\"\n"), 1);
+	expect_bad("B2 a literal string of 4096 bytes",
+		long_text(big, sizeof(big), "a = '", 4096, "'\n"), 1);
+	expect_bad("B2 a string of 4096 bytes in an array",
+		long_text(big, sizeof(big), "a = [\n\"", 4096, "\"\n]\n"), 2);
+	expect_bad("B2 a string of 4096 bytes in an inline table",
+		long_text(big, sizeof(big), "t = { a = \"", 4096, "\" }\n"), 1);
+	expect_ok("B2 a bare key of 4095 bytes is fine",
+		long_text(big, sizeof(big), "", 4095, " = 1\n"));
+	expect_bad("B2 a bare key of 4096 bytes",
+		long_text(big, sizeof(big), "", 4096, " = 1\n"), 1);
+	expect_bad("B2 a quoted key of 4096 bytes",
+		long_text(big, sizeof(big), "\"", 4096, "\" = 1\n"), 1);
+	expect_bad("B2 a key of 4096 bytes in an inline table",
+		long_text(big, sizeof(big), "t = { ", 4096, " = 1 }\n"), 1);
+	/* huewire ignores every table, so plain TOML's refusals are accepted */
+	expect_ok("B2 a repeated [table] header is accepted",
+		"[t]\na = 1\n[u]\nb = 1\n[t]\nc = 1\n");
+	expect_ok("B2 a repeated [table] header repeats its keys too",
+		"[t]\na = 1\n[t]\na = 2\n");
+	expect_ok("B2 a header named like a top-level key is accepted",
+		"a = 1\n[a]\nb = 1\n");
+	expect_ok("B2 integers with leading zeros are accepted",
+		"a = 007\nb = -0012\nc = +00\nd = [01, 02]\ne = { f = 09 }\n");
 	return (hw_done());
 }
