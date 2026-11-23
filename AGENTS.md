@@ -8,7 +8,7 @@ the theme when one exists. It replaces `~/_dot/ghostty_colour_sync` (gcs), its r
 ported target matches gcs byte for byte. Design and measurements: `docs/project/BRIEF.md`.
 
 ## Code design
-Follow my Code Book: ~/_research/software/10_me/14_code-book/14.00-read-me-first.md
+Follow my Code Book: ~/_research/software/me/code-book.md
 (read it first, then the chapters it names). Kind: desktop (14.10 C, 14.13 desktop).
 Differences from the book:
 - Parity with gcs comes first: a ported target's output matches gcs byte for byte
