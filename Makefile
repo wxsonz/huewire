@@ -30,7 +30,7 @@ asan:
 	ctest --test-dir build-asan --output-on-failure -j $(JOBS)
 
 lint:
-	@if [ -d gui/qml ] && [ "$(GUI)" = ON ]; then qmllint gui/qml/*.qml; \
+	@if [ -d gui/qml ] && [ "$(GUI)" = ON ]; then qmllint gui/qml/*.qml gui/qml/motion/*.qml; \
 	else echo "lint: no GUI built, nothing to lint"; fi
 
 # STYLE-8: every line of our C at most 80 columns, a tab counted as 4

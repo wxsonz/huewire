@@ -1,5 +1,5 @@
 # gui/CMakeLists.txt: the window (g-14), built only with -DWITH_GUI=ON.
-# hw_gui: every gui/bridge/*.cpp but main.cpp, plus gui/qml/*.qml as
+# hw_gui: every gui/bridge/*.cpp but main.cpp, plus gui/qml/**.qml as
 # resources under qrc:/huewire/; huewire-window: main.cpp on hw_gui.
 # Tests link hw_gui too. Manager's file.
 # GLOBAL: tests/ links Qt6::Test and hw_gui's Qt targets too
@@ -9,7 +9,7 @@ set(CMAKE_AUTOMOC ON)
 
 file(GLOB bridge CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/bridge/*.cpp)
 list(FILTER bridge EXCLUDE REGEX "/main\\.cpp$")
-file(GLOB qml CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml)
+file(GLOB_RECURSE qml CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml)
 
 add_library(hw_gui STATIC ${bridge}
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/theme_model.h

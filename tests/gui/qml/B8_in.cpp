@@ -1,6 +1,8 @@
 /* B8: the in: each card's arrivalRank is 0 for the current card, then 1 =
-** above, 2 = below, 3 = two above...; cards start sliding in that order;
-** the panel's height never shrinks; at the end every card is at x 0.
+** above, 2 = below, 3 = two above...; cards enter the highest rank first,
+** the current card last, every one through the current card's slot; the
+** panel grows with the stack (starts one row tall, never shrinks by more
+** than a bounce); at the end every card is at x 0.
 ** gui/qml/CONTRACT.md, "The motion" */
 #include "qml_test.h"
 
@@ -51,6 +53,9 @@ int	main(int argc, char **argv)
 		bool			shrank = false;
 		bool			keyed = false;
 		qint64			start[4] = {-1, -1, -1, -1};
+		qreal			entry_y[4] = {0, 0, 0, 0};
+		qreal			slot_y = -1;
+		qreal			slot_at[4] = {0, 0, 0, 0};
 		qreal			first_height = -1;
 
 		clock.start();
@@ -63,10 +68,12 @@ int	main(int argc, char **argv)
 			{
 				if (first_height < 0)
 					first_height = panel->height();
-				if (panel->height() < height - 0.01)
+				if (panel->height() < height - 20)
 					shrank = true;
 				height = panel->height();
 			}
+			if (find_item(content, "row-1") != nullptr)
+				slot_y = find_item(content, "row-1")->y();
 			for (int i = 0; i < 4; i++)
 			{
 				QQuickItem	*row = find_item(content,
@@ -74,7 +81,12 @@ int	main(int argc, char **argv)
 
 				if (row != nullptr && start[i] < 0
 					&& row->x() < w.window->width() - 1)
+				{
 					start[i] = clock.elapsed();
+					entry_y[i] = row->y()
+						+ row->property("simY").toReal();
+					slot_at[i] = slot_y;
+				}
 			}
 			/* keys during the in are ignored */
 			if (!keyed && height > 0
@@ -102,14 +114,16 @@ int	main(int argc, char **argv)
 				== rank_of(i, 1), "arrivalRank: 0, 1 above, 2 below...");
 			BT_CHECK(row->x() == 0, "at the end every card is at x 0");
 			BT_CHECK(start[i] >= 0, "every card slid in");
+			BT_CHECK(qAbs(entry_y[i] - slot_at[i]) < 12,
+				"every card enters through the current card's slot");
 		}
 		for (int a = 0; a < 4; a++)
 			for (int b = 0; b < 4; b++)
-				if (rank_of(a, 1) < rank_of(b, 1))
+				if (rank_of(a, 1) > rank_of(b, 1))
 					BT_CHECK(start[a] <= start[b],
-						"a lower rank starts no later");
+						"a higher rank enters no later");
 		/* 3. the panel starts one row tall and only grows */
-		BT_CHECK(!shrank, "the panel's height never shrinks during the in");
+		BT_CHECK(!shrank, "the panel never shrinks by more than a bounce");
 		BT_CHECK(first_height > 0 && first_height < 100,
 			"the panel starts about one row tall");
 		BT_CHECK(height > 4 * 56, "the panel ends tall");

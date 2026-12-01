@@ -147,7 +147,7 @@ int	main(int argc, char **argv)
 	QQuickItem				*circle;
 
 	qInstallMessageHandler(qt_count_warnings);
-	engine.loadData(QByteArray(QML_HOST), QUrl("qrc:/huewire/B10.qml"));
+	engine.loadData(QByteArray(QML_HOST), QUrl("qrc:/huewire/motion/B10.qml"));
 	BT_CHECK(!engine.rootObjects().isEmpty(), "B10 host QML loads");
 	if (engine.rootObjects().isEmpty())
 		return (bt_done());

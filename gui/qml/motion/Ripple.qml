@@ -1,5 +1,5 @@
-// gui/qml/Ripple.qml: a circle of colour that floods its parent (g-16).
-// gui/qml/CONTRACT.md.
+// gui/qml/motion/Ripple.qml: a circle of colour that floods its parent (g-16).
+// gui/qml/motion/CONTRACT.md.
 import QtQuick
 
 Item {

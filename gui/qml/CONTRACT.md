@@ -9,10 +9,7 @@ ThemeModel (their roles and calls).
 - `Main.qml`, the root: a `Window` with `required property var session`
   and `required property var themes`; `currentIndex` (read-only);
   `entered`: true once the in is over (keys ignored until then).
-- `Ripple.qml`: fills its parent, clipped; `start(cx, cy, colour, ms)`
-  grows a circle of `colour` from (cx, cy) until it covers the farthest
-  corner, over `ms` (OutQuad), then emits `done()`; `running` while it
-  grows; `clear()` hides it. `objectName: "ripple"`.
+- Uses gui/qml/motion/: Ripple (the flood), Tumble (the in and out).
 
 ## The window
 - Every theme in `themes`' order, a section header per `group` (the
@@ -30,14 +27,16 @@ ThemeModel (their roles and calls).
   small; the current card raised, moves ~120 ms. The system font.
 
 ## The motion (g-16: docs/project/g-16-immersion.md)
-- In: rows slide in from the right edge, the current one first, then
-  alternately above and below it, outward (rank 0, 1 above, 2 below,
-  ...; the header and status line last). 240 ms OutCubic, 35 ms apart.
-  The panel starts one row tall and grows to fit each row as it lands.
-- Out: the same reversed (outermost first, the panel shrinks, the
-  current row last), 180 ms InCubic, 25 ms apart. It starts on Enter
-  (after the bloom) or Esc; the app quits once it is over and
-  `session.finished` came, whichever is later.
+- In (motion/Tumble): every card rushes one hole, the current card's
+  slot, from the right at once, queued highest rank first (rank 0 the
+  current, 1 above, 2 below, ...); they jam, and each through pushes its
+  side out a row; cards knock about (random). The panel follows the
+  stack from one row; at rest the header, then the status line slide in
+  (240 ms OutCubic, 35 ms apart) and the panel fills to the edge.
+- Out: the in reversed: status line, header out (180 ms InCubic, 25 ms
+  apart), then the current card leaves through the hole, then each card
+  by rank, its side closing in. On Enter (after the bloom) or Esc; the
+  app quits once it is over and `session.finished` came.
 - The flood: a move starts a Ripple of the new bg from the new current
   card (260 ms) at the moment it calls preview, in place of a fade; on
   `done` the panel takes that bg. Bloom: Enter floods accent (420 ms).
@@ -52,9 +51,10 @@ ThemeModel (their roles and calls).
 - **B6** After a Down and the flood, `"panel"`'s colour is that row's
   bg and `"title"` names it. **B7** F: star, `huewire marks` lists it;
   F again: gone. H: the row dims, the current row is the next one.
-- **B8** In: each card's `arrivalRank` follows 0, 1 above, 2 below...;
-  the panel's height never shrinks during it; at the end every card at
-  x 0. **B9** Out: ranks reversed, height never grows; quit after both.
+- **B8** In: `arrivalRank` 0, 1 above, 2 below...; the highest enters
+  first, each at the current card's slot; the panel never shrinks (but a
+  bounce); at the end every card at x 0. **B9** Out: rank 0 leaves first,
+  then by rank; the panel never grows (but a bounce); quit after both.
 - **B10** Ripple: `start` from a corner covers the far corner at `ms`,
   `done` once; the flood starts with each preview call.
 - No logic the command needs (APP-4). Done: gui/qml/ tests, `make check`.

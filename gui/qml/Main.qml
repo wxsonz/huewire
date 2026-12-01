@@ -4,6 +4,7 @@
 // by row from the current card (g-16). gui/qml/CONTRACT.md
 import QtQuick
 import QtQuick.Layouts
+import "motion"
 
 Window {
     id: root
@@ -34,8 +35,12 @@ Window {
                                        ? Easing.InCubic : Easing.OutCubic
     // the panel's top and bottom edge, in the focus scope; it grows to
     // the cards that have started to arrive and shrinks as they leave
-    property real panelTop: root.extent(true)
-    property real panelBottom: root.extent(false)
+    property real panelTop: root.physics ? root.held(true)
+                                         : root.extent(true)
+    property real panelBottom: root.physics ? root.held(false)
+                                            : root.extent(false)
+    // the in's cards are Tumble's (their simX, simY, simRot), not slid
+    property bool physics: false
 
     // the flood / bloom state: "", "move", "bloom-accent", "bloom-bg"
     property string floodStage: ""
@@ -100,7 +105,7 @@ Window {
         root.leave()
     }
 
-    // where a card, the header or the status line of this rank sits
+    // where the header or the status line (by its rank) sits
     function slid(rank) {
         return root.phase === "idle" || rank < root.shown ? 0 : root.width
     }
@@ -149,6 +154,19 @@ Window {
         return isFinite(edge) ? edge : mid
     }
 
+    // the panel's edge while Tumble has the cards: the stack's edge right
+    // now, or the screen's edge while the header (top) or status line is in
+    function held(wantTop) {
+        const top = list.mapToItem(scope, 0, 0).y
+        const into = list.contentItem
+        if (wantTop)
+            return root.shown > root.lastRank + 1 ? 16
+                : Math.max(top, into.mapToItem(scope, 0, tumble.reachTop).y)
+        return root.shown > root.lastRank + 2 ? scope.height - 16
+            : Math.min(top + list.height,
+                       into.mapToItem(scope, 0, tumble.reachBottom).y)
+    }
+
     // one more rank arrives (in) or starts to leave (out)
     function tick() {
         if (root.phase === "in") {
@@ -158,33 +176,66 @@ Window {
                 landing.restart()
             }
         } else {
-            root.shown = Math.max(0, root.shown - 1)
-            if (root.shown === 0) {
+            root.shown = Math.max(root.lastRank + 1, root.shown - 1)
+            if (root.shown === root.lastRank + 1) {
                 step.stop()
                 landing.restart()
             }
         }
     }
 
+    // every card through the current card's hole, the outermost first,
+    // each pushing its side out a row (the stack grows from the hole), the
+    // current one last; the header and status line slide in at rest
     function begin() {
-        root.lastRank = root.seen().reduce(
+        const cards = root.seen()
+        root.lastRank = cards.reduce(
             (high, card) => Math.max(high, card.arrivalRank), 0)
         root.phase = "in"
+        if (!root.cur || cards.length === 0) {
+            step.start()
+            root.tick()
+            return
+        }
+        cards.sort((a, b) => b.arrivalRank - a.arrivalRank)
+        tumble.run("in", cards, root.cur, root.width, list.width - 20,
+                   list.rowHeight - 4, list.rowHeight)
+        root.physics = true
+    }
+
+    // the in reversed: the status line and header slide out, then the
+    // current card leaves through the hole and every other card follows,
+    // innermost first, its side closing in a row behind it
+    function leave() {
+        step.stop()
+        landing.stop()
+        const wasIn = tumble.running || root.phase === "wait"
+        tumble.stop()
+        root.lastRank = root.seen().reduce(
+            (high, card) => Math.max(high, card.arrivalRank), 0)
+        if (root.phase === "idle")
+            root.shown = root.lastRank + 3
+        root.phase = "out"
+        if (wasIn) {
+            root.shown = root.lastRank + 1
+            root.tumbleOut()
+            return
+        }
         step.start()
         root.tick()
     }
 
-    function leave() {
-        step.stop()
-        landing.stop()
-        if (root.phase === "idle") {
-            root.lastRank = root.seen().reduce(
-                (high, card) => Math.max(high, card.arrivalRank), 0)
-            root.shown = root.lastRank + 3
+    function tumbleOut() {
+        const cards = root.seen()
+        if (!root.cur || cards.length === 0) {
+            root.outOver = true
+            root.quitWhenBoth()
+            return
         }
-        root.phase = "out"
-        step.start()
-        root.tick()
+        cards.sort((a, b) => a.arrivalRank - b.arrivalRank)
+        tumble.run("out", cards, root.cur, root.width, list.width - 20,
+                   list.rowHeight - 4, list.rowHeight)
+        root.physics = true
     }
 
     // Qt.quit() once the out is over and session.finished came
@@ -251,7 +302,7 @@ Window {
 
     // the first card sets the size without a slide; each later rank grows
     Behavior on panelTop {
-        enabled: root.shown > 1
+        enabled: root.shown > 1 && !tumble.running
 
         NumberAnimation {
             duration: root.slideMs
@@ -260,7 +311,7 @@ Window {
     }
 
     Behavior on panelBottom {
-        enabled: root.shown > 1
+        enabled: root.shown > 1 && !tumble.running
 
         NumberAnimation {
             duration: root.slideMs
@@ -289,6 +340,21 @@ Window {
         }
     }
 
+    Tumble {
+        id: tumble
+
+        onSettled: {
+            if (root.phase === "out") {
+                root.outOver = true
+                root.quitWhenBoth()
+                return
+            }
+            root.shown = root.lastRank + 1
+            step.start()
+            root.tick()
+        }
+    }
+
     // one rank after another: 35 ms apart in, 25 ms out
     Timer {
         id: step
@@ -298,7 +364,8 @@ Window {
         onTriggered: root.tick()
     }
 
-    // the last rank started: it has landed (or left) one slide later
+    // the last rank started: one slide later the in is over, or (out)
+    // the header is gone and the cards tumble out
     Timer {
         id: landing
 
@@ -306,10 +373,10 @@ Window {
         onTriggered: {
             if (root.phase === "in") {
                 root.phase = "idle"
+                root.physics = false
                 root.entered = true
-            } else {
-                root.outOver = true
-                root.quitWhenBoth()
+            } else if (!tumble.running) {
+                root.tumbleOut()
             }
         }
     }
@@ -535,19 +602,20 @@ Window {
                             : (row.index < list.currentIndex
                                ? 2 * (list.currentIndex - row.index) - 1
                                : 2 * (row.index - list.currentIndex))
-                        property real offset: root.slid(row.arrivalRank)
+                        // written by Tumble during the in and the out
+                        property real simX: 0
+                        property real simY: 0
+                        property real simRot: 0
 
                         objectName: "row-" + row.index
-                        x: row.offset
+                        x: root.physics ? row.simX
+                                        : (root.phase === "wait" ? root.width
+                                                                 : 0)
+                        transform: Translate {
+                            y: root.physics ? row.simY : 0
+                        }
                         width: ListView.view.width
                         height: list.rowHeight
-
-                        Behavior on offset {
-                            NumberAnimation {
-                                duration: root.slideMs
-                                easing.type: root.slideEasing
-                            }
-                        }
 
                         // the card, in its own theme; the current one is
                         // raised: larger, with a ring in the accent
@@ -563,6 +631,7 @@ Window {
                             color: row.background
                             opacity: row.mark === "hidden" ? 0.35 : 1
                             scale: row.current ? 1.03 : 1
+                            rotation: root.physics ? row.simRot : 0
                             z: row.current ? 1 : 0
 
                             Behavior on opacity {
