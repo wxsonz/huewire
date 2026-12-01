@@ -5,8 +5,8 @@
 files, once, recorded; `uninstall`: every recorded app put back.
 
 ## Owns
-- `sys/install/`; `files/` (shared helpers), `settings/` (yazi, claude,
-  hermes, kde) and `spicetify/` have contracts of their own
+- `sys/install/`; `files/`, `settings/` (yazi, claude, vesktop, hermes,
+  kde) and `spicetify/` have contracts of their own
 
 ## Publishes (`sys/install/install.h`)
 - `t_err install_run(t_apply_log *log)`: `config_load`; then each name in
@@ -17,8 +17,8 @@ files, once, recorded; `uninstall`: every recorded app put back.
 - `t_err uninstall_run(t_apply_log *log)`: every app with a record (on in
   the config or not, gcs bug 8), each entry: the file still has the
   digest install left: its original bytes back (`existed no`: deleted);
-  else only huewire's lines or values taken out, and `<app>: <path>
-  changed since install: took out huewire's lines only`. Then the app's
+  else only huewire's lines or values taken out (`<app>: <path> changed
+  since install: took out huewire's lines only`). Then the app's
   generated files (B6), then `record_drop`.
 
 ## The apps (a table in install.c: FLOW-4)
@@ -32,12 +32,12 @@ files, once, recorded; `uninstall`: every recorded app put back.
 | nvim | nothing changed: `add colorscheme huewire to init.lua yourself` |
 | hermes | each skin file kept as it is (`record_keep`); sync then rewrites it |
 | spicetify | (sys/install/spicetify/CONTRACT.md) launch flags read, the flag `--remote-debugging-port=9223` added (settings_flag_list), written back; old value, `current_theme`, `color_scheme` recorded. `<data>/applications/spotify.desktop`: yours gets the flag; none: a copy of the first in XDG_DATA_DIRS with it |
+| vesktop | settings: `<config>/vesktop/settings/settings.json` `"enabledThemes"` gets `"huewire.theme.css"` (`vesktop_enable`); no file or list: `add ... yourself` |
 | kde | nothing at install (apply saves `kde-previous-*`); uninstall first `plasma-apply-colorscheme` and `plasma-apply-desktoptheme` with them |
 
 ## Uses
-- `core/includes/`, `core/settings/`, `core/sha256/`, `core/text/`;
-  `sys/record/`, `sys/files/`, `sys/paths/`, `sys/exec/`, `sys/config/`,
-  `sys/state/`, `sys/apply/` (t_apply_log, target names)
+- `core/` includes, settings, vesktop, sha256, text; `sys/` record, files,
+  paths, exec, config, state, apply (t_apply_log, target names)
 
 ## Behaviours (QA tests each one, in a session with HUEWIRE_RECORD)
 - **B1** Before an app's first change, its files are recorded (bytes,

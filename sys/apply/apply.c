@@ -13,6 +13,7 @@
 #include "../../core/spicetify/spicetify.h"
 #include "../../core/text/text.h"
 #include "../../core/tmux/tmux.h"
+#include "../../core/vesktop/vesktop.h"
 #include "../../core/yazi/yazi.h"
 #include "../config/sysconfig.h"
 #include "../de_kde/de_kde.h"
@@ -44,6 +45,7 @@ static const char *const	TARGET_NAMES[TARGET_COUNT] = {
 	[TARGET_HERMES] = "hermes",
 	[TARGET_SPICETIFY] = "spicetify",
 	[TARGET_KDE] = "kde",
+	[TARGET_VESKTOP] = "vesktop",
 };
 
 /* BASE_HOME is $HOME, not an XDG folder: apply_run sets it itself, and
@@ -125,6 +127,8 @@ static t_err	target_render(t_target t, const t_target_in *in, t_render *r)
 			return (spicetify_render(in, r));
 		case TARGET_KDE:
 			return (kde_render(in, r));
+		case TARGET_VESKTOP:
+			return (vesktop_render(in, r));
 		case TARGET_COUNT:
 			break;
 	}

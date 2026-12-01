@@ -90,7 +90,10 @@ t_err	install_undo_yazi(const t_app *app, t_ctx *ctx, const t_record *rec);
 t_err	install_claude(const t_app *app, t_ctx *ctx);
 t_err	install_undo_claude(const t_app *app, t_ctx *ctx, const t_record *rec);
 
-/* install_apps.c: hermes and kde */
+/* install_apps.c: hermes, kde and nvim; install_vesktop.c */
+t_err	install_nvim(const t_app *app, t_ctx *ctx);
+t_err	install_vesktop(const t_app *app, t_ctx *ctx);
+t_err	install_undo_vesktop(const t_app *app, t_ctx *ctx, const t_record *rec);
 t_err	install_hermes(const t_app *app, t_ctx *ctx);
 t_err	install_undo_hermes(const t_app *app, t_ctx *ctx, const t_record *rec);
 t_err	install_kde(const t_app *app, t_ctx *ctx);

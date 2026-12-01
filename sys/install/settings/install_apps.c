@@ -186,3 +186,10 @@ t_err	install_undo_kde(const t_app *app, t_ctx *ctx, const t_record *rec)
 	}
 	return (first);
 }
+
+/* nvim: init.lua is never edited; record a marker so B2 and B6 know it */
+t_err	install_nvim(const t_app *app, t_ctx *ctx)
+{
+	return (install_marker(app, ctx,
+			"add colorscheme huewire to init.lua yourself"));
+}

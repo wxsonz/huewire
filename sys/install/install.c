@@ -24,13 +24,6 @@ static const t_xdg	BASE_XDG[BASE_COUNT] = {
 	[BASE_CACHE] = XDG_CACHE,
 };
 
-/* nvim: init.lua is never edited; record a marker so B2 and B6 know it */
-static t_err	install_nvim(const t_app *app, t_ctx *ctx)
-{
-	return (install_marker(app, ctx,
-			"add colorscheme huewire to init.lua yourself"));
-}
-
 /* one row per app (FLOW-4), indexed by t_target */
 static const t_app	APPS[TARGET_COUNT] = {
 	[TARGET_TMUX] = {TARGET_TMUX, install_includes, install_undo_includes,
@@ -59,6 +52,8 @@ static const t_app	APPS[TARGET_COUNT] = {
 			install_undo_spicetify,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
 	[TARGET_KDE] = {TARGET_KDE, install_kde, install_undo_kde,
+		{{0, NULL}, {0, NULL}}, NULL, NULL},
+	[TARGET_VESKTOP] = {TARGET_VESKTOP, install_vesktop, install_undo_vesktop,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
 };
 

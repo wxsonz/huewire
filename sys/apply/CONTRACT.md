@@ -5,7 +5,7 @@ Owns `sys/apply/`.
 
 ## Publishes (`sys/apply/apply.h`)
 - `bool apply_target_named(const char *name, t_target *out)`: each
-  t_target's lower-case name (`tmux` ... `kde`); else false.
+  t_target's lower-case name (`tmux` ... `kde`, `vesktop`); else false.
   `const char *apply_target_name(t_target t)`: the other way (done).
 - `t_err apply_paths(t_target t, const t_schemes *s, t_text *paths)`:
   every file `apply_run` writes for `s`, absolute, a NUL after each,

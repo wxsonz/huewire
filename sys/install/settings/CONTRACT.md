@@ -2,8 +2,9 @@
 
 ## Job
 install and uninstall for the apps whose own config holds a setting
-(yazi, claude), whose file is kept (hermes) or whose state Plasma keeps
-(kde): the rows `sys/install/CONTRACT.md` describes.
+(yazi, claude, vesktop), whose file is kept (hermes), whose state Plasma
+keeps (kde), or that only get a marker (nvim): the rows
+`sys/install/CONTRACT.md` describes.
 
 ## Owns
 - `sys/install/settings/`
@@ -15,8 +16,13 @@ install and uninstall for the apps whose own config holds a setting
 - `install_claude`, `install_undo_claude`: each existing account's
   `settings.json` `"theme"` set to `custom:huewire`; no file or no key:
   `add "theme": ... yourself`.
+- `install_vesktop`, `install_undo_vesktop`: `<config>/vesktop/settings/
+  settings.json` `"enabledThemes"` gets `huewire.theme.css`
+  (`vesktop_enable`); no file or no list: `add ... yourself`; uninstall
+  takes only that entry out of a file edited since.
 - `install_hermes`, `install_undo_hermes`: each skin file recorded with
   its bytes, never changed; uninstall puts those bytes back.
+- `install_nvim`: a marker only (`add colorscheme huewire ... yourself`).
 - `install_kde`, `install_undo_kde`: a marker; uninstall runs
   `plasma-apply-colorscheme` and `plasma-apply-desktoptheme` with
   `<cache>/huewire/kde-previous-scheme` and `-style` (style empty:
@@ -25,7 +31,7 @@ install and uninstall for the apps whose own config holds a setting
   first bytes before the first change, write new bytes.
 
 ## Uses
-- `sys/install/files/`, `core/settings/`, `sys/record/`, `sys/state/`,
+- `sys/install/files/`, `core/settings/`, `core/vesktop/`, `sys/record/`, `sys/state/`,
   `sys/files/`, `core/sha256/`
 
 ## Behaviours

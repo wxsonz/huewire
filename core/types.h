@@ -279,7 +279,7 @@ typedef struct s_render
 	t_err		err;
 }	t_render;
 
-/* every app huewire recolours; sys/apply names them (g-03 to g-10) */
+/* every app huewire recolours; sys/apply names them (g-03 to g-10, vesktop) */
 typedef enum e_target
 {
 	TARGET_TMUX,
@@ -292,6 +292,7 @@ typedef enum e_target
 	TARGET_HERMES,
 	TARGET_SPICETIFY,
 	TARGET_KDE,
+	TARGET_VESKTOP,
 	TARGET_COUNT
 }	t_target;
 
