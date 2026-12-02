@@ -1,0 +1,27 @@
+# make check: the build with -Werror, every test (core, cli and the Qt GUI,
+# headless), the ASan run, qmllint, the column, style and size checks.
+# Arch, the toolchain the project is written on (gcc, Qt 6, CMake 4).
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: archlinux:latest
+      # LeakSanitizer needs ptrace
+      options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: toolchain
+        run: >
+          pacman -Syu --noconfirm --needed git gcc make cmake python zlib
+          qt6-declarative
+      - uses: actions/checkout@v5
+      - run: make check
