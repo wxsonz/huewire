@@ -5,6 +5,8 @@
 JOBS ?= $(shell tests/lib/cpus)
 PREFIX ?= $(HOME)/.local
 GUI ?= ON
+# Qt 6's qmllint: the first qmllint on PATH can be Qt 5's (qt5-declarative)
+QMLLINT ?= $(or $(wildcard $(shell qmake6 -query QT_HOST_BINS 2>/dev/null)/qmllint),qmllint)
 
 .PHONY: build build-nogui install test asan lint columns style check clean
 
@@ -30,7 +32,7 @@ asan:
 	ctest --test-dir build-asan --output-on-failure -j $(JOBS)
 
 lint:
-	@if [ -d gui/qml ] && [ "$(GUI)" = ON ]; then qmllint gui/qml/*.qml gui/qml/motion/*.qml; \
+	@if [ -d gui/qml ] && [ "$(GUI)" = ON ]; then $(QMLLINT) gui/qml/*.qml gui/qml/motion/*.qml; \
 	else echo "lint: no GUI built, nothing to lint"; fi
 
 # STYLE-8: every line of our C at most 80 columns, a tab counted as 4
