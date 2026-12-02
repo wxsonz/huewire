@@ -105,6 +105,8 @@ int	main(int argc, char **argv)
 	drawer = false;
 #ifdef HW_LAYER_SHELL
 	drawer = (!plain && app.platformName() == "wayland");
+#else
+	(void)plain;	/* no layer shell: always a plain window */
 #endif
 	if (check)
 	{
