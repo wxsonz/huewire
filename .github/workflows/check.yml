@@ -26,4 +26,6 @@ jobs:
           pacman -Syu --noconfirm --needed git gcc make cmake python zlib
           qt6-declarative diffutils ghostty
       - uses: actions/checkout@v5
+      # the checkout belongs to another user than the container's root
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: make check
