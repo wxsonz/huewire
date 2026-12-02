@@ -2,6 +2,8 @@
 // its own colours; the desktop repaints as the current row moves.
 // Enter keeps the theme, Esc goes back; the window slides in and out row
 // by row from the current card (g-16). gui/qml/CONTRACT.md
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import "motion"
@@ -172,13 +174,13 @@ Window {
         if (root.phase === "in") {
             root.shown += 1
             if (root.shown >= root.lastRank + 3) {
-                step.stop()
+                rankStep.stop()
                 landing.restart()
             }
         } else {
             root.shown = Math.max(root.lastRank + 1, root.shown - 1)
             if (root.shown === root.lastRank + 1) {
-                step.stop()
+                rankStep.stop()
                 landing.restart()
             }
         }
@@ -193,7 +195,7 @@ Window {
             (high, card) => Math.max(high, card.arrivalRank), 0)
         root.phase = "in"
         if (!root.cur || cards.length === 0) {
-            step.start()
+            rankStep.start()
             root.tick()
             return
         }
@@ -207,7 +209,7 @@ Window {
     // current card leaves through the hole and every other card follows,
     // innermost first, its side closing in a row behind it
     function leave() {
-        step.stop()
+        rankStep.stop()
         landing.stop()
         const wasIn = tumble.running || root.phase === "wait"
         tumble.stop()
@@ -221,7 +223,7 @@ Window {
             root.tumbleOut()
             return
         }
-        step.start()
+        rankStep.start()
         root.tick()
     }
 
@@ -350,14 +352,17 @@ Window {
                 return
             }
             root.shown = root.lastRank + 1
-            step.start()
+            rankStep.start()
             root.tick()
         }
     }
 
+    // the heading's slide (its layout owns x; under it qmllint flags any x)
+    Translate { id: headingSlide; x: heading.offset }
+
     // one rank after another: 35 ms apart in, 25 ms out
     Timer {
-        id: step
+        id: rankStep
 
         interval: root.phase === "out" ? 25 : 35
         repeat: true
@@ -503,9 +508,7 @@ Window {
 
                     property real offset: root.slid(root.lastRank + 1)
 
-                    transform: Translate {
-                        x: heading.offset
-                    }
+                    transform: headingSlide
 
                     Behavior on offset {
                         NumberAnimation {
