@@ -19,9 +19,11 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
+      # diffutils: cmp and diff in the shell tests; ghostty: its themes are
+      # the input (HW_THEMES); the gcs comparisons skip, gcs is not here
       - name: toolchain
         run: >
           pacman -Syu --noconfirm --needed git gcc make cmake python zlib
-          qt6-declarative
+          qt6-declarative diffutils ghostty
       - uses: actions/checkout@v5
       - run: make check
