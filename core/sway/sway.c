@@ -1,9 +1,10 @@
 /* core/sway/sway.c: sway's colours as sway commands: swaybar's (the bar
 ** whose id is bar-0, sway's name for the first bar without an id) and the
 ** window borders', and with kde_wallpaper on, the background (the
-** terminal's, as Plasma's solid wallpaper). The same commands go in the file, which sway's config
-** includes, and in the action, which sends them to the running sway. No
-** gcs port (gcs had no sway). core/sway/CONTRACT.md */
+** terminal's, as Plasma's solid wallpaper). The same commands go in the
+** file, which sway's config includes, and in the action, which sends them
+** to the running sway. No gcs port (gcs had no sway).
+** core/sway/CONTRACT.md */
 #include "sway.h"
 #include "../render/render.h"
 #include "../text/text.h"

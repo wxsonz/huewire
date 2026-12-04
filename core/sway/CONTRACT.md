@@ -27,13 +27,12 @@ running sway. No gcs port: gcs had no sway target.
   | `client.focused_inactive` | surface2 surface2 fg surface2 surface2 |
   | `client.unfocused` | surface1 surface1 subtle surface1 surface1 |
   | `client.urgent` | red red bg red red |
-  Then, when `in->cfg` is set and `kde_wallpaper` is on (one switch: solid
-  wallpapers follow the terminal background), `output * bg <bg>
-  solid_color`, as Plasma's wallpaper (core/kde `kde_wallpaper_js`).
-  The bar is KDE's panel: bg on fg (Plasma's style gives Window the View
-  colours, core/kde). `bar-0` is sway's id for the first bar that sets
-  none; a bar with its own id keeps its colours (the action then fails
-  and says so).
+  Then, with `in->cfg` set and `kde_wallpaper` on (solid wallpapers follow
+  the terminal background), `output * bg <bg> solid_color`, as Plasma's
+  wallpaper (core/kde `kde_wallpaper_js`). The bar is KDE's panel: bg on
+  fg (Plasma's style gives Window the View colours, core/kde). `bar-0` is
+  sway's id for the first bar that sets none; a bar with its own id keeps
+  its colours (the action then fails and says so).
 - A pair renders one side: `in->pair_side` (SIDE_LIGHT, else dark).
 - One action: `swaymsg '<the file's commands, "; " between them>'`: sway
   takes `bar` and `client.*` commands at run time, so nothing reloads.
@@ -49,9 +48,8 @@ running sway. No gcs port: gcs had no sway target.
 - **B2** A pair: the dark scheme's colours; with pair_side SIDE_LIGHT, the
   light one's.
 - **B3** When `out` is too small: ERR_NO_SPACE, and no file is left open.
-- **B4** A NULL `schemes`, a count other than 1 or 2, a NULL
-  `dir[BASE_CONFIG]`, or one too long for PATH_MAX_LEN: ERR_BAD_INPUT,
-  `out` unchanged.
+- **B4** A NULL `schemes`, a count other than 1 or 2, a NULL or too long
+  (PATH_MAX_LEN) `dir[BASE_CONFIG]`: ERR_BAD_INPUT, `out` unchanged.
 - **B5** kde_wallpaper on: the same, then `output * bg <bg> solid_color`
   last in the file and the action; off or no cfg: no such line.
 
