@@ -41,6 +41,11 @@ static const t_b1_case	B1_CASES[] = {
 		"font-size = 12\n" HDR "\nconfig-file = ?/p/huewire.conf\n"
 	},
 	{
+		"sway at the end, after the config's own include", TARGET_SWAY,
+		"/p/huewire.conf", "include /etc/sway/config.d/*\n",
+		"include /etc/sway/config.d/*\n" HDR "\ninclude /p/huewire.conf\n"
+	},
+	{
 		"mako no file", TARGET_MAKO, "/p/huewire", NULL,
 		HDR "\ninclude=/p/huewire\n\n"
 	},

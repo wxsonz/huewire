@@ -55,7 +55,8 @@ static const t_rule	RULES[] = {
 	{TARGET_TMUX, "source-file -q ", PLACE_END, SCOPE_ANY, false},
 	{TARGET_GHOSTTY, "config-file = ?", PLACE_END, SCOPE_ANY, false},
 	{TARGET_MAKO, "include=", PLACE_TOP, SCOPE_GLOBAL, true},
-	{TARGET_FUZZEL, "include=", PLACE_MAIN, SCOPE_MAIN, false}
+	{TARGET_FUZZEL, "include=", PLACE_MAIN, SCOPE_MAIN, false},
+	{TARGET_SWAY, "include ", PLACE_END, SCOPE_ANY, false}
 };
 
 static const t_rule	*find_rule(t_target target);

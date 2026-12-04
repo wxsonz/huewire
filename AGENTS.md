@@ -2,7 +2,7 @@
 
 huewire holds one terminal colour theme (or a light/dark pair) and recolours every app on
 the desktop from it: Ghostty, tmux, yazi, nvim, Claude Code, fuzzel, mako, KDE, Hermes,
-Spotify and Discord (Vesktop). From a theme's 22 colours it derives contrast-checked roles
+Spotify, Discord (Vesktop) and sway (swaybar, borders). From a theme's 22 colours it derives contrast-checked roles
 (`surface1`, `muted`, `accent`...) and renders each app's own file from them, or uses the
 app's official port of the theme when one exists. It replaces `~/_dot/ghostty_colour_sync`
 (gcs), its reference: a ported target matches gcs byte for byte. Design and measurements:
@@ -39,7 +39,8 @@ Differences from the book:
   nvimdata (+ gen/), catalog (browse order and tints), includes and settings (install's
   edits of an app's own config), panelsvg (Breeze's panel SVG
   without shadows), and one folder per target: tmux, ghostty, mako, fuzzel, yazi, claude,
-  nvim, hermes, spicetify, kde, vesktop (a Vencord theme)
+  nvim, hermes, spicetify, kde, vesktop (a Vencord theme), sway (swaybar
+  and borders as sway commands)
 - `sys/`: the machine. paths (XDG), library (finds and loads themes), config (loads the
   config file), files (atomic writes, only when bytes change), exec (every outside process,
   or its record), apply (render, write, reload one target), devtools (DevTools

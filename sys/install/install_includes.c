@@ -1,5 +1,5 @@
 /* sys/install/install_includes.c: install and uninstall for the apps whose
-** own config takes one include line: tmux, ghostty, mako, fuzzel.
+** own config takes one include line: tmux, ghostty, mako, fuzzel, sway.
 ** sys/install/CONTRACT.md */
 #include "install_internal.h"
 #include "../../core/includes/includes.h"

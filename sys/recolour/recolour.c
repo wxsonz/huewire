@@ -59,6 +59,7 @@ static const t_tier	TIERS[TARGET_COUNT] = {
 	[TARGET_SPICETIFY] = TIER_ALL,
 	[TARGET_KDE] = TIER_SETTLED,
 	[TARGET_VESKTOP] = TIER_LIVE,
+	[TARGET_SWAY] = TIER_LIVE,
 };
 
 t_tier	recolour_tier_of(t_target t)

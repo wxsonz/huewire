@@ -26,7 +26,7 @@ files, once, recorded; `uninstall`: every recorded app put back.
 |---|---|
 | tmux | includes: `<config>/tmux/tmux.conf` if it exists, else `~/.tmux.conf` if it exists, else the first (made); path `<config>/tmux/huewire.conf` |
 | ghostty | includes: `<config>/ghostty/config` (`config.ghostty` when only it exists); `<config>/ghostty/huewire.conf` |
-| mako, fuzzel | includes: `<config>/mako/config`, `<config>/fuzzel/fuzzel.ini`; `mako/huewire`, `fuzzel/huewire.ini` |
+| mako, fuzzel, sway | includes: `<config>/mako/config`, `<config>/fuzzel/fuzzel.ini`, `<config>/sway/config` (else `~/.sway/config` if only it exists); `mako/huewire`, `fuzzel/huewire.ini`, `sway/huewire.conf` |
 | yazi | settings: `<config>/yazi/theme.toml` `[flavor]` `dark`, `light` = the saved choice's flavor names (a pair: `huewire-dark`, `huewire-light`; else `huewire`); old values recorded |
 | claude | settings: each existing account's `settings.json` `"theme"` = `custom:huewire`, old value recorded; no file or key: `add "theme": "custom:huewire" ... yourself` |
 | nvim | nothing changed: `add colorscheme huewire to init.lua yourself` |

@@ -55,6 +55,9 @@ static const t_app	APPS[TARGET_COUNT] = {
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
 	[TARGET_VESKTOP] = {TARGET_VESKTOP, install_vesktop, install_undo_vesktop,
 		{{0, NULL}, {0, NULL}}, NULL, NULL},
+	[TARGET_SWAY] = {TARGET_SWAY, install_includes, install_undo_includes,
+		{{BASE_CONFIG, "sway/config"}, {BASE_HOME, ".sway/config"}},
+		"sway/huewire.conf", "include "},
 };
 
 static void	ctx_close(t_ctx *ctx)

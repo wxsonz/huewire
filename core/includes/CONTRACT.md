@@ -8,7 +8,7 @@ and cut out again. Bytes in, bytes out (install, uninstall: sys/install).
 - `core/includes/`
 
 ## Publishes (`core/includes/includes.h`)
-- `t_include_in`: `target` (tmux, ghostty, mako, fuzzel), `text`/`len`
+- `t_include_in`: `target` (tmux, ghostty, mako, fuzzel, sway), `text`/`len`
   (the file's bytes; `text` NULL: no file), `path` (what to include,
   absolute).
 - `t_err includes_add(const t_include_in *in, t_text *out)`: the new
@@ -25,6 +25,7 @@ and cut out again. Bytes in, bytes out (install, uninstall: sys/install).
 | ghostty | `config-file = ?<path>` | at the end |
 | mako | `include=<path>` | at the top, then an empty line |
 | fuzzel | `include=<path>` | after the `[main]` line, else at the top |
+| sway | `include <path>` | at the end (after the bar it recolours) |
 Before the line, always: `# colours by huewire (huewire uninstall removes
 these lines)`. Lines end as the file's first line ends (`\n` or `\r\n`).
 

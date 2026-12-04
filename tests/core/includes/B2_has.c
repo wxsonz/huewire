@@ -37,7 +37,13 @@ static const t_has_case	HAS_CASES[] = {
 	{"fuzzel commented in [main]", TARGET_FUZZEL,
 		"[main]\n# include=/p\n", false},
 	{"fuzzel substring in [main]", TARGET_FUZZEL,
-		"[main]\ninclude=/p.other\n", false}
+		"[main]\ninclude=/p.other\n", false},
+	{"sway exact", TARGET_SWAY, "bar {\n}\ninclude /p\n", true},
+	{"sway after a criteria line", TARGET_SWAY,
+		"[app_id=\"x\"] floating enable\ninclude /p\n", true},
+	{"sway commented", TARGET_SWAY, "# include /p\n", false},
+	{"sway another include", TARGET_SWAY, "include /etc/sway/config.d/*\n",
+		false}
 };
 
 int	main(void)
